@@ -7,7 +7,7 @@ on:
       to: { description: destination, required: true }
       date: { description: YYYY-MM-DD, required: true }
       tag: { description: id so the PC can find its run, required: true }
-      sources: { description: "comma list", default: "opodo,govoyages,raileurope" }
+      sources: { description: "comma list", default: "opodo,govoyages,raileurope,omio" }
 jobs:
   plan:
     runs-on: ubuntu-latest
