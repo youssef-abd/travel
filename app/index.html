@@ -1,0 +1,57 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Travel search</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#667085;--line:#e4e7ec;--acc:#1d4ed8;--ok:#067647;--bad:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1319;--card:#171c24;--ink:#e8ebf0;--mute:#98a2b3;--line:#2a323d;--acc:#7aa2ff;--ok:#47cd89;--bad:#f97066}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 60px}h1{font-size:22px;margin:0 0 16px}
+form{display:grid;grid-template-columns:1fr 1fr 170px auto;gap:10px;background:var(--card);padding:14px;border:1px solid var(--line);border-radius:12px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:4px}
+input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:0 20px;background:var(--acc);color:#fff;cursor:pointer;align-self:end;height:40px}
+button:disabled{opacity:.5}
+#status{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;font-size:13px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;color:var(--mute)}
+.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}.chip b{color:var(--ink)}
+#filters{display:flex;gap:6px;margin-bottom:10px}#filters button{height:30px;padding:0 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+#filters button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--mute);cursor:pointer;user-select:none}
+tr:last-child td{border-bottom:0}td.p{font-weight:700;font-variant-numeric:tabular-nums}a{color:var(--acc);text-decoration:none;font-weight:600}
+.src{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+#empty{color:var(--mute);padding:24px;text-align:center}
+@media(max-width:720px){form{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<h1>Travel search</h1>
+<form id="f"><label>From<input id="from" value="Lyon" required></label><label>To<input id="to" value="Barcelone" required></label>
+<label>Date<input id="date" type="date" required></label><button id="go">Search</button></form>
+<div id="status"></div><div id="filters"></div>
+<table id="t" hidden><thead><tr><th data-k="price">Price</th><th data-k="source">Source</th><th data-k="depart">Departs</th><th data-k="arrive">Arrives</th><th data-k="minutes">Duration</th><th data-k="changes">Changes</th><th></th></tr></thead><tbody></tbody></table>
+<div id="empty" hidden>No result yet.</div>
+</main><script>
+const $=s=>document.querySelector(s);let rows=[],sortK="price",asc=true,filt="all";
+const d=new Date();d.setDate(d.getDate()+14);$("#date").value=d.toISOString().slice(0,10);
+const hm=s=>s.slice(11,16),dur=m=>m==null?"":Math.floor(m/60)+"h"+String(m%60).padStart(2,"0");
+function draw(){
+  const list=rows.filter(r=>filt==="all"||r.mode===filt).sort((a,b)=>(a[sortK]>b[sortK]?1:a[sortK]<b[sortK]?-1:0)*(asc?1:-1));
+  $("#t").hidden=!list.length;$("#empty").hidden=!!list.length||!rows.length&&!$("#go").disabled;
+  $("tbody").innerHTML=list.map(r=>`<tr><td class="p">${r.price.toFixed(2)} €</td><td><span class="src">${r.source}</span> <span style="color:var(--mute);font-size:12px">${r.label&&r.label!==r.source?r.label:""}</span></td><td>${hm(r.depart)}</td><td>${hm(r.arrive)}</td><td>${dur(r.minutes)}</td><td>${r.changes==null?"":r.changes}</td><td><a href="${r.link}" target="_blank" rel="noopener">Open</a></td></tr>`).join("");
+  const modes=["all",...new Set(rows.map(r=>r.mode))];
+  $("#filters").innerHTML=modes.length>2?modes.map(m=>`<button class="${m===filt?"on":""}" data-m="${m}">${m}</button>`).join(""):"";
+}
+$("#filters").onclick=e=>{if(e.target.dataset.m){filt=e.target.dataset.m;draw()}};
+$("thead").onclick=e=>{const k=e.target.dataset.k;if(!k)return;asc=k===sortK?!asc:true;sortK=k;draw()};
+$("#f").onsubmit=async e=>{
+  e.preventDefault();rows=[];draw();$("#go").disabled=true;$("#status").innerHTML="";
+  const srcs=await (await fetch("/api/sources")).json();
+  const q=s=>`/api/search?source=${s}&from=${encodeURIComponent($("#from").value)}&to=${encodeURIComponent($("#to").value)}&date=${$("#date").value}`;
+  await Promise.all(srcs.map(async s=>{
+    const chip=document.createElement("span");chip.className="chip";chip.innerHTML=`<b>${s}</b> searching…`;$("#status").append(chip);
+    try{const j=await (await fetch(q(s))).json();
+      if(j.ok){rows.push(...j.rows);chip.className="chip ok";chip.innerHTML=`<b>${s}</b> ${j.rows.length} results · ${(j.ms/1000).toFixed(1)}s`}
+      else{chip.className="chip bad";chip.innerHTML=`<b>${s}</b> ${j.error}`}
+    }catch(err){chip.className="chip bad";chip.innerHTML=`<b>${s}</b> ${err}`}
+    draw();
+  }));
+  $("#go").disabled=false;draw();
+};
+</script></body></html>
