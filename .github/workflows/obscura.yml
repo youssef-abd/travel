@@ -1,0 +1,37 @@
+name: obscura
+on: workflow_dispatch
+jobs:
+  obscura:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download official release and verify checksum
+        run: |
+          set -e
+          B=https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9
+          for v in obscura-x86_64-linux obscura-x86_64-linux-stealth; do curl -fsSLO $B/$v.tar.gz; done
+          curl -fsSLO $B/SHA256SUMS
+          grep -E "obscura-x86_64-linux(-stealth)?\.tar\.gz" SHA256SUMS | sha256sum -c -
+          mkdir plain stealth
+          tar xzf obscura-x86_64-linux.tar.gz -C plain
+          tar xzf obscura-x86_64-linux-stealth.tar.gz -C stealth
+          ls plain stealth
+      - name: Fetch each source
+        run: |
+          D=$(date -d "+21 days" +%F)
+          declare -A U=(
+            [trainline]="https://www.thetrainline.com/book/results?journeySearchType=single&origin=urn%3Atrainline%3Ageneric%3Aloc%3A4676&destination=urn%3Atrainline%3Ageneric%3Aloc%3A6625&outwardDate=${D}T08%3A00%3A00&outwardDateType=departAfter&selectedTab=train&lang=fr"
+            [omio]="https://www.omio.fr/"
+            [blablacar]="https://www.blablacar.fr/search?fn=Lyon%2C+France&tn=Barcelone%2C+Espagne&db=$D&seats=1&search_origin=BUS_HOME&transport_type=BUS"
+            [sncf]="https://www.sncf-connect.com/"
+            [bahn]="https://www.bahn.de/"
+            [ouigo]="https://www.ouigo.com/"
+            [flixbus]="https://www.flixbus.fr/"
+          )
+          for v in plain stealth; do
+            for s in "${!U[@]}"; do
+              out=$(timeout 90 ./$v/obscura fetch "${U[$s]}" --dump text --timeout 45 2>&1 | head -c 4000) || true
+              n=$(echo "$out" | grep -ciE "datadome|captcha|just a moment|access denied|restreint|robot") || true
+              e=$(echo "$out" | grep -cE "[0-9] ?€|€ ?[0-9]") || true
+              printf '%-8s %-10s len=%-5s challenge_lines=%s euro_lines=%s | %s\n' "$v" "$s" "${#out}" "$n" "$e" "$(echo "$out" | tr '\n' ' ' | cut -c1-110)"
+            done
+          done
