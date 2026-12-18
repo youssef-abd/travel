@@ -21,6 +21,7 @@ if cap:
         x=C.post(r.url,data=bd,headers=hdr,cookies=ck,impersonate="chrome",timeout=30)
         t=x.text; prices=re.findall(r'"(?:amount|price)"\s*:\s*([0-9.]+)',t)[:6]
         print(label,x.status_code,len(t),prices,t[:120].replace("\n"," ")); return x
+    json.dump({"method":"POST","url":r.url,"headers":hdr,"cookies":ck,"body":body},open("cap_tl.json","w",encoding="utf-8"))
     dd=[c for c in ctx.cookies() if c["name"]=="datadome"]
     print("datadome cookie expires in days:",[round((c["expires"]-time.time())/86400,1) for c in dd])
     x0=rep(body,"replay same body"); open("tl_resp.json","w",encoding="utf-8").write(x0.text)
