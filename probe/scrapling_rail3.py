@@ -9,6 +9,11 @@ def act(page):
         try: page.get_by_role("button", name=t).first.click(timeout=1500); break
         except Exception: pass
     time.sleep(2)
+    try:
+        page.get_by_text("USD").first.click(timeout=4000); time.sleep(2); page.screenshot(path="res_rail_cur.png")
+        page.get_by_text(re.compile(r"EUR|Euro", re.I)).first.click(timeout=4000); time.sleep(4)
+        print("CUR now", page.inner_text("header")[:200].replace("\n"," | "), flush=True)
+    except Exception as ex: print("CUR ERR", str(ex)[:150], flush=True)
     page.evaluate("""async () => {
       const get = async q => (await (await fetch('/fr/whitelabel_station_suggestions?q='+q+'&limit=3&ignore_session=1')).json())[0];
       const a = await get('lyon'), b = await get('barcelon');
@@ -21,12 +26,6 @@ def act(page):
       HTMLFormElement.prototype.submit.call(f);
     }""")
     time.sleep(35)
-    u = page.url
-    try:
-        page.goto(u.replace("currency=USD", "currency=EUR"), wait_until="domcontentloaded"); time.sleep(25)
-        print("EURURL", page.url[:140], flush=True)
-        print("EURPRICES", re.findall(r"\d+[,.]?\d*\s?(?:€|EUR|\$|USD)", page.inner_text("body"))[:8], flush=True)
-    except Exception as ex: print("EUR ERR", str(ex)[:200], flush=True)
     page.screenshot(path="res_rail5.png")
     print("URL", page.url, flush=True)
     txt = page.inner_text("body")
