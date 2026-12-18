@@ -27,8 +27,8 @@ def act(page):
             time.sleep(1)
         except Exception as ex:
             print(shot, "pick ERR", str(ex)[:200], flush=True)
-    pick("input[placeholder*='art' i], input[name*='rigin' i], input[id*='rigin' i], input[name*='from' i]", "Lyon", "res_rail1.png")
-    pick("input[placeholder*='estination' i], input[name*='estination' i], input[id*='estination' i], input[name*='to' i]", "Barcelone", "res_rail2.png")
+    pick("input[placeholder='De'], [placeholder='De'], input[aria-label*='De' i]", "Lyon", "res_rail1.png")
+    pick("input[placeholder='À'], [placeholder='À'], input[aria-label*='À']", "Barcelone", "res_rail2.png")
     page.screenshot(path="res_rail3.png")
     print("body text 600:", page.inner_text("body")[:600].replace("\n", " | "), flush=True)
     for t in ("Rechercher", "Search", "Trouver", "Find"):
@@ -38,6 +38,7 @@ def act(page):
             pass
     time.sleep(25)
     page.screenshot(path="res_rail4.png")
+    print('ph:', page.evaluate("[...document.querySelectorAll('input')].filter(i=>i.offsetParent).map(i=>[i.name,i.id,i.placeholder,i.type,i.getAttribute('aria-label')])"), flush=True)
     print("url after:", page.url, flush=True)
     print("results text 800:", page.inner_text("body")[:800].replace("\n", " | "), flush=True)
 
