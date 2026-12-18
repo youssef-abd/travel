@@ -27,7 +27,7 @@ def guard(name, fn):
 
 
 def accept(page):
-    for t in ("Tout accepter", "Accepter et fermer", "Accepter", "Alle akzeptieren", "OK"):
+    for t in ("Tout accepter", "Accepter et fermer", "Accepter", "Agree and close", "Accept all", "Alle akzeptieren", "OK"):
         try:
             b = page.get_by_role("button", name=t).first
             if b.is_visible(timeout=800):
@@ -54,20 +54,26 @@ def pick(page, sel_opts, text):
     return False
 
 
+OMIO_IDS = {"lyon": "363788", "barcelona": "475131", "paris": "320756", "milan": "338368"}
+
+
 def omio(page):
+    """Fill Omio's hidden search fields directly (its city suggestions do not open from a datacenter IP) and submit the form."""
     time.sleep(4); accept(page); time.sleep(1)
-    for sel, txt in (('input[placeholder^="De"]', "Lyon"), ('input[placeholder^="Vers"]', "Barcelona")):
-        e = page.locator(sel).first
-        e.click(force=True); time.sleep(1.5); e.press_sequentially(txt, delay=150)
-        pick(page, '[role=option], [role=listbox] li, ul[class*=uggest] li, li[data-test*=uggest], [data-e2e*=uggest]', txt)
-        time.sleep(1.5)
-    try: page.locator("input[type=checkbox]").first.uncheck(force=True, timeout=2000)
-    except Exception: pass
-    page.locator('button:has-text("Rechercher")').first.click(force=True, timeout=8000)
-    time.sleep(30)
+    n = page.evaluate("""([o, d, date]) => {
+      const f = document.querySelector('input[name=departure_fk]').form;
+      f.querySelector('input[name=departure_fk]').value = o;
+      f.querySelector('input[name=arrival_fk]').value = d;
+      f.querySelector('input[name=departure_date]').value = date;
+      const t = f.querySelector('input[name=travel_mode]'); if (t) t.value = 'train';
+      HTMLFormElement.prototype.submit.call(f);
+      return f.action;
+    }""", [OMIO_IDS["lyon"], OMIO_IDS["barcelona"], D.strftime("%d/%m/%Y")])
+    print("  omio form action", n, flush=True)
+    time.sleep(35)
     pg = page.context.pages[-1]
-    OUT["omio_url"] = pg.url
-    OUT["omio_euros"] = len(EUR.findall(pg.inner_text("body")))
+    OUT["omio_url"] = pg.url[:120]
+    OUT["omio_euros"] = EUR.findall(pg.inner_text("body"))[:6]
 
 
 def sncf(page):
