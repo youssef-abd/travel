@@ -21,6 +21,12 @@ def act(page):
       HTMLFormElement.prototype.submit.call(f);
     }""")
     time.sleep(35)
+    u = page.url
+    try:
+        page.goto(u.replace("currency=USD", "currency=EUR"), wait_until="domcontentloaded"); time.sleep(25)
+        print("EURURL", page.url[:140], flush=True)
+        print("EURPRICES", re.findall(r"\d+[,.]?\d*\s?(?:€|EUR|\$|USD)", page.inner_text("body"))[:8], flush=True)
+    except Exception as ex: print("EUR ERR", str(ex)[:200], flush=True)
     page.screenshot(path="res_rail5.png")
     print("URL", page.url, flush=True)
     txt = page.inner_text("body")
