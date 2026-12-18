@@ -23,7 +23,7 @@ def act(page):
             if page.get_by_text(re.compile(r"janvier\W*(20)?27", re.I)).count(): break
             page.locator("[class*=next], [aria-label*=uivant], [aria-label*=ext]").first.click(timeout=2000); time.sleep(0.6)
         page.screenshot(path=f"res_{SITE}4.png")
-        page.get_by_text(re.compile(r"^12$")).first.click(timeout=4000); time.sleep(1.5)
+        page.get_by_text("12", exact=True).last.click(timeout=4000); time.sleep(1.5)
     except Exception as ex: print("date ERR", str(ex)[:200], flush=True)
     page.screenshot(path=f"res_{SITE}5.png")
     for t in (r"Rechercher", r"Chercher", r"Recherche"):
