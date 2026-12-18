@@ -6,7 +6,22 @@ CONSENT = ("Accepter et fermer", "Tout accepter", "Accepter", "Agree and close",
 
 
 def fetch(url, action, timeout=230000):
-    return StealthyFetcher.fetch(url, headless=False, solve_cloudflare=True, network_idle=False, timeout=timeout, page_action=action)
+    """Scrapling swallows exceptions raised inside page_action, so catch them here and re-raise after the fetch."""
+    err = []
+
+    def safe(page):
+        try:
+            action(page)
+        except Exception as e:
+            import traceback
+            err.append(f"{type(e).__name__}: {str(e)[:200]}"); print(traceback.format_exc()[-700:], flush=True)
+            try: page.screenshot(path="res_error.png", timeout=8000)
+            except Exception: pass
+
+    r = StealthyFetcher.fetch(url, headless=False, solve_cloudflare=True, network_idle=False, timeout=timeout, page_action=safe)
+    if err:
+        raise RuntimeError(err[0])
+    return r
 
 
 def consent(page, labels=CONSENT):

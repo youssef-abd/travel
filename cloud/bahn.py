@@ -1,6 +1,6 @@
 """Deutsche Bahn (bahn.de): station ids from its own place API inside the page, then the results open from a link."""
-import time, urllib.parse as U
-from base import consent, fetch, norm
+import re, time, urllib.parse as U
+from base import consent, fetch, minutes, norm, num, stamp
 
 JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegriff='+encodeURIComponent(q)+'&typ=ALL&limit=5'); const j = await r.json(); return j[0] ? {id: j[0].id, name: j[0].name} : null }"""
 
@@ -17,8 +17,13 @@ def search(origin, dest, date):
         link = (f"https://www.bahn.de/buchung/fahrplan/suche#sts=true&so={q(a['name'])}&zo={q(b['name'])}&kl=2&r=13:16:KLASSENLOS:1&soid={q(a['id'], safe='')}&zoid={q(b['id'], safe='')}"
                 f"&hd={date}T06:00:00&hza=D&ar=false&s=true&d=false&vm=00,01,02,03,04,05,06,07,08,09&fm=false&bp=false")
         box["link"] = link
-        page.goto(link, wait_until="domcontentloaded"); time.sleep(35)
-        box["text"] = page.inner_text("body")
+        page.goto(link, wait_until="domcontentloaded"); time.sleep(30)
+        btns = page.get_by_role("button", name=re.compile("Preis ermitteln")); n = btns.count()
+        for i in range(n):
+            try: btns.nth(i).click(timeout=3000); time.sleep(1.2)
+            except Exception: pass
+        time.sleep(10)
+        box["text"] = page.inner_text("body"); page.screenshot(path="res_bahn_prices.png")
 
     fetch("https://www.bahn.de/", act)
     if "error" in box:
@@ -26,5 +31,19 @@ def search(origin, dest, date):
     return parse(box["text"], date, box["link"]), "URL " + box["link"] + "\n" + box["text"]
 
 
+CARD = re.compile(r"(\d\d:\d\d) \| – \| (\d\d:\d\d) \| Dauer: \| [^|]*\| (\d+h(?: \d+min)?)(.*?)(?=\d\d:\d\d \| – \| \d\d:\d\d \| Dauer|Spätere Verbindungen|$)", re.S)
+
+
 def parse(text, date, link):
-    return []
+    rows = []
+    for m in CARD.finditer(norm(text)):
+        dep, arr, dur, rest = m.groups()
+        pm = re.search(r"(?:ab|from)\s*(\d+(?:[.,]\d+)?) ?€|(\d+(?:[.,]\d+)?) ?€", rest)
+        if not pm:
+            continue
+        ch = re.search(r"(\d+) Umstieg", rest)
+        mins = minutes(dur.replace("h", " h").replace("min", " min"))
+        t = re.search(r"\| ((?:TGV|ICE|IC|EC|TER|RJ|NJ|Ouigo|OUIGO)[A-Za-z]* ?\d*) \|", rest)
+        rows.append({"source": "DB", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
+                     "price": num(pm.group(1) or pm.group(2)), "changes": int(ch.group(1)) if ch else 0, "label": "DB " + (t.group(1) if t else ""), "link": link})
+    return rows

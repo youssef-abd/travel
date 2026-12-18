@@ -1,6 +1,6 @@
 """Omio: city suggestions never open from a datacenter IP, so the home form's hidden fields are filled with known place ids and submitted."""
 import datetime, re, time
-from base import consent, fetch, norm
+from base import consent, fetch, norm, num, stamp
 
 IDS = {"lyon": "363788", "barcelona": "475131", "barcelone": "475131", "paris": "320756", "milan": "338368", "milano": "338368", "milan": "338368"}
 
@@ -26,5 +26,18 @@ def search(origin, dest, date):
     return parse(box.get("text", ""), date, box.get("link", "")), text
 
 
+CARD = re.compile(r"(\d\d:\d\d) \| (\d+) \| h \| (\d+) \| min \| (\d\d:\d\d)(.*?)(?=\d\d:\d\d \| \d+ \| h \||Afficher les trains|$)", re.S)
+
+
 def parse(text, date, link):
-    return []
+    rows = []
+    for m in CARD.finditer(norm(text)):
+        dep, h, mi, arr, rest = m.groups()
+        pm = re.search(r"(\d+(?:[.,]\d+)?) €", rest)
+        if not pm:
+            continue
+        ch = re.search(r"(\d+) correspondance", rest)
+        mins = int(h) * 60 + int(mi)
+        rows.append({"source": "Omio", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
+                     "price": num(pm.group(1)), "changes": int(ch.group(1)) if ch else 0, "label": "Omio", "link": link})
+    return rows

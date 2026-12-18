@@ -33,4 +33,4 @@ jobs:
         run: cd cloud && xvfb-run -a python engine.py "$S" "$O" "$D" "$T" "out_$S.json"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "res-${{ matrix.source }}", path: "cloud/out_*.json\ncloud/res_*.txt" }
+        with: { name: "res-${{ matrix.source }}", path: "cloud/out_*.json\ncloud/res_*.txt\ncloud/res_*.png" }
