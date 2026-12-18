@@ -4,3 +4,5 @@ shot_*.png
 res_*.png
 cap_*.json
 dl*/
+app/state/
+.venv/
