@@ -37,6 +37,7 @@ if cap:
     print("hdr names",sorted(hdr))
     ck={c["name"]:c["value"] for c in ctx.cookies() if "blablacar" in c["domain"]}
     print("cookies",len(ck),[k for k in ck if "datadome" in k.lower() or "cf" in k.lower()][:4])
+    json.dump({"method":"GET","url":r.url,"headers":hdr,"cookies":ck,"body":""},open("cap_bbc.json","w",encoding="utf-8"))
     def rep(url,label):
         x=C.get(url,headers=hdr,cookies=ck,impersonate="chrome",timeout=30)
         pr=re.findall(r'"(?:amount|price|price_amount)"\s*:\s*"?([0-9.]+)',x.text)[:6]
