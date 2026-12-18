@@ -21,10 +21,9 @@ def search(origin, dest, date):
         if "Fehler aufgetreten" in page.inner_text("body"):
             page.goto(link, wait_until="domcontentloaded"); time.sleep(10)
         time.sleep(15)
-        btns = page.get_by_role("button", name=re.compile("Preis ermitteln")); n = btns.count()
-        for i in range(n):
-            try: btns.nth(i).click(timeout=3000); time.sleep(1.2)
-            except Exception: pass
+        try:
+            page.get_by_text("Unsere Bestpreise anzeigen").first.click(timeout=4000); time.sleep(12)
+        except Exception as ex: print("DB bestpreis ERR", str(ex)[:120], flush=True)
         time.sleep(10)
         box["text"] = page.inner_text("body"); page.screenshot(path="res_bahn_prices.png")
 
