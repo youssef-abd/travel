@@ -108,11 +108,21 @@ def ouigo(page):
     OUT["ouigo_calendar_calls"] = len(cal)
 
 
+def trainline(page):
+    got = []
+    page.on("response", lambda r: got.append((r.status, r.url.split("?")[0][-40:], len(r.body()) if r.status == 200 else 0)) if "journey-search" in r.url or "captcha-delivery" in r.url or "datadome" in r.url.lower() else None)
+    time.sleep(45)
+    OUT["trainline_net"] = got[:8]
+    OUT["trainline_text"] = page.inner_text("body")[:160].replace("\n", " ")
+
+
+TL = ("https://www.thetrainline.com/book/results?journeySearchType=single&origin=urn%3Atrainline%3Ageneric%3Aloc%3A4676&destination=urn%3Atrainline%3Ageneric%3Aloc%3A6625"
+      f"&outwardDate={D}T08%3A00%3A00&outwardDateType=departAfter&selectedTab=train&lang=fr")
 BAHN = ("https://www.bahn.de/buchung/fahrplan/suche#sts=true&so=Lyon%20Part%20Dieu&zo=Paris%20Gare%20de%20Lyon&kl=2&r=13:16:KLASSENLOS:1"
         "&soid=A%3D1%40O%3DLyon%20Part%20Dieu%40L%3D8772319%40&zoid=A%3D1%40O%3DParis%20Gare%20de%20Lyon%40L%3D8768600%40"
         f"&hd={D}T08:00:00&hza=D&ar=false&s=true&d=false&vm=00,01,02,03,04,05,06,07,08,09&fm=false&bp=false")
 ALL = {"omio": ("https://www.omio.fr/", omio), "sncf": ("https://www.sncf-connect.com/", sncf),
-       "bahn": (BAHN, lambda p: time.sleep(25)), "ouigo": ("https://www.ouigo.com/", ouigo)}
+       "bahn": (BAHN, lambda p: time.sleep(25)), "ouigo": ("https://www.ouigo.com/", ouigo), "trainline": (TL, trainline)}
 JOBS = [(n, ALL[n][0], guard(n, ALL[n][1])) for n in (sys.argv[1:] or ALL)]
 for name, url, fn in JOBS:
     try:
