@@ -1,6 +1,6 @@
 import sys,time,json,re
 from chrome import *
-def run(site,url,o_sel,d_sel,submit_sel,orig="Lyon",dest="Barcelone",wait=14):
+def run(site,url,o_sel,d_sel,submit_sel,orig="Lyon",dest="Barcelone",wait=28):
     pw,b,ctx=session(); pg=ctx.new_page(); net=[]
     def on(r):
         try:
@@ -15,7 +15,7 @@ def run(site,url,o_sel,d_sel,submit_sel,orig="Lyon",dest="Barcelone",wait=14):
         try: pg.get_by_role('button',name='Tout accepter').first.click(timeout=2000)
         except Exception: pass
     for sel,txt in ((o_sel,orig),(d_sel,dest)):
-        e=pg.locator(sel).first; e.click(force=True); e.press_sequentially(txt,delay=90); time.sleep(2.5)
+        e=pg.locator(sel).first; e.click(force=True); e.press_sequentially(txt,delay=90); time.sleep(6)
         opts=pg.locator('[role=option], [role=listbox] li, ul[class*=uggest] li, li[data-test*=uggest], [data-e2e*=uggest], [data-test*=option]')
         n=opts.count(); print("options:",n,[opts.nth(i).inner_text()[:25].replace("\n"," ") for i in range(min(n,4))])
         pick=None
@@ -36,6 +36,9 @@ def run(site,url,o_sel,d_sel,submit_sel,orig="Lyon",dest="Barcelone",wait=14):
     print("euros in page:",len(re.findall(r"\d+[,.]?\d*\s?€|€\s?\d+",body)),"|",re.findall(r"\d+[,.]?\d*\s?€|€\s?\d+",body)[:8])
     print("challenge:",re.findall(r"captcha|robot|verify|Access Denied",body[:1500],re.I)[:3])
     for n in net[:8]: print("JSON",n)
+    
+    try: pg.screenshot(path=f"res_{site}.png",timeout=10000)
+    except Exception: pass
     open(f"res_{site}.txt","w",encoding="utf-8").write(body[:6000])
     pg.close(); b.close(); pw.stop()
 if __name__=="__main__":

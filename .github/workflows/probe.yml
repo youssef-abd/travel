@@ -19,5 +19,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install playwright && playwright install --with-deps chrome
-      - run: CLOUD=1 xvfb-run -a python probe/ui.py ${{ matrix.site }}
+      - run: cd probe && CLOUD=1 xvfb-run -a python ui.py ${{ matrix.site }}
         env: { PYTHONIOENCODING: utf-8 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.site }}", path: "probe/res_*" }
