@@ -2,10 +2,10 @@
 import datetime, json, os, threading, time, urllib.parse as U
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import flixbus, trainline
+import checkmybus, flixbus, trainline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCES = {"flixbus": flixbus, "trainline": trainline}
+SOURCES = {"flixbus": flixbus, "checkmybus": checkmybus, "trainline": trainline}
 LOCKS = {k: threading.Lock() for k in SOURCES}  # one search at a time per source (Trainline may drive Chrome)
 
 
