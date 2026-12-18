@@ -6,7 +6,7 @@ PORT = 9445
 PROFILE = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "travel-app", "chrome")
 CHROME = [r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
           os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe")]
-COOKIE = ("Tout accepter", "Accepter et fermer", "Accepter", "Accept all", "Agree and close")
+COOKIE = ("J'ai compris !", "Tout accepter", "Accepter et fermer", "Accepter", "Accept all", "Agree and close")
 
 
 def _up():

@@ -6,3 +6,7 @@ cap_*.json
 dl*/
 app/state/
 .venv/
+probe/cmbjs/
+probe/cmb*.png
+probe/cmb_resp.json
+probe/bbc_now*.png
