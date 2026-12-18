@@ -1,0 +1,36 @@
+name: search
+run-name: search ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: origin, required: true }
+      to: { description: destination, required: true }
+      date: { description: YYYY-MM-DD, required: true }
+      tag: { description: id so the PC can find its run, required: true }
+      sources: { description: "comma list", default: "opodo,govoyages,raileurope" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: "${{ steps.m.outputs.matrix }}" }
+    steps:
+      - id: m
+        env: { S: "${{ inputs.sources }}" }
+        run: python3 -c "import json,os;print('matrix='+json.dumps({'source':[s for s in os.environ['S'].split(',') if s]}))" >> "$GITHUB_OUTPUT"
+  search:
+    needs: plan
+    name: ${{ matrix.source }}
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install
+      - env: { O: "${{ inputs.from }}", D: "${{ inputs.to }}", T: "${{ inputs.date }}", S: "${{ matrix.source }}" }
+        run: cd cloud && xvfb-run -a python engine.py "$S" "$O" "$D" "$T" "out_$S.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-${{ matrix.source }}", path: "cloud/out_*.json\ncloud/res_*.txt" }

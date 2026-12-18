@@ -1,0 +1,45 @@
+"""Rail Europe: open station suggestions, fill the home form's hidden fields, submit; results come as page text (dollars)."""
+import re, time
+from base import consent, fetch, minutes, norm, num, stamp
+
+JS = """async ([o, d, date]) => {
+  const get = async q => (await (await fetch('/fr/whitelabel_station_suggestions?q='+encodeURIComponent(q)+'&limit=3&ignore_session=1')).json())[0];
+  const a = await get(o), b = await get(d); if (!a || !b) return null;
+  const f = document.querySelector("input[name='search[start_station]']").closest('form');
+  const set = (n, v) => { const e = f.querySelector("[name='"+n+"']"); if (e) e.value = v; };
+  set('search[start_station]', a.name); set('search[start_station_id]', a.id); set('search_start_station_data', JSON.stringify(a));
+  set('search[finish_station]', b.name); set('search[finish_station_id]', b.id); set('search_finish_station_data', JSON.stringify(b));
+  set('search[departure_date]', date); f.querySelector('[value=oneway]').checked = true;
+  HTMLFormElement.prototype.submit.call(f); return [a.name, b.name] }"""
+CARD = re.compile(r"(\d\d:\d\d) \| (\d+) \| h \| (\d+) \| min \| (\d\d:\d\d)(.*?)(?=\d\d:\d\d \| \d+ \| h \||$)", re.S)
+
+
+def parse(text, date, link):
+    rows = []
+    for m in CARD.finditer(norm(text)):
+        dep, h, mi, arr, rest = m.groups()
+        pm = re.search(r"(\d+(?:[.,]\d+)?) ?\$", rest)
+        if not pm:
+            continue
+        n = re.search(r"(\d+) Corresp", rest)
+        mins = int(h) * 60 + int(mi)
+        rows.append({"source": "Rail Europe", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
+                     "price": num(pm.group(1)), "currency": "USD", "changes": int(n.group(1)) if n else 0, "label": "Rail Europe", "link": link})
+    return rows
+
+
+def search(origin, dest, date):
+    box = {}
+
+    def act(page):
+        time.sleep(8); consent(page, ("Tout accepter", "Accepter", "Accept all")); time.sleep(2)
+        r = page.evaluate(JS, [origin, dest, date])
+        if not r:
+            box["error"] = "Rail Europe: station not found"; return
+        time.sleep(35)
+        box["text"] = page.inner_text("body"); box["link"] = page.url
+
+    fetch("https://www.raileurope.com/fr", act)
+    if "error" in box:
+        raise LookupError(box["error"])
+    return parse(box.get("text", ""), date, box["link"]), box.get("text", "")
