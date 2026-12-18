@@ -5,6 +5,25 @@ from scrapling.fetchers import StealthyFetcher
 D = datetime.date.today() + datetime.timedelta(days=21)
 EUR = re.compile(r"\d+[,.]?\d*\s?€|€\s?\d+")
 OUT = {}
+import traceback
+
+
+def shot(page, name):
+    try: page.screenshot(path=f"res_{name}.png", timeout=10000)
+    except Exception as e: print("shot fail", name, str(e)[:60], flush=True)
+
+
+def guard(name, fn):
+    def run(page):
+        try:
+            fn(page)
+        except Exception:
+            print(name, "ACTION ERROR", traceback.format_exc()[-600:], flush=True)
+        shot(page, name)
+        try: OUT[name + "_pages"] = [p.url[:90] for p in page.context.pages]
+        except Exception: pass
+    return run
+
 
 
 def accept(page):
@@ -21,6 +40,7 @@ def accept(page):
 def pick(page, sel_opts, text):
     time.sleep(5)
     opts = page.locator(sel_opts)
+    print("  options", opts.count(), [opts.nth(i).inner_text()[:20].replace("\n", " ") for i in range(min(opts.count(), 4))], flush=True)
     for i in range(opts.count()):
         o = opts.nth(i)
         try:
@@ -38,14 +58,16 @@ def omio(page):
     time.sleep(4); accept(page); time.sleep(1)
     for sel, txt in (('input[placeholder^="De"]', "Lyon"), ('input[placeholder^="Vers"]', "Barcelona")):
         e = page.locator(sel).first
-        e.click(force=True); e.press_sequentially(txt, delay=120)
-        pick(page, '[role=option], [data-e2e*=uggest]', txt)
+        e.click(force=True); time.sleep(1.5); e.press_sequentially(txt, delay=150)
+        pick(page, '[role=option], [role=listbox] li, ul[class*=uggest] li, li[data-test*=uggest], [data-e2e*=uggest]', txt)
         time.sleep(1.5)
     try: page.locator("input[type=checkbox]").first.uncheck(force=True, timeout=2000)
     except Exception: pass
     page.locator('button:has-text("Rechercher")').first.click(force=True, timeout=8000)
     time.sleep(30)
-    OUT["omio_url"] = page.url
+    pg = page.context.pages[-1]
+    OUT["omio_url"] = pg.url
+    OUT["omio_euros"] = len(EUR.findall(pg.inner_text("body")))
 
 
 def sncf(page):
@@ -83,8 +105,9 @@ def ouigo(page):
 BAHN = ("https://www.bahn.de/buchung/fahrplan/suche#sts=true&so=Lyon%20Part%20Dieu&zo=Paris%20Gare%20de%20Lyon&kl=2&r=13:16:KLASSENLOS:1"
         "&soid=A%3D1%40O%3DLyon%20Part%20Dieu%40L%3D8772319%40&zoid=A%3D1%40O%3DParis%20Gare%20de%20Lyon%40L%3D8768600%40"
         f"&hd={D}T08:00:00&hza=D&ar=false&s=true&d=false&vm=00,01,02,03,04,05,06,07,08,09&fm=false&bp=false")
-JOBS = [("omio", "https://www.omio.fr/", omio), ("sncf", "https://www.sncf-connect.com/", sncf),
-        ("bahn", BAHN, lambda p: (time.sleep(25),)), ("ouigo", "https://www.ouigo.com/", ouigo)]
+ALL = {"omio": ("https://www.omio.fr/", omio), "sncf": ("https://www.sncf-connect.com/", sncf),
+       "bahn": (BAHN, lambda p: time.sleep(25)), "ouigo": ("https://www.ouigo.com/", ouigo)}
+JOBS = [(n, ALL[n][0], guard(n, ALL[n][1])) for n in (sys.argv[1:] or ALL)]
 for name, url, fn in JOBS:
     try:
         p = StealthyFetcher.fetch(url, headless=False, solve_cloudflare=True, network_idle=False, timeout=180000, page_action=fn)
