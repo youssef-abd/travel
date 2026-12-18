@@ -9,7 +9,7 @@ def search(origin, dest, date):
     box = {}
 
     def act(page):
-        time.sleep(6); consent(page, ("Alle akzeptieren", "Alles akzeptieren", "Accept all", "Tout accepter")); time.sleep(2)
+        time.sleep(6); consent(page, ("Alle Cookies erlauben", "Allow all cookies", "Alle akzeptieren", "Alles akzeptieren", "Accept all", "Tout accepter")); time.sleep(2)
         a, b = page.evaluate(JS, origin), page.evaluate(JS, dest)
         if not a or not b:
             box["error"] = "DB: station not found"; return
@@ -17,7 +17,10 @@ def search(origin, dest, date):
         link = (f"https://www.bahn.de/buchung/fahrplan/suche#sts=true&so={q(a['name'])}&zo={q(b['name'])}&kl=2&r=13:16:KLASSENLOS:1&soid={q(a['id'], safe='')}&zoid={q(b['id'], safe='')}"
                 f"&hd={date}T06:00:00&hza=D&ar=false&s=true&d=false&vm=00,01,02,03,04,05,06,07,08,09&fm=false&bp=false")
         box["link"] = link
-        page.goto(link, wait_until="domcontentloaded"); time.sleep(30)
+        page.goto(link, wait_until="domcontentloaded"); time.sleep(20); consent(page, ("Alle Cookies erlauben", "Allow all cookies"))
+        if "Fehler aufgetreten" in page.inner_text("body"):
+            page.goto(link, wait_until="domcontentloaded"); time.sleep(10)
+        time.sleep(15)
         btns = page.get_by_role("button", name=re.compile("Preis ermitteln")); n = btns.count()
         for i in range(n):
             try: btns.nth(i).click(timeout=3000); time.sleep(1.2)
