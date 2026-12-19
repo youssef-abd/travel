@@ -53,6 +53,32 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .c.part{color:#06190f;background:var(--amber);border-color:var(--amber)}.c.err{text-decoration:line-through;opacity:.55}
 .c.pc{border-style:dashed;color:var(--amber);border-color:#7a5a0e}
 @keyframes pop{from{transform:scale(.8)}}
+.go.ghost{background:transparent;color:var(--ink);border:1px solid #4a4d57}.go.ghost:hover{border-color:var(--amber)}
+.chk.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+.src{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px;display:grid;gap:7px;min-width:0;overflow:hidden;transition:border-color 240ms,background-color 240ms}
+.src .hd{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;min-width:0}.src .hd img{width:20px;height:20px;border-radius:6px;flex:none}
+.src small{color:var(--mut);font-size:12px;min-height:1.25em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src.wait{opacity:.65}.src.run{border-color:#5b4a1c}.src.on{border-color:var(--grn);background:#12241a}.src.on small{color:var(--grn)}.src.part{border-color:var(--amber)}.src.err{opacity:.6}.src.err .hd b{text-decoration:line-through}
+.lane{position:relative;height:26px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.035);container-type:inline-size}
+.rail{position:absolute;left:2px;top:3px;width:20px;height:20px}
+.rd{display:block;width:20px;height:20px;border-radius:6px}
+.trk{position:absolute;left:0;bottom:4px;width:200%;height:2px;background:repeating-linear-gradient(90deg,#444854 0 9px,transparent 9px 18px)}
+.src.run .rail,.src.wait .rail{animation:ride var(--d,2.4s) cubic-bezier(.45,0,.55,1) infinite alternate;animation-delay:var(--o,0s)}
+.src.run .trk{animation:trk calc(var(--d,2.4s)/2) linear infinite}
+.src.run.bus .rd{animation:bob .42s ease-in-out infinite alternate}
+.src.run.glide .rail{animation-timing-function:linear;animation-direction:normal}
+.src.on .rail,.src.part .rail{transform:translateX(calc(100cqw - 26px));transition:transform 500ms cubic-bezier(.32,.72,0,1)}
+.stn{position:absolute;bottom:2px;width:6px;height:6px;border-radius:50%;background:#5a5e6a}.stn.a{left:0}.stn.b{right:0}
+@keyframes ride{to{transform:translateX(calc(100cqw - 26px))}}@keyframes trk{to{transform:translateX(-50%)}}@keyframes bob{to{transform:translateY(-2px) rotate(-3deg)}}
+.lane.board{display:flex;align-items:center;gap:2px;padding:0 4px}.lane.board u{display:inline-block;width:14px;height:20px;border-radius:3px;background:var(--flap);color:var(--amber);font:700 12px/20px ui-monospace,Consolas,monospace;text-align:center;text-decoration:none}
+.src.run .lane.board u{animation:fl2 1.7s ease-in-out infinite;animation-delay:calc(var(--i)*110ms)}.src.on .lane.board u{color:var(--grn)}
+@keyframes fl2{0%,55%,100%{transform:rotateX(0)}28%{transform:rotateX(-85deg)}}
+@media (prefers-reduced-motion:reduce){.src .rail,.src .trk,.src .rd,.src .lane.board u{animation:none!important}}
+.watch{margin:4px 0 14px}.watch h3{font:600 13px/1 system-ui;color:var(--mut);margin:0 2px 8px}
+.wl{display:grid;gap:8px}.wc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.wc b{font-size:15px}.wc .wm{color:var(--mut);font-size:12.5px}.wc .wp{font:700 20px ui-monospace,Consolas,monospace;color:var(--amber);text-align:right}.wc .wp small{display:block;font:12px system-ui;color:var(--mut)}
+.wc svg{width:100%;max-width:150px;height:30px}.wa{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap}.wa button{background:transparent;border:1px solid #3a3d46;color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;min-height:36px;cursor:pointer}.wa button:hover{border-color:var(--amber)}.wa .rm{color:var(--mut)}
+.wc.chk2 .wm::after{content:" · checking now…";color:var(--amber)}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .k{border-radius:18px;padding:14px 16px}.k small{color:var(--mut);font-size:13px}.k b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}
 .tools{display:flex;gap:8px;margin-bottom:10px}
@@ -106,10 +132,12 @@ td.none{color:#4a4d57}
   <label><span id="l1"></span><button type="button" class="rng" id="b1" aria-expanded="false"></button></label>
   <label id="w2"><span id="l2"></span><button type="button" class="rng" id="b2" aria-expanded="false"></button></label>
   <button class="go" id="go">Search</button>
+  <button class="go ghost" id="wt" type="button" hidden title="Check this trip every hour and keep the price history">Watch hourly</button>
  </div>
 </form>
 <div class="cal glass" id="cal"><h2><button id="pm" aria-label="Previous month">‹</button><span id="ct"></span><button id="nm" aria-label="Next month">›</button></h2><div class="g" id="cg"></div><p class="hint" id="ch"></p></div>
 </div>
+<section class="watch" id="watch" hidden aria-label="Watched trips"></section>
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes 6 to 9 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
@@ -176,11 +204,22 @@ function board(){const pairs=model().slice(0,8);tiles(model());
  $("#tools").hidden=!pairs.length}
 $("#tools").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;document.querySelectorAll("#tools button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(SNAP)board()};
 /* ---- run ---- */
-function chips(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
+function chipsCompact(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
  $("#chk").innerHTML=names.filter(n=>SELL[n]).map(n=>{const p=P[n];let c="";if(p){if(p.done>=p.total&&p.total)c=!p.rows?"err":(p.fail&&p.fail.length?"part":"on");else if(p.done||SNAP.stage==="search")c="run"}return `<span class="c ${c}" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}>${logo(SELL[n][1])}${SELL[n][0]}</span>`}).join("")+`<span class="c pc" title="Needs your PC and a human check; not connected yet">${logo("tl")}Trainline · PC</span>`}
+const ANIM={flixbus:"bus",checkmybus:"bus",blablacar:"bus",ouigo:"train",sncf:"train",bahn:"train",omio:"train",raileurope:"glide",opodo:"board",govoyages:"board"};
+const WAIT=["warming up a cloud machine…","opening the site…","looking up the stations…","reading the fares…","comparing the trips…"];
+let BUSY=false;
+function chips(){$("#chk").classList.toggle("cards",BUSY);if(!BUSY){chipsCompact();return}
+ const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL),el=SNAP?SNAP.elapsed:0;
+ $("#chk").innerHTML=names.filter(n=>SELL[n]).map((n,i)=>{const p=P[n],k=ANIM[n]||"train",nm=SELL[n][0],lg=SELL[n][1];let c="wait",t=WAIT[0];
+  if(p){if(p.done>=p.total&&p.total){c=!p.rows?"err":(p.fail&&p.fail.length?"part":"on");t=c==="err"?String(p.error||"no trips").replace(/^\w+Error: /,"").slice(0,60):`${p.rows} trips${c==="part"?` · missed ${p.fail.length}`:""}`}else{c="run";t=WAIT[1+Math.floor((el/5+i)%4)]}}
+  else if(SNAP&&SNAP.stage==="search"){c="run";t=WAIT[2+Math.floor((el/5+i)%3)]}
+  const lane=k==="board"?`<span class="lane board">${[...nm.toUpperCase().replace(/[^A-Z0-9]/g,"").padEnd(8," ").slice(0,8)].map((ch,j)=>`<u style="--i:${j}">${ch}</u>`).join("")}</span>`
+   :`<span class="lane"><i class="trk"></i><i class="stn a"></i><i class="stn b"></i><span class="rail"><img class="rd" src="/logos/${lg}.png" alt=""></span></span>`;
+  return `<div class="src ${c} ${k}" style="--d:${(2+((i*7)%5)*.45).toFixed(2)}s;--o:${(-i*.41).toFixed(2)}s" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}><div class="hd">${logo(lg)}<b>${nm}</b></div>${lane}<small>${t}</small></div>`}).join("")}
 function status(){if(!SNAP)return;const nd=(SNAP.deep.out||[]).length+(SNAP.deep.ret||[]).length,n=Object.keys(SELL).length,s=SNAP.elapsed;
  $("#stat").textContent=SNAP.stage==="scan"?`Scanning prices for every day in your range… ${s}s`:SNAP.stage==="search"?`Searching the ${nd} cheapest day${nd>1?"s":""} on ${n} sellers… ${s}s`:SNAP.stage==="done"?`Done in ${s}s. ${nd} day${nd>1?"s":""} searched on ${n} sellers.`:"Starting…"}
-async function poll(id){try{const r=await fetch("/api/job?id="+id),j=await r.json();SNAP=j;status();chips();if(j.stage==="search"||j.stage==="done")board();
+async function poll(id){try{const r=await fetch("/api/job?id="+id),j=await r.json();if(j.error&&!j.stage){BUSY=false;$("#go").disabled=false;$("#stat").textContent="That run is no longer stored. Press refresh on the watched trip, or search again.";chips();return}SNAP=j;BUSY=!j.done;status();chips();if(j.stage==="search"||j.stage==="done")board();
   if(j.done){$("#go").disabled=false;timer=null;const part=Object.entries(j.progress).filter(([k,p])=>p.rows&&p.fail&&p.fail.length).map(([k,p])=>`${SELL[k]?SELL[k][0]:k} missed ${p.fail.length} of ${p.total} days`);const errs=Object.entries(j.progress).filter(([k,p])=>p.error&&!p.rows).map(([k,p])=>`${SELL[k]?SELL[k][0]:k}: ${p.error}`);
    $("#note").innerHTML=`Every price is a link to that seller, to book there.`+(errs.length?` <span class="err">No result from: ${errs.join(" · ")}</span>`:"")+(part.length?` <span class="err">Partial: ${part.join(" · ")}</span>`:"");return}}catch(e){$("#stat").textContent="Lost the connection to the app. Is start.cmd still running?";$("#go").disabled=false;return}
  timer=setTimeout(()=>poll(id),3000)}
@@ -191,8 +230,33 @@ function dockMode(){const y=scrollY;if(y<30)wide=false;const want=mq.matches&&!!
  if(!want)dockEl.style.minHeight="";dockEl.classList.toggle("mini",want);if(dockEl.classList.contains("mini"))$("#sum").innerHTML=sumText()}
 addEventListener("scroll",dockMode,{passive:true});$("#sum").onclick=()=>{wide=true;dockMode();$("#from").focus({preventScroll:true})};
 $("#go").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.trim();if(!from||!to){$("#stat").textContent="Type where you are leaving from and where you are going.";return}
- clearTimeout(timer);open=null;btns();cal();SNAP=null;TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";$("#go").disabled=true;chips();$("#stat").textContent="Starting…";
+ BUSY=true;clearTimeout(timer);open=null;btns();cal();SNAP=null;TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";$("#go").disabled=true;chips();$("#stat").textContent="Starting…";
  const q=new URLSearchParams({from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b});if(ST.t==="ret"){q.set("ret_a",ret.a);q.set("ret_b",ST.f==="exact"?ret.a:ret.b)}
- try{let res=await fetch("/api/start?"+q,{headers:{"x-key":localStorage.getItem("tkey")||""}});if(res.status===401){const k=prompt("Access key");if(!k){$("#stat").textContent="This page needs its access key.";$("#go").disabled=false;return}localStorage.setItem("tkey",k);res=await fetch("/api/start?"+q,{headers:{"x-key":k}});if(res.status===401){localStorage.removeItem("tkey");throw new Error("Wrong access key")}}const r=await res.json();if(!r.ok)throw new Error(r.error);poll(r.id)}catch(e){$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
+ try{let res=await fetch("/api/start?"+q,{headers:{"x-key":localStorage.getItem("tkey")||""}});if(res.status===401){const k=prompt("Access key");if(!k){$("#stat").textContent="This page needs its access key.";$("#go").disabled=false;return}localStorage.setItem("tkey",k);loadWatches();res=await fetch("/api/start?"+q,{headers:{"x-key":k}});if(res.status===401){localStorage.removeItem("tkey");throw new Error("Wrong access key")}}const r=await res.json();if(!r.ok)throw new Error(r.error);poll(r.id)}catch(e){BUSY=false;chips();$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
 modes();chips();
+
+/* ---- watched trips (hosted only): checked hourly in the cloud, price history kept ---- */
+const HOSTED=!/^(localhost|127\.)/.test(location.hostname);let WL=[];
+const kh=()=>({"x-key":localStorage.getItem("tkey")||""});
+const ago=t=>{if(!t)return"never";const m=Math.round((Date.now()/1000-t)/60);return m<2?"just now":m<90?m+" min ago":Math.round(m/60)+" h ago"};
+function spark(h){if(h.length<2)return"";const v=h.map(x=>x.cheapest),lo=Math.min(...v),hi=Math.max(...v),w=150,H=30,sx=i=>2+i*(w-4)/(v.length-1),sy=x=>hi===lo?H/2:H-3-(x-lo)*(H-6)/(hi-lo);
+ return `<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="Price history"><polyline fill="none" stroke="#ffb81c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${v.map((x,i)=>sx(i).toFixed(1)+","+sy(x).toFixed(1)).join(" ")}"/><circle cx="${sx(v.length-1)}" cy="${sy(v[v.length-1])}" r="3" fill="#ffb81c"/></svg>`}
+function renderWatches(){const el=$("#watch");if(!HOSTED||!WL.length){el.hidden=true;return}el.hidden=false;
+ el.innerHTML=`<h3>Watched trips · checked every hour</h3><div class="wl">`+WL.map(w=>{const p=w.params,h=w.history,last=h.length?h[h.length-1].cheapest:null,first=h.length?h[0].cheapest:null,d=last!=null&&first!=null&&h.length>1?last-first:null;
+  const when=short({a:p.out_a,b:p.out_b})+(p.ret_a?" → back "+short({a:p.ret_a,b:p.ret_b}):" · one way");
+  return `<div class="wc ${w.running?"chk2":""}" data-w="${w.id}"><div><b>${w.label}</b><div class="wm">${when} · updated ${ago(w.last_t)}</div>${spark(h)}</div>
+   <div class="wp">${last!=null?eur(last):"…"}<small>${d==null?"cheapest total":(d===0?"no change":(d<0?"▼ ":"▲ ")+eur(Math.abs(d))+" since first check")}</small></div>
+   <div class="wa"><button data-a="open">Open latest</button><button data-a="now">Refresh now</button><button data-a="rm" class="rm">Stop watching</button></div></div>`}).join("")+"</div>"}
+async function loadWatches(){if(!HOSTED||!localStorage.getItem("tkey"))return;try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches();$("#wt").hidden=false}catch(e){}}
+function openWatch(w){const p=w.params;$("#from").value=p.from;$("#to").value=p.to;ST.t=p.ret_a?"ret":"one";ST.f=(p.out_a===p.out_b&&(!p.ret_a||p.ret_a===p.ret_b))?"exact":"flex";dep={a:p.out_a,b:p.out_b};ret={a:p.ret_a||plus(24),b:p.ret_b||plus(29)};modes();
+ clearTimeout(timer);SNAP=null;TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";if(!w.last_job){$("#stat").textContent="No run stored yet.";return}BUSY=true;chips();$("#stat").textContent="Loading the latest check…";scrollTo({top:0,behavior:"smooth"});poll(w.last_job)}
+$("#watch").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const w=WL.find(x=>x.id===b.closest("[data-w]").dataset.w);if(!w)return;
+ if(b.dataset.a==="open")openWatch(w);
+ if(b.dataset.a==="now"){b.disabled=true;const r=await fetch("/api/watch?id="+w.id,{method:"POST",headers:kh()}).then(r=>r.json());await loadWatches();if(r.job){const x=WL.find(y=>y.id===w.id);if(x)openWatch(x)}}
+ if(b.dataset.a==="rm"&&confirm("Stop watching "+w.label+"?")){await fetch("/api/watch?id="+w.id,{method:"DELETE",headers:kh()});loadWatches()}};
+$("#wt").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.trim();if(!from||!to){$("#stat").textContent="Type where you are leaving from and where you are going.";return}
+ const params={from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b};if(ST.t==="ret"){params.ret_a=ret.a;params.ret_b=ST.f==="exact"?ret.a:ret.b}
+ const r=await fetch("/api/watch",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify({params})}).then(r=>r.json()).catch(e=>({error:String(e)}));
+ $("#stat").textContent=r.error?r.error:"Saved. The first check is running now, then every hour. Press Open latest on the card to follow it.";await loadWatches()};
+loadWatches();setInterval(()=>{if(WL.length)renderWatches()},60000);setInterval(loadWatches,180000);
 </script></body></html>
