@@ -1,12 +1,12 @@
 """Deutsche Bahn (bahn.de): station ids from its own place API inside the page, then the results open from a link."""
 import re, time, urllib.parse as U
-MAXTRIPS = 8
+MAXTRIPS = 9
 from base import consent, fetch, minutes, norm, num, stamp
 
 JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegriff='+encodeURIComponent(q)+'&typ=ALL&limit=5'); const j = await r.json(); return j[0] ? {id: j[0].id, name: j[0].name} : null }"""
 
 
-def search(origin, dest, date):
+def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every shards-th trip, so several machines share one day
     box = {}
 
     def act(page):
@@ -32,6 +32,8 @@ def search(origin, dest, date):
         box["list"] = page.inner_text("body"); box["prices"] = []
         n = min(page.locator("button:has-text('Weiter')").count(), MAXTRIPS)
         for i in range(n):
+            if i % shards != shard:
+                box["prices"].append(None); continue
             try:
                 page.locator("button:has-text('Weiter')").nth(i).click(timeout=6000); time.sleep(9)
                 found = [num(x) for x in re.findall(r"(\d+,\d\d)\s*€", page.inner_text("body"))]
