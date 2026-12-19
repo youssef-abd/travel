@@ -3,6 +3,13 @@ import datetime, re, time
 from base import consent, fetch, norm, stamp
 
 
+def pick(page, name):
+    try:
+        page.get_by_text(re.compile(rf"^{re.escape(name)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2)
+    except Exception:
+        raise LookupError(f"Ouigo: no station called '{name}' (Ouigo only serves France and Spain)")
+
+
 def search(origin, dest, date):
     d = datetime.date.fromisoformat(date)
     box = {}
@@ -11,9 +18,7 @@ def search(origin, dest, date):
         time.sleep(6); consent(page); time.sleep(2)
         page.get_by_text("Gare, ville").first.click(force=True, timeout=4000); time.sleep(1.5)
         page.keyboard.type(origin, delay=130); time.sleep(3)
-        page.get_by_text(re.compile(rf"^{re.escape(origin)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2)
-        page.keyboard.type(dest, delay=130); time.sleep(3)
-        page.get_by_text(re.compile(rf"^{re.escape(dest)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2)
+        pick(page, origin); page.keyboard.type(dest, delay=130); time.sleep(3); pick(page, dest)
         page.get_by_text(re.compile(r"\d\d/\d\d/\d{4}")).first.click(timeout=4000); time.sleep(3)
         for _ in range(12):
             if page.get_by_text(re.compile(rf"{['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'][d.month-1]} {d.year}", re.I)).count():
