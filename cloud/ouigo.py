@@ -7,7 +7,7 @@ def pick(page, name):
     try:
         page.get_by_text(re.compile(rf"^{re.escape(name)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2)
     except Exception:
-        raise LookupError(f"Ouigo: no station called '{name}' (Ouigo only serves France and Spain)")
+        raise LookupError(f"Ouigo: station '{name}' not found in its form (Ouigo only serves France and Spain)")
 
 
 def search(origin, dest, date):

@@ -37,4 +37,7 @@ def search(origin, dest, date, domain="www.opodo.fr", label="Opodo"):
     fetch(f"https://{domain}/trains/", act)
     if "error" in box:
         raise LookupError(box["error"])
-    return parse(box.get("text", ""), date, label, box["link"]), box.get("text", "")
+    rows = parse(box.get("text", ""), date, label, box["link"])
+    if not rows:
+        raise LookupError(f"{label}: no trains returned for {origin} → {dest} on {date} (it may not sell this route)")
+    return rows, box.get("text", "")
