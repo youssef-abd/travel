@@ -118,6 +118,10 @@ def run(i):
     t = [x for x in m["tasks"] if x["src"] != "flixbus"][int(i)]
     src, k, day = t["src"], t["dir"], t["day"]
     o, d = m["dirs"][k][0], m["dirs"][k][1]
+    try:
+        call("push", {"op": "start", "src": src, "dir": k, "day": day})  # lets the page animate only what is really running
+    except Exception:
+        pass
     import importlib
     from engine import SOURCES
     try:
