@@ -1,5 +1,5 @@
 """Rail Europe: open station suggestions, fill the home form's hidden fields, submit; results come as page text (dollars)."""
-import re, time
+import datetime, re, time
 from base import consent, fetch, minutes, norm, num, stamp
 
 JS = """async ([o, d, date]) => {
@@ -14,6 +14,29 @@ JS = """async ([o, d, date]) => {
 CARD = re.compile(r"(\d\d:\d\d) \| (\d+) \| h \| (\d+) \| min \| (\d\d:\d\d)(.*?)(?=\d\d:\d\d \| \d+ \| h \||$)", re.S)
 
 
+MONTHS = {"janv": 1, "févr": 2, "mars": 3, "avr": 4, "mai": 5, "juin": 6, "juil": 7, "août": 8, "sept": 9, "oct": 10, "nov": 11, "déc": 12}
+STRIP = re.compile(r"(?:lun|mar|mer|jeu|ven|sam|dim)\. (\d{1,2}) (janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)\.? \| (\d+(?:[.,]\d+)?) ?\$")
+BRAND = re.compile(r"(TGV INOUI|OUIGO|ICE|FRECCIAROSSA|ITALO|Eurostar|Intercités|AVE|Alvia|Renfe)", re.I)
+
+
+def strip(text, date, link):
+    """The 7-day price strip above the results: lowest fare per day, in dollars."""
+    ref = datetime.date.fromisoformat(date)
+    rows = []
+    for m in STRIP.finditer(norm(text)):
+        day, mon = int(m.group(1)), MONTHS[m.group(2)]
+        for y in (ref.year - 1, ref.year, ref.year + 1):
+            try:
+                d = datetime.date(y, mon, day)
+            except ValueError:
+                continue
+            if abs((d - ref).days) <= 10:
+                rows.append({"source": "Rail Europe", "mode": "strip", "depart": d.isoformat() + "T00:00", "arrive": d.isoformat() + "T00:00", "minutes": 0,
+                             "price": num(m.group(3)), "currency": "USD", "changes": 0, "label": "strip", "link": link})
+                break
+    return rows
+
+
 def parse(text, date, link):
     rows = []
     for m in CARD.finditer(norm(text)):
@@ -24,7 +47,8 @@ def parse(text, date, link):
         n = re.search(r"(\d+) Corresp", rest)
         mins = int(h) * 60 + int(mi)
         rows.append({"source": "Rail Europe", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
-                     "price": num(pm.group(1)), "currency": "USD", "changes": int(n.group(1)) if n else 0, "label": "Rail Europe", "link": link})
+                     "price": num(pm.group(1)), "currency": "USD", "changes": int(n.group(1)) if n else 0,
+                     "label": (BRAND.search(rest).group(1) if BRAND.search(rest) else "Rail Europe"), "link": link})
     return rows
 
 
@@ -42,4 +66,4 @@ def search(origin, dest, date):
     fetch("https://www.raileurope.com/fr", act)
     if "error" in box:
         raise LookupError(box["error"])
-    return parse(box.get("text", ""), date, box["link"]), box.get("text", "")
+    return parse(box.get("text", ""), date, box["link"]) + strip(box.get("text", ""), date, box["link"]), box.get("text", "")
