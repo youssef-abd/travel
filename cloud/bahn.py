@@ -28,13 +28,18 @@ def search(origin, dest, date):
             page.get_by_role("button", name="Übernehmen").first.click(timeout=4000); time.sleep(20)
         except Exception as ex: print("DB age ERR", str(ex)[:150], flush=True)
         page.screenshot(path="res_bahn_age.png")
+        box["list"] = page.inner_text("body")
+        try:
+            page.locator("button:has-text('Weiter')").first.click(timeout=5000); time.sleep(15)
+            box["offers"] = page.inner_text("body"); box["offers_url"] = page.url; page.screenshot(path="res_bahn_offers.png")
+        except Exception as ex: print("DB weiter ERR", str(ex)[:150], flush=True)
         time.sleep(10)
         box["text"] = page.inner_text("body"); page.screenshot(path="res_bahn_prices.png")
 
     fetch("https://www.bahn.de/", act)
     if "error" in box:
         raise LookupError(box["error"])
-    return parse(box["text"], date, box["link"]), "URL " + box["link"] + "\n" + box["text"]
+    return parse(box["text"], date, box["link"]), "URL " + box["link"] + "\n" + box["text"] + "\n=====OFFERS " + box.get("offers_url", "") + "\n" + box.get("offers", "")
 
 
 CARD = re.compile(r"(\d\d:\d\d) \| – \| (\d\d:\d\d) \| Dauer: \| [^|]*\| (\d+h(?: \d+min)?)(.*?)(?=\d\d:\d\d \| – \| \d\d:\d\d \| Dauer|Spätere Verbindungen|$)", re.S)

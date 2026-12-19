@@ -20,7 +20,16 @@ def search(origin, dest, date):
                 break
             page.locator("button:has(svg)").filter(has_text="").last.click(timeout=2000); time.sleep(0.6)
         box["cal"] = norm(page.inner_text("body"))
-        page.locator("button, [role=gridcell], td").filter(has_text=re.compile(rf"^\s*{d.day}\s*\d+\s*€\s*$")).first.click(timeout=4000); time.sleep(1)
+        mn = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"][d.month - 1]
+        hb = page.get_by_text(re.compile(rf"^{mn} {d.year}$", re.I)).first.bounding_box()
+        cands = page.get_by_text(str(d.day), exact=True)
+        best, bd = None, 1e9
+        for i in range(cands.count()):
+            bb = cands.nth(i).bounding_box()
+            if bb and bb["y"] > hb["y"] and abs((bb["x"] + bb["width"] / 2) - (hb["x"] + hb["width"] / 2)) < 150:
+                dist = abs((bb["x"] + bb["width"] / 2) - (hb["x"] + hb["width"] / 2))
+                if dist < bd: best, bd = cands.nth(i), dist
+        best.click(timeout=4000); time.sleep(1)
         page.get_by_text("Valider ma date").first.click(timeout=4000); time.sleep(2)
         page.screenshot(path="res_ouigo_form.png")
         page.get_by_role("button", name=re.compile("Rechercher", re.I)).first.click(timeout=5000); time.sleep(35)

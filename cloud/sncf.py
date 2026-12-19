@@ -17,7 +17,10 @@ def search(origin, dest, date):
     box = {}
 
     def act(page):
-        time.sleep(5); consent(page); time.sleep(1)
+        time.sleep(5)
+        if re.search(r"Verification Required|unusual activity", page.inner_text("body")[:600], re.I):
+            box["blocked"] = True; return
+        consent(page); time.sleep(1)
         page.locator('[role=tab]:has-text("Trains")').first.click(force=True); time.sleep(2)
         _station(page, 0, origin); _station(page, 1, dest)
         day = page.locator(f'button[aria-label="{label}"]')
@@ -40,6 +43,8 @@ def search(origin, dest, date):
         box["link"] = page.url; box["text"] = page.inner_text("body"); page.screenshot(path="res_sncf_results.png")
 
     fetch("https://www.sncf-connect.com/", act)
+    if box.get("blocked"):
+        raise LookupError("SNCF Connect showed its bot check from this cloud IP (not solved); try again later")
     return parse(box.get("text", ""), date, box.get("link", "")), "URL " + box.get("link", "") + "\n" + box.get("text", "")
 
 
