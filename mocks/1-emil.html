@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel · Mock 1 · Emil Kowalski (quiet speed)</title>
+<style>
+/* Emil Kowalski: used all day, so keyboard moves are instant; only occasional things animate; custom ease-out; press = scale(.97). */
+:root{--ease:cubic-bezier(.23,1,.32,1);--bg:#fafaf9;--ink:#141413;--mut:#6b6a66;--line:#e8e6e1;--card:#fff;--acc:#2f5bea;--good:#0f7a43}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.45 ui-sans-serif,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+.bar{display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}
+.bar input{border:0;outline:0;background:transparent;font:inherit;padding:8px 10px;min-width:0;flex:1}
+.bar input:focus-visible{background:#f2f1ee;border-radius:8px}
+.sep{color:var(--mut)}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;transition:transform 160ms var(--ease),background-color 160ms}
+button:active{transform:scale(.97)}
+.go{background:var(--ink);color:#fff;padding:9px 16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 6px}
+.chip{background:transparent;border:1px solid var(--line);padding:5px 10px;color:var(--mut);border-radius:99px}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.status{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:12.5px;margin:10px 2px 18px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:5px}
+.dot.pc{background:#d99a1c}
+ul{list-style:none;padding:0}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;overflow:hidden}
+li[data-sel=true]{outline:2px solid var(--acc);outline-offset:-2px}
+.row{display:grid;grid-template-columns:130px 1fr auto;gap:14px;align-items:center;padding:12px 16px;width:100%;text-align:left;background:transparent;border-radius:0}
+.row:hover{background:#faf9f7}
+.times{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}
+.times small{font-weight:400;color:var(--mut)}
+.meta{color:var(--mut);display:flex;gap:10px;align-items:center}
+.bar2{height:4px;width:90px;background:var(--line);border-radius:3px;overflow:hidden}.bar2 i{display:block;height:100%;background:#b9b6ae}
+.price{font-weight:650;font-variant-numeric:tabular-nums;font-size:16px;text-align:right}
+.price small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.price.best{color:var(--good)}
+/* expand: grid-rows trick, 200ms ease-out, only on click (never on j/k) */
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows 200ms var(--ease)}
+li[aria-expanded=true] .more{grid-template-rows:1fr}
+.more>div{overflow:hidden}
+.sellers{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:2px 16px 14px}
+.s{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#f5f4f1;text-decoration:none;color:inherit;transition:transform 160ms var(--ease)}
+.s:active{transform:scale(.97)}
+.s b{font-variant-numeric:tabular-nums}
+.s.low{background:#e6f4ec}
+.keys{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:8px 14px;font-size:12.5px;display:flex;gap:16px;opacity:.94}
+kbd{background:#ffffff26;border-radius:4px;padding:1px 6px;font:inherit}
+li{animation:in 280ms var(--ease) both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){li{animation:none}.more{transition:none}}
+@media (max-width:560px){.row{grid-template-columns:1fr auto}.meta{display:none}.keys{display:none}}
+</style></head><body><div class="wrap">
+<form class="bar" onsubmit="return false"><input aria-label="From" id="f" value="Lyon"><span class="sep">→</span><input aria-label="To" value="Paris"><input aria-label="Date" value="Wed 13 Jan" style="max-width:120px"><input aria-label="Travellers" value="1 adult" style="max-width:90px"><button class="go">Search</button></form>
+<div class="chips" id="chips"></div>
+<div class="status" id="status"></div>
+<ul id="list"></ul>
+</div>
+<div class="keys"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>Enter</kbd> details</span><span><kbd>/</kbd> search</span><span><kbd>b</kbd> book cheapest</span></div>
+<script src="data.js"></script><script>
+let mode="all",sel=0;const $=s=>document.querySelector(s);
+const rows=()=>T.sorted().filter(r=>mode==="all"||r.mode===mode);
+function draw(first){
+  $("#chips").innerHTML=["all","train","bus"].map(m=>`<button class="chip" aria-pressed="${mode===m}" data-m="${m}">${{all:"All",train:"Trains",bus:"Buses"}[m]}</button>`).join("");
+  $("#status").innerHTML=SELLERS.map(s=>`<span><i class="dot ${s.state==="pc"?"pc":""}"></i>${s.name}${s.state==="pc"?" · PC":""}</span>`).join("");
+  const mx=Math.max(...ROWS.map(r=>r.min));
+  $("#list").innerHTML=rows().map((r,i)=>{const b=T.best(r),n=Object.keys(r.p).length;
+   return `<li data-sel="${i===sel}" aria-expanded="false" style="animation-delay:${first?Math.min(i,8)*40:0}ms"><button class="row" aria-label="${r.dep} to ${r.arr}, from ${T.eur(b)}"><span class="times">${r.dep} <small>→</small> ${r.arr}</span><span class="meta"><span>${T.dur(r.min)}</span><span class="bar2"><i style="width:${r.min/mx*100}%"></i></span><span>${r.ch?r.ch+" change":"direct"} · ${r.via}</span></span><span class="price ${i===0?"best":""}">${T.eur(b)}<small>${n} sellers</small></span></button>
+   <div class="more"><div><div class="sellers">${Object.entries(r.p).sort((a,b)=>a[1]-b[1]).map(([k,v])=>`<a class="s ${v===b?"low":""}" href="#"><span>${T.name(k)}</span><b>${T.eur(v)}</b></a>`).join("")}</div></div></div></li>`}).join("");
+}
+document.addEventListener("click",e=>{
+ const c=e.target.closest(".chip");if(c){mode=c.dataset.m;sel=0;draw(false);return}
+ const li=e.target.closest("li");if(li&&e.target.closest(".row")){const o=li.getAttribute("aria-expanded")==="true";li.setAttribute("aria-expanded",!o)}
+});
+document.addEventListener("keydown",e=>{
+ if(e.target.tagName==="INPUT")return;const n=rows().length;
+ if(e.key==="j"||e.key==="k"){sel=Math.max(0,Math.min(n-1,sel+(e.key==="j"?1:-1)));document.querySelectorAll("li").forEach((l,i)=>{l.dataset.sel=i===sel;if(i===sel)l.scrollIntoView({block:"nearest"})})}  /* instant: no animation on keyboard nav */
+ if(e.key==="Enter"){const l=document.querySelectorAll("li")[sel];l&&l.setAttribute("aria-expanded",l.getAttribute("aria-expanded")!=="true")}
+ if(e.key==="/"){e.preventDefault();$("#f").focus()}
+});
+draw(true);
+</script></body></html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel · Mock 6 · Departure board (design-motion-principles, Jhey lens)</title>
+<style>
+/* design-motion-principles, playful lens: a station departure board. Rare delight (a search happens a few times a week) so the flip is allowed; it is staggered, short, and skipped under reduced motion. */
+:root{--bg:#101114;--panel:#1a1c21;--flap:#23262d;--ink:#f4efe3;--amber:#ffb81c;--grn:#46d17e;--mut:#8b8f99}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.4 ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;background:var(--bg);color:var(--ink);min-height:100vh}
+.w{max-width:1000px;margin:0 auto;padding:26px 18px 60px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:700 clamp(26px,5vw,40px)/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:-.02em}
+h1 span{color:var(--amber)}
+.re{background:var(--amber);color:#1a1300;border:0;border-radius:10px;padding:11px 18px;font:700 15px ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.re:active{transform:scale(.96)}
+.re:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.chk{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.c{border:1px solid #333741;border-radius:99px;padding:5px 12px;font-size:13px;color:var(--mut);transition:color 200ms,border-color 200ms,background-color 200ms}
+.c.on{color:#10230f;background:var(--grn);border-color:var(--grn);animation:pop 360ms cubic-bezier(.34,1.56,.64,1)}
+.c.pc{color:#1a1300;background:var(--amber);border-color:var(--amber)}
+@keyframes pop{from{transform:scale(.8)}}
+.board{background:var(--panel);border-radius:16px;padding:10px;display:grid;gap:6px}
+.r{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:#14161a;border-radius:10px;padding:10px 14px;color:inherit;text-decoration:none;opacity:0;transform:translateY(8px);transition:opacity 260ms,transform 260ms cubic-bezier(.23,1,.32,1)}
+.r.in{opacity:1;transform:none}
+.r:hover{background:#1c1f25}
+.fl{display:inline-flex;gap:3px}
+.f{display:inline-block;min-width:1.05ch;width:1.2ch;height:1.6em;line-height:1.6em;text-align:center;background:var(--flap);border-radius:4px;font-weight:700;font-size:20px;position:relative;perspective:200px}
+.f::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#0009}
+.f.k{animation:fl 90ms ease-out}
+@keyframes fl{0%{transform:rotateX(0)}50%{transform:rotateX(-70deg)}100%{transform:rotateX(0)}}
+.p .f{color:var(--amber)}
+.r.best .p .f{color:var(--grn)}
+.mid{display:grid;gap:2px;min-width:0}
+.mid b{font:600 15px ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
+.mid span{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{color:var(--mut);font-size:12.5px;margin-top:16px}
+@media (max-width:560px){.f{font-size:16px}.r{gap:8px;padding:8px}}
+@media (prefers-reduced-motion:reduce){.f.k,.c.on{animation:none}.r{transition:opacity 200ms;transform:none}}
+</style></head><body><div class="w">
+<div class="head"><h1>Lyon <span>→</span> Paris<br><small style="font:400 14px ui-monospace,monospace;color:var(--mut)">Wed 13 Jan 2027 · 1 adult</small></h1><button class="re" id="re">Search again</button></div>
+<div class="chk" id="chk" aria-live="polite"></div>
+<div class="board" id="board" role="list"></div>
+<p class="s">Amber chips run on your PC when it is on. You book on the seller's site.</p>
+</div>
+<script src="data.js"></script><script>
+const CH="0123456789:ABCDEFGHJKLMNPRSTUVWXYZ€ ",$=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function flap(el,text,delay=0){el.innerHTML=[...text].map(()=>'<span class="f"> </span>').join("");
+ [...el.children].forEach((c,i)=>{const fin=text[i];if(calm||fin===" "){c.textContent=fin;return}
+  const n=4+((i*3)%5);let k=0;setTimeout(()=>{const t=setInterval(()=>{k++;c.textContent=k>=n?fin:CH[Math.random()*CH.length|0];c.classList.remove("k");void c.offsetWidth;c.classList.add("k");if(k>=n)clearInterval(t)},70)},delay+i*45)})}
+function run(){
+ $("#chk").innerHTML=SELLERS.map(s=>`<span class="c" data-s="${s.id}">${s.name}</span>`).join("");$("#board").innerHTML="";
+ SELLERS.forEach((s,i)=>setTimeout(()=>{const c=document.querySelector(`[data-s=${s.id}]`);c.classList.add(s.state==="pc"?"pc":"on")},calm?0:300+i*260));
+ const rs=T.sorted();
+ rs.forEach((r,i)=>setTimeout(()=>{const a=document.createElement("a");a.href="#";a.className="r"+(i===0?" best":"");a.setAttribute("role","listitem");
+  a.innerHTML=`<span class="fl t"></span><span class="mid"><b>${r.via} · ${r.mode}</b><span>${T.dur(r.min)} · ${r.ch?r.ch+" change":"direct"} · best on ${T.name(T.who(r))}, ${Object.keys(r.p).length} sellers</span></span><span class="fl p"></span>`;
+  $("#board").append(a);requestAnimationFrame(()=>a.classList.add("in"));
+  flap(a.querySelector(".t"),r.dep+" "+r.arr,60);flap(a.querySelector(".p"),T.eur(T.best(r)).replace(" €","€").padStart(6," "),160)},calm?0:1100+i*170));
+}
+$("#re").onclick=run;run();
+</script></body></html>
