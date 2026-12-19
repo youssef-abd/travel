@@ -2,13 +2,18 @@
 import datetime, re, time
 from base import consent, fetch, norm, num, stamp
 
-IDS = {"lyon": "363788", "barcelona": "475131", "barcelone": "475131", "paris": "320756", "milan": "338368", "milano": "338368", "milan": "338368"}
+import json, os, unicodedata
+IDS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "omio_ids.json"), encoding="utf-8"))  # name -> Omio place id (captured once on the PC; Omio's suggestion box does not open from cloud IPs)
+
+
+def _key(name):
+    return re.sub(r"[^a-z ]", "", unicodedata.normalize("NFD", name.lower().split(",")[0]).encode("ascii", "ignore").decode()).strip()
 
 
 def search(origin, dest, date):
-    o, d = IDS.get(origin.strip().lower()), IDS.get(dest.strip().lower())
+    o, d = IDS.get(_key(origin)), IDS.get(_key(dest))
     if not o or not d:
-        raise LookupError("Omio: only cities in my id list work (" + ", ".join(sorted(set(IDS))) + ")")
+        raise LookupError(f"Omio: no place id for '{origin if not o else dest}' yet (I know {len(IDS)} European city names)")
     box = {}
 
     def act(page):
