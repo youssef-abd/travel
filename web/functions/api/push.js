@@ -9,6 +9,13 @@ export async function onRequestPost({ request, env }) {
   if (b.op === "meta") {
     const m = { ...JSON.parse(row.meta), ...b.patch };
     await env.DB.prepare("UPDATE jobs SET meta = ? WHERE id = ?").bind(JSON.stringify(m), id).run();
+    if (b.patch.stage === "done" && m.watch && !m.error) {  // a saved trip's run finished: remember its cheapest total for the price chart
+      const { results } = await env.DB.prepare("SELECT dir, rows FROM results WHERE job = ? AND rows IS NOT NULL").bind(id).all();
+      const low = {};
+      for (const r of results) for (const x of JSON.parse(r.rows)) if (x.price > 0 && (low[r.dir] == null || x.price < low[r.dir])) low[r.dir] = x.price;
+      const need = m.params.ret_a ? ["out", "ret"] : ["out"];
+      if (need.every(k => low[k] != null)) await env.DB.prepare("INSERT INTO history (watch, t, cheapest, job) VALUES (?, ?, ?, ?)").bind(m.watch, Math.floor(Date.now() / 1000), Math.round(need.reduce((a, k) => a + low[k], 0) * 100) / 100, id).run();
+    }
   } else if (b.op === "result") {
     const task = `${b.src}|${b.dir}|${b.day}`;
     await env.DB.prepare("INSERT OR REPLACE INTO results (job, task, src, dir, day, rows, error) VALUES (?, ?, ?, ?, ?, ?, ?)")

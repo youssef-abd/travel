@@ -1,0 +1,11 @@
+name: watch
+run-name: watch
+on:
+  schedule: [{ cron: "7 * * * *" }]
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { URL: "${{ vars.HOSTED_URL }}", KEY: "${{ secrets.RUNNER_SECRET }}" }
+        run: curl -fsS -X POST -H "x-runner: $KEY" "$URL/api/tick" > /dev/null
