@@ -16,4 +16,5 @@ jobs:
         env:
           URL: ${{ vars.HOSTED_URL }}
           KEY: ${{ secrets.RUNNER_SECRET }}
-        run: curl -fsS -X POST -H "x-runner: $KEY" "$URL/api/tick" > /dev/null
+        run: |
+          curl -fsS -X POST -H "x-runner: $KEY" "$URL/api/tick" > /dev/null
