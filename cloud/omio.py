@@ -17,9 +17,16 @@ def search(origin, dest, date):
           f.querySelector('input[name=departure_fk]').value = o; f.querySelector('input[name=arrival_fk]').value = d;
           f.querySelector('input[name=departure_date]').value = date; const t = f.querySelector('input[name=travel_mode]'); if (t) t.value = 'train';
           HTMLFormElement.prototype.submit.call(f) }""", [o, d, datetime.date.fromisoformat(date).strftime("%d/%m/%Y")])
-        time.sleep(40)
+        time.sleep(12)
         pg = page.context.pages[-1]
         cnt = lambda: len(re.findall(r"\d\d:\d\d \| \d+ \| h", norm(pg.inner_text("body"))))
+        for _ in range(30):  # results can take well over 40 s from a datacenter: wait for the first trip card, up to ~2.5 min
+            try:
+                if cnt():
+                    break
+            except Exception:
+                pass
+            time.sleep(5)
         last = cnt()
         for _ in range(6):
             try: pg.get_by_text(re.compile(r"Afficher les trains")).last.click(timeout=3000)
@@ -32,7 +39,10 @@ def search(origin, dest, date):
 
     fetch("https://www.omio.fr/", act)
     text = "URL " + box.get("link", "") + "\n" + box.get("text", "")
-    return parse(box.get("text", ""), date, box.get("link", "")), text
+    rows = parse(box.get("text", ""), date, box.get("link", ""))
+    if not rows:
+        raise RuntimeError("Omio showed no trips (" + norm(box.get("text", ""))[:90].replace("|", " ") + ")")
+    return rows, text
 
 
 CARD = re.compile(r"(\d\d:\d\d) \| (\d+) \| h \| (\d+) \| min \| (\d\d:\d\d)(.*?)(?=\d\d:\d\d \| \d+ \| h \||Afficher les trains|$)", re.S)
