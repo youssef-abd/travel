@@ -42,7 +42,16 @@ def search(origin, dest, date):
         time.sleep(35)
         box["link"] = page.url; box["text"] = page.inner_text("body"); page.screenshot(path="res_sncf_results.png")
 
-    fetch("https://www.sncf-connect.com/", act)
+    for attempt in range(2):  # the station dropdown is flaky: one fast retry
+        box.clear()
+        try:
+            fetch("https://www.sncf-connect.com/", act)
+        except RuntimeError:
+            if attempt:
+                raise
+            continue
+        if box.get("blocked") or parse(box.get("text", ""), date, box.get("link", "")):
+            break
     if box.get("blocked"):
         raise LookupError("SNCF Connect showed its bot check from this cloud IP (not solved); try again later")
     return parse(box.get("text", ""), date, box.get("link", "")), "URL " + box.get("link", "") + "\n" + box.get("text", "")

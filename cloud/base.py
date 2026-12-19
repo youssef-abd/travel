@@ -11,6 +11,7 @@ def fetch(url, action, timeout=230000):
 
     def safe(page):
         try:
+            page.set_default_timeout(25000)  # a click that cannot find its target must fail in seconds, not at the 230 s page timeout
             action(page)
         except Exception as e:
             import traceback

@@ -147,7 +147,7 @@ document.addEventListener("click",e=>{
  else if(!e.target.closest(".dock")&&open){open=null;btns();cal()}});
 /* ---- turning the server's rows into trips ---- */
 function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO");if(/inoui|tgv/i.test(l)&&!/ouigo/i.test(l))o.push("TGV INOUI");if(/^DB|\bICE\b/.test(l))o.push("DB");if(/flixbus/i.test(l)||r.seller==="flixbus")o.push("FlixBus");if(/renfe/i.test(l))o.push("Renfe");if(!o.length){const g=l.replace(/\(.*\)/,"").trim();if(g&&g.length<=18&&!/^(Rail Europe|Omio|Opodo|Go Voyages|CheckMyBus|strip|DB)$/i.test(g)&&!/^\d/.test(g))o.push(g)}return o}
-function trips(rows){const m=new Map();for(const r of rows){const k=r.depart+"|"+r.arrive;let t=m.get(k);if(!t){t={dep:r.depart.slice(11,16),arr:r.arrive.slice(11,16),plus:r.arrive.slice(0,10)>r.depart.slice(0,10),min:r.minutes,mode:r.mode,ch:r.changes||0,br:[],p:{},links:{}};m.set(k,t)}
+function trips(rows){const m=new Map();for(const r of rows){if(!(r.price>0))continue;const k=r.depart+"|"+r.arrive;let t=m.get(k);if(!t){t={dep:r.depart.slice(11,16),arr:r.arrive.slice(11,16),plus:r.arrive.slice(0,10)>r.depart.slice(0,10),min:r.minutes,mode:r.mode,ch:r.changes||0,br:[],p:{},links:{}};m.set(k,t)}
   if(t.p[r.seller]==null||r.price<t.p[r.seller]){t.p[r.seller]=r.price;t.links[r.seller]=r.link}for(const b of brandOf(r))if(!t.br.includes(b))t.br.push(b);if(r.mode==="train")t.mode="train"}
  return [...m.values()].sort((a,b)=>best(a)-best(b)||a.min-b.min)}
 const best=t=>Math.min(...Object.values(t.p));
