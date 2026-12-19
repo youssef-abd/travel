@@ -10,3 +10,4 @@ probe/cmbjs/
 probe/cmb*.png
 probe/cmb_resp.json
 probe/bbc_now*.png
+.tmp/

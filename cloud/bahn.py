@@ -34,7 +34,7 @@ def search(origin, dest, date):
         for i in range(n):
             try:
                 page.locator("button:has-text('Weiter')").nth(i).click(timeout=6000); time.sleep(9)
-                found = [num(x) for x in re.findall(r"(\d+,\d\d) €", page.inner_text("body"))]
+                found = [num(x) for x in re.findall(r"(\d+,\d\d)\s*€", page.inner_text("body"))]
                 box["prices"].append(min(found) if found else None)
                 page.go_back(wait_until="domcontentloaded"); time.sleep(9)
                 if not page.locator("button:has-text('Weiter')").count():
