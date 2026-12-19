@@ -116,6 +116,7 @@ def _run(job, dirs):
             except Exception as e:
                 with job["lock"]:
                     job["progress"][src]["error"] = str(e)[:160]
+                    job["progress"][src].setdefault("fail", []).append(day)
             finally:
                 with job["lock"]:
                     job["progress"][src]["done"] += 1

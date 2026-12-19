@@ -26,9 +26,11 @@ def search(origin, dest, date):
         best, bd = None, 1e9
         for i in range(cands.count()):
             bb = cands.nth(i).bounding_box()
-            if bb and bb["y"] > hb["y"] and abs((bb["x"] + bb["width"] / 2) - (hb["x"] + hb["width"] / 2)) < 150:
+            if bb and bb["y"] > hb["y"] and abs((bb["x"] + bb["width"] / 2) - (hb["x"] + hb["width"] / 2)) < 420:
                 dist = abs((bb["x"] + bb["width"] / 2) - (hb["x"] + hb["width"] / 2))
                 if dist < bd: best, bd = cands.nth(i), dist
+        if best is None:
+            raise LookupError(f"Ouigo: day {d.day} not found in the calendar ({mn} {d.year}); probably no sale that far ahead")
         best.click(timeout=4000); time.sleep(1)
         page.get_by_text("Valider ma date").first.click(timeout=4000); time.sleep(2)
         page.screenshot(path="res_ouigo_form.png")
