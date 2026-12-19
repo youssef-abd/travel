@@ -37,9 +37,13 @@ def search(origin, dest, date):
             last = cnt()
         box["link"] = pg.url; box["text"] = pg.inner_text("body")
 
-    fetch("https://www.omio.fr/", act)
-    text = "URL " + box.get("link", "") + "\n" + box.get("text", "")
-    rows = parse(box.get("text", ""), date, box.get("link", ""))
+    for attempt in range(2):  # Omio sometimes answers "Une erreur s'est produite, veuillez effectuer une nouvelle recherche": one more try
+        box.clear()
+        fetch("https://www.omio.fr/", act)
+        text = "URL " + box.get("link", "") + "\n" + box.get("text", "")
+        rows = parse(box.get("text", ""), date, box.get("link", ""))
+        if rows:
+            break
     if not rows:
         raise RuntimeError("Omio showed no trips (" + norm(box.get("text", ""))[:90].replace("|", " ") + ")")
     return rows, text
