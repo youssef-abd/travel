@@ -8,7 +8,7 @@ import datetime, json, os, sys, urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 JOB, URL, KEY = os.environ["JOB"], os.environ["HOSTED_URL"].rstrip("/"), os.environ["RUNNER_SECRET"]
-SELLERS = ["opodo", "govoyages", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus", "blablacar"]
+SELLERS = ["bahn", "omio", "sncf", "checkmybus", "ouigo", "raileurope", "blablacar", "opodo", "govoyages"]  # slowest first: GitHub runs 20 jobs at a time and starts the matrix in this order
 DEEP = 3
 
 
