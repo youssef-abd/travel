@@ -48,5 +48,19 @@ def search(origin, dest, date):
     return parse(box.get("text", ""), date, box.get("link", "")), "URL " + box.get("link", "") + "\n" + box.get("text", "")
 
 
+CARD = re.compile(r"(?:\| |^)([^|]*?) Départ de [^|]*? à destination de [^|]*?\d\d:\d\d \| (\d\d:\d\d) \| ([^|]+?) \| (\d\d:\d\d) \| ([^|]+?) \| (\d+)h(\d\d) \| Durée : [^|]+ \| (Direct|\d+ correspondances?)(.*?)(?=\| [^|]*? Départ de |$)", re.S)
+
+
 def parse(text, date, link):
-    return []
+    rows = []
+    t = norm(text)
+    for m in CARD.finditer(t[t.find("Liste des résultats"):]):
+        op, dep, o, arr, dest, h, mi, ch, rest = m.groups()
+        pm = re.search(r"Seconde classe \| (?:Dès \| )?(\d+(?:,\d+)?) €", rest)
+        if not pm:
+            continue
+        n = re.search(r"(\d+) correspondance", ch)
+        mins = int(h) * 60 + int(mi)
+        rows.append({"source": "SNCF Connect", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
+                     "price": float(pm.group(1).replace(",", ".")), "changes": int(n.group(1)) if n else 0, "label": "SNCF · " + op.strip().title().replace("Inoui", "INOUI"), "link": "https://www.sncf-connect.com/"})
+    return rows
