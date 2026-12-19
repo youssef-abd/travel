@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel · Mock 5 · Price charts (dataviz)</title>
+<style>
+/* dataviz skill: pick the form from the job (magnitude by day -> bars, when the day runs -> timeline, one headline -> stat tile), one hue for magnitude, thin marks, direct labels, hover layer, table view, light + dark. */
+:root{--bg:#fbfbfa;--surf:#fff;--ink:#16181d;--mut:#5f6673;--grid:#ebecef;--seq:#3b6fd4;--seq-sel:#17306b;--train:#3b6fd4;--bus:#c2650a;--good:#1a7f4b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--surf:#171a20;--ink:#eceef2;--mut:#9aa1ae;--grid:#2a2e37;--seq:#6d97ec;--seq-sel:#b5ccff;--train:#6d97ec;--bus:#f0a050;--good:#4cc38a}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 ui-sans-serif,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+.w{max-width:980px;margin:0 auto;padding:26px 20px 60px}
+h1{font-size:22px;letter-spacing:-.01em}.sub{color:var(--mut);margin:2px 0 20px}
+.card{background:var(--surf);border:1px solid var(--grid);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:2px}.card p.d{color:var(--mut);font-size:13.5px;margin-bottom:12px}
+.tile{display:flex;gap:28px;flex-wrap:wrap;align-items:baseline}
+.tile b{font-size:44px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.tile span{color:var(--mut)}
+svg{width:100%;height:auto;display:block;overflow:visible}
+text{fill:var(--mut);font:12px ui-sans-serif,system-ui,sans-serif}
+.val{fill:var(--ink);font-weight:600}
+.bar{fill:var(--seq);transition:fill 120ms}.bar.sel{fill:var(--seq-sel)}.bar:hover{fill:var(--seq-sel)}
+.gl{stroke:var(--grid)}
+.tr{fill:var(--train)}.bu{fill:var(--bus)}
+.hit:hover+.tr,.hit:hover+.bu{opacity:.8}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{font:inherit;border:1px solid var(--grid);background:transparent;color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surf)}
+.legend{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surf);border-radius:8px;padding:7px 10px;font-size:13px;opacity:0;transition:opacity 100ms;z-index:9}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid)}td:last-child,th:last-child{text-align:right}
+.hid{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="w">
+<h1>Lyon to Paris</h1><p class="sub">Wed 13 Jan 2027 · 1 adult · sample data</p>
+<div class="card"><div class="tile"><b id="low"></b><span id="lowd"></span></div></div>
+<div class="card"><h2>Cheapest price by day</h2><p class="d">Lowest fare across all sellers. Pick a day to search it.</p><div id="cal"></div></div>
+<div class="card"><h2>Departures through the day</h2><p class="d">Each bar runs from departure to arrival. Price at the end.</p>
+<div class="seg" id="seg"><button aria-pressed="true" data-v="chart">Chart</button><button aria-pressed="false" data-v="table">Table view</button></div>
+<div id="tl"></div><div class="legend" id="lg"><span><i style="background:var(--train)"></i>Train</span><span><i style="background:var(--bus)"></i>Bus</span></div><div id="tb" class="hid"></div></div>
+</div><div id="tip"></div>
+<script src="data.js"></script><script>
+const $=s=>document.querySelector(s),tip=$("#tip");
+const best=T.sorted().find(r=>r.mode==="train");$("#low").textContent=T.eur(T.best(best));$("#lowd").textContent=`cheapest train,${best.dep}, ${T.name(T.who(best))} · ${ROWS.length} departures, ${SELLERS.filter(s=>s.state==="ok").length} sellers live`;
+/* price by day */
+const days=[["Sun 10",29],["Mon 11",34],["Tue 12",22],["Wed 13",16],["Thu 14",22],["Fri 15",31],["Sat 16",38]],W=920,H=210,m={l:34,b:28,t:22},bw=58,gap=(W-m.l-days.length*bw)/(days.length);
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cheapest price by day, 10 to 16 January">`;
+[0,20,40].forEach(v=>{const y=H-m.b-(H-m.b-m.t)*v/40;s+=`<line class="gl" x1="${m.l}" x2="${W}" y1="${y}" y2="${y}"/><text x="0" y="${y+4}">${v} €</text>`});
+days.forEach(([d,v],i)=>{const h=(H-m.b-m.t)*v/40,x=m.l+gap/2+i*(bw+gap),y=H-m.b-h;
+ s+=`<path class="bar ${d==="Wed 13"?"sel":""}" tabindex="0" data-t="${d}: from ${v} €" d="M${x} ${H-m.b}V${y+4}a4 4 0 0 1 4-4h${bw-8}a4 4 0 0 1 4 4V${H-m.b}z"/><text class="val" x="${x+bw/2}" y="${y-6}" text-anchor="middle">${v} €</text><text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${d}</text>`});
+$("#cal").innerHTML=s+"</svg>";
+/* timeline */
+const rs=[...ROWS].sort((a,b)=>T.hm(a.dep)-T.hm(b.dep)),TW=920,L=84,RT=70,x0=5*60,x1=30*60,rh=30,TH=rs.length*rh+34;
+const X=min=>L+(min-x0)/(x1-x0)*(TW-L-RT);
+let t=`<svg viewBox="0 0 ${TW} ${TH}" role="img" aria-label="Departure and arrival times">`;
+for(let h=6;h<=30;h+=3){const x=X(h*60);t+=`<line class="gl" x1="${x}" x2="${x}" y1="0" y2="${TH-22}"/><text x="${x}" y="${TH-6}" text-anchor="middle">${String(h%24).padStart(2,"0")}h</text>`}
+rs.forEach((r,i)=>{const a=T.hm(r.dep),b=a+r.min,y=i*rh+5,bp=T.best(r);
+ t+=`<text x="0" y="${y+14}">${r.dep}</text><rect class="hit" x="${L-4}" y="${y-3}" width="${TW-L}" height="${rh-4}" fill="transparent" data-t="${r.dep} → ${r.arr} · ${T.dur(r.min)} · ${r.via} · from ${T.eur(bp)} (${T.name(T.who(r))})"/><rect class="${r.mode==="train"?"tr":"bu"}" x="${X(a)}" y="${y+2}" width="${Math.max(3,X(b)-X(a))}" height="14" rx="4" pointer-events="none"/><text class="val" x="${X(b)+8}" y="${y+14}" pointer-events="none">${T.eur(bp)}</text>`});
+$("#tl").innerHTML=t+"</svg>";
+$("#tb").innerHTML=`<table><thead><tr><th>Depart</th><th>Arrive</th><th>Mode</th><th>Lowest seller</th><th>Price</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.dep}</td><td>${r.arr}</td><td>${r.mode}</td><td>${T.name(T.who(r))}</td><td>${T.eur(T.best(r))}</td></tr>`).join("")}</tbody></table>`;
+$("#seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("#seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));const tb=b.dataset.v==="table";$("#tl").classList.toggle("hid",tb);$("#lg").classList.toggle("hid",tb);$("#tb").classList.toggle("hid",!tb)};
+document.addEventListener("pointermove",e=>{const t=e.target.closest("[data-t]");if(!t){tip.style.opacity=0;return}tip.textContent=t.dataset.t;tip.style.opacity=1;tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+12)+"px";tip.style.top=(e.clientY+14)+"px"});
+</script></body></html>

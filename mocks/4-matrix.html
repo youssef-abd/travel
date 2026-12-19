@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel · Mock 4 · Price matrix (ui-ux-pro-max)</title>
+<style>
+/* ui-ux-pro-max design system: "Accessible & Ethical" + trust pattern. IBM Plex Sans (system fallback), #0369A1 / #0C4A6E / #16A34A, 44px targets, 4.5:1 contrast, visible focus, reduced motion. */
+:root{--primary:#0369a1;--bg:#f0f9ff;--fg:#0c4a6e;--card:#fff;--muted:#e7eff5;--mutfg:#475569;--bd:#bae6fd;--ok:#15803d;--okbg:#dcfce7;--warn:#92400e;--warnbg:#fef3c7}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:9}
+header{background:var(--primary);color:#fff;padding:14px 20px}
+header h1{font-size:20px;font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.search{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:16px}
+label{display:grid;gap:4px;font-size:14px;font-weight:500}
+input{min-height:44px;border:1px solid #7aa7c2;border-radius:8px;padding:0 12px;font:inherit;color:inherit;width:160px}
+input:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+button{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--primary);background:var(--primary);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:background-color 150ms}
+button:hover{background:#075985}
+button.ghost{background:#fff;color:var(--primary)}
+button.ghost[aria-pressed=true]{background:var(--fg);color:#fff;border-color:var(--fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.kpi small{color:var(--mutfg);font-size:14px}.kpi b{display:block;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mutfg)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.tools p{margin-left:auto;color:var(--mutfg);font-size:14px}
+.scroll{overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;max-height:68vh}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+th,td{padding:10px 12px;text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--muted);white-space:nowrap}
+thead th{position:sticky;top:0;background:#e0f2fe;z-index:2;font-size:14px;vertical-align:bottom}
+th:first-child,td:first-child{position:sticky;left:0;background:inherit;text-align:left;z-index:1}
+tbody th{background:var(--card);font-weight:600}
+thead th:first-child{z-index:3;background:#e0f2fe}
+.pc{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:6px;font-size:12px;padding:1px 6px;font-weight:600;margin-top:2px}
+.live{display:block;font-size:12px;color:var(--ok);font-weight:500}
+td.best{background:var(--okbg);color:#14532d;font-weight:700}
+td.best::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px}
+td.none{color:#64748b}
+.sub{display:block;font-weight:400;font-size:13px;color:var(--mutfg)}
+tbody tr:hover td,tbody tr:hover th{background:#f0f9ff}
+tbody tr:hover td.best{background:#bbf7d0}
+.note{font-size:14px;color:var(--mutfg);margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<a class="skip" href="#grid">Skip to the price table</a>
+<header><h1>Travel compare</h1></header>
+<main>
+<form class="search" onsubmit="return false" aria-label="Search"><label>From<input value="Lyon"></label><label>To<input value="Paris"></label><label>Date<input value="13 Jan 2027"></label><label>Travellers<input value="1 adult" style="width:110px"></label><button>Search all sellers</button></form>
+<section class="kpis" aria-label="Summary" id="kpis"></section>
+<div class="tools" role="group" aria-label="Filter"><button class="ghost" aria-pressed="true" data-m="all">All</button><button class="ghost" aria-pressed="false" data-m="train">Trains</button><button class="ghost" aria-pressed="false" data-m="bus">Buses</button><p>Green dot marks the lowest price in each row.</p></div>
+<div class="scroll" id="grid" tabindex="0" role="region" aria-label="Prices by trip and seller, scrollable"><table id="t"></table></div>
+<p class="note">Sellers marked PC run from your computer when it is on. A dash means that seller did not list this trip.</p>
+</main>
+<script src="data.js"></script><script>
+let mode="all";const $=s=>document.querySelector(s);
+function draw(){
+ const rs=T.sorted().filter(r=>mode==="all"||r.mode===mode);
+ const cheap=T.sorted()[0],fast=[...ROWS].sort((a,b)=>a.min-b.min)[0],bus=ROWS.filter(r=>r.mode==="bus").sort((a,b)=>T.best(a)-T.best(b))[0];
+ $("#kpis").innerHTML=[["Cheapest",cheap,`${cheap.dep}, ${T.name(T.who(cheap))}`],["Fastest",fast,`${fast.dep}, ${T.dur(fast.min)}`],["Cheapest bus",bus,`${bus.dep}, ${T.dur(bus.min)}`]].map(([l,r,s])=>`<div class="kpi"><small>${l}</small><b>${T.eur(T.best(r))}</b><span>${s}</span></div>`).join("");
+ $("#t").innerHTML=`<thead><tr><th scope="col">Trip</th>${SELLERS.map(s=>`<th scope="col">${s.name}${s.state==="pc"?'<br><span class="pc">PC only</span>':'<span class="live">live</span>'}</th>`).join("")}</tr></thead><tbody>${rs.map(r=>{const b=T.best(r);return `<tr><th scope="row">${r.dep} → ${r.arr}<span class="sub">${T.dur(r.min)} · ${r.ch?r.ch+" change":"direct"} · ${r.via}</span></th>${SELLERS.map(s=>{const v=r.p[s.id];return v==null?`<td class="none" aria-label="not listed">–</td>`:`<td class="${v===b?"best":""}"><a href="#" style="color:inherit">${T.eur(v)}<span class="sr" style="position:absolute;left:-999px">${v===b?", lowest":""}</span></a></td>`}).join("")}</tr>`}).join("")}</tbody>`;
+ document.querySelectorAll(".tools button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+}
+document.querySelector(".tools").onclick=e=>{const b=e.target.closest("button");if(b){mode=b.dataset.m;draw()}};
+draw();
+</script></body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel · Mock 3 · Editorial poster (taste-skill)</title>
+<style>
+/* taste-skill house style: flat fields of colour, one ground / one ink / one accent, huge type, no eyebrows, no hairlines, no gradients, no shadows, no icons, headlines max two lines. */
+:root{--blue:#1730d9;--paper:#eceef9;--ink:#0c0f2e;--lime:#d4ff3a;--step:#dfe2f5;--w:#f6f7ff;--gut:clamp(18px,3.2vw,40px)}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip}
+body{font:18px/1.5 "Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.wrap{max-width:1440px;margin:0 auto;padding:0 var(--gut)}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;color:var(--w)}
+nav b{font-size:22px;letter-spacing:-.02em}
+nav a{color:inherit;text-decoration:none;margin-left:26px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.hero{background:var(--blue);color:var(--w);padding-bottom:clamp(60px,9vw,130px)}
+h1{font-size:clamp(52px,11.5vw,190px);line-height:.9;letter-spacing:-.05em;font-weight:700;max-width:12ch;margin-top:clamp(30px,6vw,90px)}
+.lead{font-size:clamp(20px,2.2vw,28px);max-width:30ch;margin:34px 0 36px;line-height:1.3}
+.cta{display:inline-block;background:var(--lime);color:var(--ink);font:inherit;font-weight:700;font-size:20px;border:0;padding:20px 34px;border-radius:0;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.cta:active{transform:scale(.97)}
+.cta:hover{transform:translateY(-2px)}
+.fields{display:flex;gap:10px;flex-wrap:wrap;margin-top:44px}
+.fields span{background:#ffffff1f;padding:12px 18px;font-size:19px}
+.low{background:var(--lime);padding:clamp(50px,8vw,110px) 0}
+.low .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:var(--gut);align-items:end}
+.low h2{font-size:clamp(120px,24vw,380px);line-height:.8;letter-spacing:-.07em;font-weight:700}
+.low p{font-size:clamp(22px,2.6vw,36px);line-height:1.2;max-width:16ch}
+.list{padding:clamp(50px,7vw,100px) 0}
+h2.t{font-size:clamp(40px,7vw,110px);line-height:.95;letter-spacing:-.04em;margin-bottom:40px;max-width:14ch}
+details{background:var(--step)}
+details:nth-of-type(even){background:var(--paper)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:var(--gut);align-items:baseline;padding:22px var(--gut)}
+summary::-webkit-details-marker{display:none}
+.time{font-size:clamp(34px,5.6vw,84px);letter-spacing:-.04em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.how{font-size:19px}
+.pr{font-size:clamp(34px,5.6vw,84px);letter-spacing:-.04em;font-weight:700;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+details[open]{background:var(--ink);color:var(--w)}
+.sel{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0 var(--gut) 28px}
+.sel a{display:flex;justify-content:space-between;background:#ffffff17;color:inherit;text-decoration:none;padding:16px 18px;font-size:19px}
+.sel a:first-child{background:var(--lime);color:var(--ink);font-weight:700}
+.sel a:hover{transform:translateY(-2px)}
+.sel a{transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+footer{background:var(--blue);color:var(--w);padding:60px 0 20px;overflow:hidden}
+footer .big{font-size:clamp(70px,19vw,320px);line-height:.85;letter-spacing:-.06em;font-weight:700;white-space:nowrap}
+footer p{margin-top:20px;max-width:46ch}
+@media(max-width:760px){.low .wrap{grid-template-columns:1fr}summary{grid-template-columns:1fr auto}.how{grid-column:1/-1;order:3}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="hero"><div class="wrap">
+<nav><b>Travel</b><span><a href="#list">Trips</a><a href="#list">Sellers</a><a href="#list">Alerts</a></span></nav>
+<h1>Lyon to Paris, every price.</h1>
+<p class="lead">Nine sellers checked at once, trains and buses, cheapest first.</p>
+<button class="cta">Search Lyon to Paris</button>
+<div class="fields"><span>Wed 13 Jan 2027</span><span>1 adult</span><span>Trains and buses</span></div>
+</div></header>
+<section class="low"><div class="wrap"><h2>16 €</h2><p>The cheapest train, at 09:04, on Ouigo and SNCF Connect.</p></div></section>
+<section class="list" id="list"><div class="wrap"><h2 class="t">Nine departures, cheapest first</h2><div id="rows"></div></div></section>
+<footer><div class="wrap"><div class="big">Travel</div><p>Prices come from the sellers' own sites. You book there.</p></div></footer>
+<script src="data.js"></script><script>
+document.getElementById("rows").innerHTML=T.sorted().map(r=>`<details><summary><span class="time">${r.dep} – ${r.arr}</span><span class="how">${T.dur(r.min)}, ${r.ch?r.ch+" change":"direct"}<br>${r.via}</span><span class="pr">${T.eur(T.best(r))}</span></summary><div class="sel">${Object.entries(r.p).sort((a,b)=>a[1]-b[1]).map(([k,v])=>`<a href="#"><span>${T.name(k)}</span><b>${T.eur(v)}</b></a>`).join("")}</div></details>`).join("");
+</script></body></html>
