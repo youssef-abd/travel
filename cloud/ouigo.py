@@ -1,6 +1,6 @@
 """Ouigo: stations and date picked in the home form (the calendar shows the lowest price per day), then the results page text."""
 import datetime, re, time
-from base import consent, fetch, norm
+from base import consent, fetch, norm, stamp
 
 
 def search(origin, dest, date):
@@ -39,5 +39,19 @@ def search(origin, dest, date):
     return parse(box.get("text", ""), date, box.get("link", "")), "URL " + box.get("link", "") + "\nCAL " + box.get("cal", "")[:1500] + "\n" + box.get("text", "")
 
 
+CARD = re.compile(r"(\d\d:\d\d) \| ([^|]+?) \| (\d\d:\d\d) \| ([^|]+?) \| (\d+(?:,\d+)?) ?€ \| (\d+)h(\d\d)")
+
+
 def parse(text, date, link):
-    return []
+    rows, seen = [], set()
+    t = norm(text); t = t[t.find("Sélectionnez votre trajet"):]
+    for m in CARD.finditer(t):
+        dep, o, arr, dest, price, h, mi = m.groups()
+        if (dep, o, arr, dest) in seen:
+            continue
+        seen.add((dep, o, arr, dest))
+        mins = int(h) * 60 + int(mi)
+        extra = "" if ("Gare de Lyon" in dest and "Part Dieu" in o) else f" ({o.split(' – ')[0].replace('Lyon ', '')} → {dest.split(' - ')[0].replace('Paris ', '')})"
+        rows.append({"source": "Ouigo", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
+                     "price": float(price.replace(",", ".")), "changes": 0, "label": "Ouigo" + extra, "link": link})
+    return rows

@@ -8,7 +8,7 @@ MONTHS = ["janvier", "f√©vrier", "mars", "avril", "mai", "juin", "juillet", "ao√
 
 def _station(page, i, text):
     inp = page.locator("input:visible"); inp.nth(i).click(force=True); page.keyboard.type(text, delay=130); time.sleep(3)
-    page.keyboard.press("ArrowDown"); page.keyboard.press("Enter"); time.sleep(1.5)
+    page.keyboard.press("Enter"); time.sleep(1.5)
 
 
 def search(origin, dest, date):

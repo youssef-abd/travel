@@ -1,5 +1,6 @@
 """Deutsche Bahn (bahn.de): station ids from its own place API inside the page, then the results open from a link."""
 import re, time, urllib.parse as U
+MAXTRIPS = 8
 from base import consent, fetch, minutes, norm, num, stamp
 
 JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegriff='+encodeURIComponent(q)+'&typ=ALL&limit=5'); const j = await r.json(); return j[0] ? {id: j[0].id, name: j[0].name} : null }"""
@@ -28,33 +29,40 @@ def search(origin, dest, date):
             page.get_by_role("button", name="Übernehmen").first.click(timeout=4000); time.sleep(20)
         except Exception as ex: print("DB age ERR", str(ex)[:150], flush=True)
         page.screenshot(path="res_bahn_age.png")
-        box["list"] = page.inner_text("body")
-        try:
-            page.locator("button:has-text('Weiter')").first.click(timeout=5000); time.sleep(15)
-            box["offers"] = page.inner_text("body"); box["offers_url"] = page.url; page.screenshot(path="res_bahn_offers.png")
-        except Exception as ex: print("DB weiter ERR", str(ex)[:150], flush=True)
+        box["list"] = page.inner_text("body"); box["prices"] = []
+        n = min(page.locator("button:has-text('Weiter')").count(), MAXTRIPS)
+        for i in range(n):
+            try:
+                page.locator("button:has-text('Weiter')").nth(i).click(timeout=6000); time.sleep(9)
+                found = [num(x) for x in re.findall(r"(\d+,\d\d) €", page.inner_text("body"))]
+                box["prices"].append(min(found) if found else None)
+                page.go_back(wait_until="domcontentloaded"); time.sleep(9)
+                if not page.locator("button:has-text('Weiter')").count():
+                    time.sleep(8)
+            except Exception as ex:
+                box["prices"].append(None); print("DB trip", i, "ERR", str(ex)[:100], flush=True); break
         time.sleep(10)
-        box["text"] = page.inner_text("body"); page.screenshot(path="res_bahn_prices.png")
+        box["text"] = box["list"]
 
     fetch("https://www.bahn.de/", act)
     if "error" in box:
         raise LookupError(box["error"])
-    return parse(box["text"], date, box["link"]), "URL " + box["link"] + "\n" + box["text"] + "\n=====OFFERS " + box.get("offers_url", "") + "\n" + box.get("offers", "")
+    return parse(box["text"], date, box["link"], box.get("prices", [])), "URL " + box["link"] + "\nPRICES " + str(box.get("prices")) + "\n" + box["text"]
 
 
 CARD = re.compile(r"(\d\d:\d\d) \| – \| (\d\d:\d\d) \| Dauer: \| [^|]*\| (\d+h(?: \d+min)?)(.*?)(?=\d\d:\d\d \| – \| \d\d:\d\d \| Dauer|Spätere Verbindungen|$)", re.S)
 
 
-def parse(text, date, link):
+def parse(text, date, link, prices=()):
     rows = []
-    for m in CARD.finditer(norm(text)):
+    for i, m in enumerate(CARD.finditer(norm(text))):
         dep, arr, dur, rest = m.groups()
-        pm = re.search(r"(?:ab|from)\s*(\d+(?:[.,]\d+)?) ?€|(\d+(?:[.,]\d+)?) ?€", rest)
-        if not pm:
+        price = prices[i] if i < len(prices) else None
+        if price is None:
             continue
         ch = re.search(r"(\d+) Umstieg", rest)
         mins = minutes(dur.replace("h", " h").replace("min", " min"))
         t = re.search(r"\| ((?:TGV|ICE|IC|EC|TER|RJ|NJ|Ouigo|OUIGO)[A-Za-z]* ?\d*) \|", rest)
         rows.append({"source": "DB", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
-                     "price": num(pm.group(1) or pm.group(2)), "changes": int(ch.group(1)) if ch else 0, "label": "DB " + (t.group(1) if t else ""), "link": link})
+                     "price": price, "changes": int(ch.group(1)) if ch else 0, "label": "DB " + (t.group(1) if t else ""), "link": link})
     return rows
