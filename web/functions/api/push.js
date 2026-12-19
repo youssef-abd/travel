@@ -16,6 +16,9 @@ export async function onRequestPost({ request, env }) {
       const need = m.params.ret_a ? ["out", "ret"] : ["out"];
       if (need.every(k => low[k] != null)) await env.DB.prepare("INSERT INTO history (watch, t, cheapest, job) VALUES (?, ?, ?, ?)").bind(m.watch, Math.floor(Date.now() / 1000), Math.round(need.reduce((a, k) => a + low[k], 0) * 100) / 100, id).run();
     }
+  } else if (b.op === "start") {
+    await env.DB.prepare("INSERT OR IGNORE INTO results (job, task, src, dir, day, rows, error) VALUES (?, ?, ?, ?, ?, NULL, NULL)")
+      .bind(id, `${b.src}|${b.dir}|${b.day}`, b.src, b.dir, b.day).run();
   } else if (b.op === "result") {
     const task = `${b.src}|${b.dir}|${b.day}`;
     await env.DB.prepare("INSERT OR REPLACE INTO results (job, task, src, dir, day, rows, error) VALUES (?, ?, ?, ?, ?, ?, ?)")

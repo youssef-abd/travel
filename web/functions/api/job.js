@@ -8,9 +8,10 @@ export async function onRequest({ request, env }) {
   const m = JSON.parse(row.meta), now = Math.floor(Date.now() / 1000);
   const { results } = await env.DB.prepare("SELECT task, src, dir, day, rows, error FROM results WHERE job = ?").bind(id).all();
   const progress = {}, legs = {};
-  for (const t of m.tasks) (progress[t.src] ||= { total: 0, done: 0, rows: 0, error: null, fail: [] }).total++;
+  for (const t of m.tasks) (progress[t.src] ||= { total: 0, done: 0, running: 0, rows: 0, error: null, fail: [] }).total++;
   for (const r of results) {
-    const p = (progress[r.src] ||= { total: 0, done: 0, rows: 0, error: null, fail: [] });
+    const p = (progress[r.src] ||= { total: 0, done: 0, running: 0, rows: 0, error: null, fail: [] });
+    if (r.rows == null && !r.error) { p.running++; continue; }  // started, no answer yet
     p.done++;
     if (r.error) { p.error = r.error; p.fail.push(r.day); continue; }
     const rows = JSON.parse(r.rows || "[]");
