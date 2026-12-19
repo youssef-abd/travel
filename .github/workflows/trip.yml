@@ -1,0 +1,45 @@
+name: trip
+run-name: trip
+on:
+  workflow_dispatch:
+    inputs:
+      job: { description: job id (the trip itself is fetched from the Worker, never put here), required: true }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: "${{ steps.p.outputs.matrix }}" }
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install
+      - id: p
+        run: cd cloud && xvfb-run -a python hosted.py plan > /dev/null 2>&1   # silent: scrapling logs the URLs it opens, and this repo is public
+  search:
+    needs: plan
+    name: ${{ matrix.src }} ${{ matrix.i }}
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install
+      - env: { I: "${{ matrix.i }}" }
+        run: cd cloud && xvfb-run -a python hosted.py run "$I" > /dev/null 2>&1
+  finish:
+    needs: [plan, search]
+    if: always()
+    runs-on: ubuntu-latest
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd cloud && python hosted.py finish

@@ -1,0 +1,14 @@
+name = "travelsearch"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-15"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "travel"
+database_id = "aaf30454-b87d-41f4-8d6b-d6f695f4145f"
+
+[vars]
+REPO = "youssef-abd/travel"
+WORKFLOW = "trip.yml"
+DAILY_CAP = "20"
+# secrets (wrangler pages secret put): GH_TOKEN (fine-grained, Actions write on the repo only), ACCESS_KEY (the page asks for it once), RUNNER_SECRET (same value as the repo secret)

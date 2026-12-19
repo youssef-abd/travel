@@ -34,7 +34,27 @@ def _rows(batches, link):
                              "depart": it["departureDateTime"][:16], "arrive": _iso(it["arrivalTicks"]),
                              "minutes": int(it["durationTicks"] / 6e8), "price": it["price"]["value"], "changes": it.get("stopover", 0),
                              "label": it.get("companyName") or "", "link": link})
-    return rows
+    return _trim(rows)
+
+
+def _trim(rows):
+    """~300 raw connections a day: drop silly ones, one row per (departure, arrival, company), cheapest 3 per departure time."""
+    if not rows:
+        return rows
+    fastest = min(r["minutes"] for r in rows if r["minutes"] > 0) if any(r["minutes"] > 0 for r in rows) else 0
+    keep = {}
+    for r in rows:
+        if r["changes"] > 2 or (fastest and r["minutes"] > fastest * 2.5):
+            continue
+        k = (r["depart"], r["arrive"], r["label"])
+        if k not in keep or r["price"] < keep[k]["price"]:
+            keep[k] = r
+    per = {}
+    for r in sorted(keep.values(), key=lambda r: r["price"]):
+        per.setdefault(r["depart"], [])
+        if len(per[r["depart"]]) < 3:
+            per[r["depart"]].append(r)
+    return sorted((r for v in per.values() for r in v), key=lambda r: (r["depart"], r["price"]))
 
 
 def search(origin, dest, date):

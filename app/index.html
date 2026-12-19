@@ -43,7 +43,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .c.run{animation:pulse 1.4s ease-in-out infinite}.c.run img{opacity:.8}
 @keyframes pulse{50%{border-color:var(--amber);color:var(--ink)}}
 .c.on{color:#06190f;background:var(--grn);border-color:var(--grn);animation:pop 360ms cubic-bezier(.34,1.56,.64,1)}.c.on img{opacity:1}
-.c.err{text-decoration:line-through;opacity:.55}
+.c.part{color:#06190f;background:var(--amber);border-color:var(--amber)}.c.err{text-decoration:line-through;opacity:.55}
 .c.pc{border-style:dashed;color:var(--amber);border-color:#7a5a0e}
 @keyframes pop{from{transform:scale(.8)}}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
@@ -137,7 +137,7 @@ document.addEventListener("click",e=>{
  const d=e.target.closest(".dy");if(d){const r=open==="b1"?dep:ret,v=d.dataset.d;if(ST.f==="exact"){r.a=r.b=v;open=null}else if(!picking){r.a=r.b=v;picking=true}else{r.b=v;if(r.b<r.a)[r.a,r.b]=[r.b,r.a];picking=false;open=null}btns();cal()}
  else if(!e.target.closest(".dock")&&open){open=null;btns();cal()}});
 /* ---- turning the server's rows into trips ---- */
-function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO");if(/inoui|tgv/i.test(l)&&!/ouigo/i.test(l))o.push("TGV INOUI");if(/^DB|\bICE\b/.test(l))o.push("DB");if(/flixbus/i.test(l)||r.seller==="flixbus")o.push("FlixBus");if(/renfe/i.test(l))o.push("Renfe");return o}
+function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO");if(/inoui|tgv/i.test(l)&&!/ouigo/i.test(l))o.push("TGV INOUI");if(/^DB|\bICE\b/.test(l))o.push("DB");if(/flixbus/i.test(l)||r.seller==="flixbus")o.push("FlixBus");if(/renfe/i.test(l))o.push("Renfe");if(!o.length){const g=l.replace(/\(.*\)/,"").trim();if(g&&g.length<=18&&!/^(Rail Europe|Omio|Opodo|Go Voyages|CheckMyBus|strip|DB)$/i.test(g)&&!/^\d/.test(g))o.push(g)}return o}
 function trips(rows){const m=new Map();for(const r of rows){const k=r.depart+"|"+r.arrive;let t=m.get(k);if(!t){t={dep:r.depart.slice(11,16),arr:r.arrive.slice(11,16),plus:r.arrive.slice(0,10)>r.depart.slice(0,10),min:r.minutes,mode:r.mode,ch:r.changes||0,br:[],p:{},links:{}};m.set(k,t)}
   if(t.p[r.seller]==null||r.price<t.p[r.seller]){t.p[r.seller]=r.price;t.links[r.seller]=r.link}for(const b of brandOf(r))if(!t.br.includes(b))t.br.push(b);if(r.mode==="train")t.mode="train"}
  return [...m.values()].sort((a,b)=>best(a)-best(b)||a.min-b.min)}
@@ -168,16 +168,16 @@ function board(){const pairs=model().slice(0,8);tiles(model());
 $("#tools").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;document.querySelectorAll("#tools button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(SNAP)board()};
 /* ---- run ---- */
 function chips(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
- $("#chk").innerHTML=names.filter(n=>SELL[n]).map(n=>{const p=P[n];let c="";if(p){if(p.done>=p.total&&p.total)c=p.rows?"on":"err";else if(p.done||SNAP.stage==="search")c="run"}return `<span class="c ${c}" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}>${logo(SELL[n][1])}${SELL[n][0]}</span>`}).join("")+`<span class="c pc" title="Needs your PC and a human check; not connected yet">${logo("tl")}Trainline · PC</span>`}
+ $("#chk").innerHTML=names.filter(n=>SELL[n]).map(n=>{const p=P[n];let c="";if(p){if(p.done>=p.total&&p.total)c=!p.rows?"err":(p.fail&&p.fail.length?"part":"on");else if(p.done||SNAP.stage==="search")c="run"}return `<span class="c ${c}" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}>${logo(SELL[n][1])}${SELL[n][0]}</span>`}).join("")+`<span class="c pc" title="Needs your PC and a human check; not connected yet">${logo("tl")}Trainline · PC</span>`}
 function status(){if(!SNAP)return;const nd=(SNAP.deep.out||[]).length+(SNAP.deep.ret||[]).length,n=Object.keys(SELL).length,s=SNAP.elapsed;
  $("#stat").textContent=SNAP.stage==="scan"?`Scanning prices for every day in your range… ${s}s`:SNAP.stage==="search"?`Searching the ${nd} cheapest day${nd>1?"s":""} on ${n} sellers… ${s}s`:SNAP.stage==="done"?`Done in ${s}s. ${nd} day${nd>1?"s":""} searched on ${n} sellers.`:"Starting…"}
 async function poll(id){try{const r=await fetch("/api/job?id="+id),j=await r.json();SNAP=j;status();chips();if(j.stage==="search"||j.stage==="done")board();
-  if(j.done){$("#go").disabled=false;timer=null;const errs=Object.entries(j.progress).filter(([k,p])=>p.error&&!p.rows).map(([k,p])=>`${SELL[k]?SELL[k][0]:k}: ${p.error}`);
-   $("#note").innerHTML=`Every price is a link to that seller, to book there.`+(errs.length?` <span class="err">No result from: ${errs.join(" · ")}</span>`:"");return}}catch(e){$("#stat").textContent="Lost the connection to the app. Is start.cmd still running?";$("#go").disabled=false;return}
+  if(j.done){$("#go").disabled=false;timer=null;const part=Object.entries(j.progress).filter(([k,p])=>p.rows&&p.fail&&p.fail.length).map(([k,p])=>`${SELL[k]?SELL[k][0]:k} missed ${p.fail.length} of ${p.total} days`);const errs=Object.entries(j.progress).filter(([k,p])=>p.error&&!p.rows).map(([k,p])=>`${SELL[k]?SELL[k][0]:k}: ${p.error}`);
+   $("#note").innerHTML=`Every price is a link to that seller, to book there.`+(errs.length?` <span class="err">No result from: ${errs.join(" · ")}</span>`:"")+(part.length?` <span class="err">Partial: ${part.join(" · ")}</span>`:"");return}}catch(e){$("#stat").textContent="Lost the connection to the app. Is start.cmd still running?";$("#go").disabled=false;return}
  timer=setTimeout(()=>poll(id),3000)}
 $("#go").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.trim();if(!from||!to){$("#stat").textContent="Type where you are leaving from and where you are going.";return}
  clearTimeout(timer);open=null;btns();cal();SNAP=null;TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";$("#go").disabled=true;chips();$("#stat").textContent="Starting…";
  const q=new URLSearchParams({from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b});if(ST.t==="ret"){q.set("ret_a",ret.a);q.set("ret_b",ST.f==="exact"?ret.a:ret.b)}
- try{const r=await (await fetch("/api/start?"+q)).json();if(!r.ok)throw new Error(r.error);poll(r.id)}catch(e){$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
+ try{let res=await fetch("/api/start?"+q,{headers:{"x-key":localStorage.getItem("tkey")||""}});if(res.status===401){const k=prompt("Access key");if(!k){$("#stat").textContent="This page needs its access key.";$("#go").disabled=false;return}localStorage.setItem("tkey",k);res=await fetch("/api/start?"+q,{headers:{"x-key":k}});if(res.status===401){localStorage.removeItem("tkey");throw new Error("Wrong access key")}}const r=await res.json();if(!r.ok)throw new Error(r.error);poll(r.id)}catch(e){$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
 modes();chips();
 </script></body></html>
