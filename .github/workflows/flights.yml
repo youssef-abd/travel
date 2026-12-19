@@ -1,0 +1,32 @@
+name: flights
+run-name: flights probe
+on:
+  workflow_dispatch:
+    inputs:
+      sites: { description: "comma list", default: "google,kayak,skyscanner,kiwi,liligo,jetcost,edreams,azair,ryanair,easyjet,transavia,volotea" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: "${{ steps.m.outputs.matrix }}" }
+    steps:
+      - id: m
+        env: { S: "${{ inputs.sites }}" }
+        run: python3 -c "import json,os;print('matrix='+json.dumps({'site':[s for s in os.environ['S'].split(',') if s]}))" >> "$GITHUB_OUTPUT"
+  probe:
+    needs: plan
+    name: ${{ matrix.site }}
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt curl_cffi
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install
+      - env: { S: "${{ matrix.site }}" }
+        run: cd probe && xvfb-run -a python flights_probe.py "$S" > /dev/null 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "flt-${{ matrix.site }}", path: "probe/flt_*.json\nprobe/flt_*.png" }
