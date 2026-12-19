@@ -8,7 +8,7 @@ import datetime, json, os, sys, urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 JOB, URL, KEY = os.environ["JOB"], os.environ["HOSTED_URL"].rstrip("/"), os.environ["RUNNER_SECRET"]
-SELLERS = ["opodo", "govoyages", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus"]
+SELLERS = ["opodo", "govoyages", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus", "blablacar"]
 DEEP = 3
 
 
