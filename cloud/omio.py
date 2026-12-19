@@ -19,6 +19,15 @@ def search(origin, dest, date):
           HTMLFormElement.prototype.submit.call(f) }""", [o, d, datetime.date.fromisoformat(date).strftime("%d/%m/%Y")])
         time.sleep(40)
         pg = page.context.pages[-1]
+        cnt = lambda: len(re.findall(r"\d\d:\d\d \| \d+ \| h", norm(pg.inner_text("body"))))
+        last = cnt()
+        for _ in range(6):
+            try: pg.get_by_text(re.compile(r"Afficher les trains")).last.click(timeout=3000)
+            except Exception: break
+            time.sleep(5)
+            if cnt() <= last:
+                break
+            last = cnt()
         box["link"] = pg.url; box["text"] = pg.inner_text("body")
 
     fetch("https://www.omio.fr/", act)
