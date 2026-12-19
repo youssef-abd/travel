@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel · Mock 7 · Combined (matrix + departure board)</title>
+<style>
+/* Combined: mock 4's price matrix inside mock 6's departure board, richer colour, flexible-date flow (quick scan, then full search of the best dates). Brand colours stand in for real logos. */
+:root{--bg:#0a0e1f;--panel:#121833;--panel2:#0e1329;--line:#242c52;--ink:#f3f1ea;--mut:#8f97bd;--amber:#ffb81c;--teal:#2de3c0;--ind:#6a7bff;--pink:#ff6b9a;--flap:#1d2547}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip}
+body{font:16px/1.45 ui-sans-serif,system-ui,"Segoe UI",sans-serif;background:radial-gradient(1200px 500px at 15% -10%,#1a2150 0,transparent 60%),var(--bg);color:var(--ink);min-height:100vh}
+.w{max-width:1120px;margin:0 auto;padding:22px 18px 80px}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.top b{font-size:20px;letter-spacing:-.02em}.top b i{color:var(--amber);font-style:normal}
+.top span{color:var(--mut);font-size:13.5px}
+/* search board */
+.search{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:14px}
+.fields{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{display:grid;gap:4px;font-size:12.5px;color:var(--mut)}
+input{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;min-height:44px;padding:0 12px;font:inherit;width:150px}
+input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.go{margin-left:auto;background:var(--amber);color:#1b1300;border:0;border-radius:12px;min-height:44px;padding:0 22px;font:700 16px ui-sans-serif,system-ui;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.go:active{transform:scale(.96)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pick h3{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}.pick h3 b{color:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(16,1fr);gap:4px}.days .d{min-width:0}
+.d{border:1px solid var(--line);background:var(--panel2);color:var(--mut);border-radius:8px;min-height:44px;padding:2px 0;font:inherit;font-size:13px;cursor:pointer;line-height:1.15;transition:transform 120ms}
+.d:active{transform:scale(.94)}.d small{display:block;font-size:10.5px;opacity:.7}
+.d.in{background:#27306a;color:#fff;border-color:#4a58c9}
+.d.edge{background:var(--ind);color:#fff;border-color:var(--ind)}
+.ret .d.in{background:#5a2a52;border-color:#a04a94}.ret .d.edge{background:var(--pink);border-color:var(--pink);color:#2a0716}
+/* progress */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0;align-items:start}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;opacity:.55;transition:opacity 300ms,border-color 300ms}
+.st.on{opacity:1;border-color:var(--ind)}.st.done{opacity:1;border-color:var(--teal)}
+.st b{display:block;font-size:14px}.st span{color:var(--mut);font-size:13px}
+.chk{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.c{border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;color:var(--mut);transition:all 250ms}
+.c.on{color:#06130f;border-color:transparent;animation:pop 340ms cubic-bezier(.34,1.56,.64,1)}
+.c.pc{background:transparent;color:var(--amber);border:1px dashed var(--amber)}
+@keyframes pop{from{transform:scale(.8)}}
+/* quick scan charts */
+.scan{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.card h3{font-size:14px;margin-bottom:2px}.card p{font-size:12.5px;color:var(--mut);margin-bottom:8px}
+.bars{display:flex;gap:8px;align-items:end;height:176px}
+.bar{flex:1;display:grid;justify-items:center;align-content:end;gap:4px;height:100%;font-size:12px;color:var(--mut)}
+.bar i{display:block;width:100%;max-width:46px;border-radius:6px 6px 2px 2px;background:#3a4590;transform-origin:bottom;animation:grow 520ms cubic-bezier(.23,1,.32,1) both}
+.bar b{color:var(--ink);font-size:13px}
+.bar.deep i{background:var(--amber)}.ret .bar.deep i{background:var(--pink)}
+.bar em{font-style:normal;font-size:10.5px;color:var(--amber);min-height:13px}
+@keyframes grow{from{transform:scaleY(.1);opacity:0}}
+/* result board */
+.board{display:grid;gap:8px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+details[open]{border-color:var(--ind)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:32px minmax(120px,170px) 1fr 1fr 24px;gap:14px;align-items:center;padding:12px 14px}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#161d3d}
+.rk{color:var(--mut);font-size:13px}
+.tot{display:inline-flex;gap:3px}
+.f{display:inline-block;min-width:1.05ch;width:1.15ch;height:1.55em;line-height:1.55em;text-align:center;background:var(--flap);border-radius:5px;font-weight:700;font-size:21px;color:var(--amber);position:relative}
+.f::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#0008}
+.f.k{animation:fl 90ms ease-out}@keyframes fl{50%{transform:rotateX(-70deg)}}
+.best .f{color:var(--teal)}
+.leg{display:grid;gap:3px;min-width:0}.leg b{font-size:14.5px}.leg span{font-size:12.5px;color:var(--mut)}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;margin-right:4px;vertical-align:1px}
+.out b::before,.rtn b::before{display:inline-block;font-size:11px;font-weight:700;margin-right:6px;padding:1px 6px;border-radius:5px}
+.out b::before{content:"OUT";background:#27306a;color:#c9d0ff}.rtn b::before{content:"BACK";background:#5a2a52;color:#ffd0e3}
+.chev{color:var(--mut);transition:transform 200ms cubic-bezier(.23,1,.32,1)}details[open] .chev{transform:rotate(90deg)}
+.body{display:grid;grid-template-columns:1fr;gap:6px;padding:4px 14px 16px}
+.mx h4{font-size:13px;margin:6px 0}.mx h4 span{color:var(--mut);font-weight:400}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+table{border-collapse:collapse;width:100%;min-width:380px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13.5px}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel2)}
+thead th{font-size:12px;font-weight:600;vertical-align:bottom}
+.sb{display:inline-block;border-radius:6px;padding:2px 7px;font-size:11.5px;font-weight:700;color:#071014}
+td a{color:var(--ink);text-decoration:none;display:inline-flex;gap:4px;align-items:center;padding:6px 6px;border-radius:8px;min-height:36px}
+td a:hover{background:#ffffff14}
+td.low a{background:#0f3d34;color:var(--teal);font-weight:700}
+td.low a::after{content:"↗"}td a::after{content:"↗";opacity:.35;font-size:11px}
+td.none{color:#4a5178}
+.note{color:var(--mut);font-size:12.5px;margin-top:14px}
+.pcnote{color:var(--amber)}
+@media (max-width:860px){.pick,.scan,.body,.steps{grid-template-columns:1fr}.days{grid-template-columns:repeat(8,1fr)}summary{grid-template-columns:28px 1fr 20px;}.leg{grid-column:2/3}.tot{grid-column:2/3}.chev{grid-row:1;grid-column:3}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="w">
+<div class="top"><b>Travel<i>.</i></b><span>Mock 7 · sample data · brand colours stand in for logos</span></div>
+
+<section class="search" aria-label="Search">
+ <div class="fields">
+  <label>From<input value="Lyon" aria-label="From"></label>
+  <label>To<input value="Barcelona" aria-label="To"></label>
+  <label>Travellers<input value="1 adult" style="width:110px"></label>
+  <button class="go" id="go">Search all sellers</button>
+ </div>
+ <div class="pick">
+  <div><h3>Leave between <b id="lo"></b></h3><div class="days" id="dd"></div></div>
+  <div class="ret"><h3>Come back between <b id="ro"></b> <span style="font-weight:400">(optional)</span></h3><div class="days" id="rd"></div></div>
+ </div>
+</section>
+
+<div class="steps" id="steps">
+ <div class="st" id="s1"><b>1 · Quick scan</b><span id="s1t">Lowest price for every day</span></div>
+ <div class="st" id="s2"><b>2 · Full search</b><span id="s2t">Best dates, all sellers</span><div class="chk" id="chk"></div></div>
+ <div class="st" id="s3"><b>3 · Results</b><span id="s3t">Best round trips</span></div>
+</div>
+
+<div class="scan" id="scan"></div>
+<div class="board" id="board"></div>
+<p class="note" id="note"></p>
+</div>
+<script>
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],MON=1,CAL=Array.from({length:31},(_,i)=>i+1);
+const wd=d=>(4+d-1)%7; // 1 Jan 2027 = Friday
+const SELL={ouigo:["Ouigo","#ff5fa8"],sncf:["SNCF Connect","#6f8bff"],bahn:["DB","#ff4a5a"],omio:["Omio","#a487ff"],opodo:["Opodo","#ff9d52"],rail:["Rail Europe","#47c6ee"],flix:["Flixbus","#8be020"],cmb:["CheckMyBus","#ffc23d"],tl:["Trainline","#2de3c0"]};
+const BR={TGV:["TGV INOUI","#b0388f","#fff"],REN:["Renfe","#a6173f","#fff"],FLX:["FlixBus","#73d700","#10210a"],OUI:["OUIGO","#ff2d8d","#fff"],ICE:["ICE","#ec0016","#fff"]};
+const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const eur=v=>(Number.isInteger(v)?v:v.toFixed(2).replace(".",","))+" €",dur=m=>Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"),pad=n=>String(n).padStart(2,"0");
+let dep={a:5,b:10},ret={a:15,b:20},sel={dep:false,ret:false},seq=0;
+/* ---- date pickers ---- */
+function strip(id,r,key){$(id).innerHTML=CAL.map(d=>`<button class="d ${d>=r.a&&d<=r.b?"in":""} ${d===r.a||d===r.b?"edge":""}" data-k="${key}" data-d="${d}" aria-label="${DAYS[wd(d)]} ${d} January" aria-pressed="${d>=r.a&&d<=r.b}">${d}<small>${DAYS[wd(d)]}</small></button>`).join("")}
+function labels(){$("#lo").textContent=`${DAYS[wd(dep.a)]} ${dep.a} and ${DAYS[wd(dep.b)]} ${dep.b} Jan`;$("#ro").textContent=`${DAYS[wd(ret.a)]} ${ret.a} and ${DAYS[wd(ret.b)]} ${ret.b} Jan`;strip("#dd",dep,"dep");strip("#rd",ret,"ret")}
+document.addEventListener("click",e=>{const b=e.target.closest(".d");if(!b)return;const k=b.dataset.k,d=+b.dataset.d,r=k==="dep"?dep:ret;
+ if(!sel[k]){r.a=r.b=d;sel[k]=true}else{r.b=d;if(r.b<r.a)[r.a,r.b]=[r.b,r.a];sel[k]=false}labels()});
+/* ---- sample data: deterministic from the day ---- */
+const low=(d,dir)=>25+((d*37+(dir?11:0))%23)+([4,5,6].includes(wd(d))?9:0);
+function legs(d,L,dir){const train=d%2===1,mk=(t,mode,m,ch,br,p)=>({dep:t[0],arr:t[1],min:m,ch,mode,br,p});
+ const a=train?mk(dir?["07:06","12:43"]:["06:04","11:20"],"train",train?316:0,1,["TGV","REN"],{opodo:L,tl:L+2,omio:L+3,rail:L+4,sncf:L+5}):mk(["21:30","10:15+1"],"bus",765,1,["FLX"],{flix:L,cmb:L+2,omio:L+4});
+ const b=train?mk(["21:30","10:15+1"],"bus",765,1,["FLX"],{flix:L+9,cmb:L+11,omio:L+13}):mk(["08:06","13:49"],"train",343,1,["TGV","REN"],{opodo:L+9,tl:L+11,omio:L+12,sncf:L+14});
+ const c=mk(["10:34","15:22"],"train",288,1,["TGV","REN"],{opodo:L+22,tl:L+24,omio:L+25,rail:L+27,sncf:L+28});return [a,b,c]}
+const best=t=>Math.min(...Object.values(t.p));
+/* ---- flip ---- */
+const CH="0123456789€ ";function flap(el,text,delay=0){el.innerHTML=[...text].map(()=>'<span class="f"> </span>').join("");[...el.children].forEach((c,i)=>{const fin=text[i];if(calm||fin===" "){c.textContent=fin;return}const n=4+((i*3)%5);let k=0;setTimeout(()=>{const t=setInterval(()=>{k++;c.textContent=k>=n?fin:CH[Math.random()*CH.length|0];c.classList.remove("k");void c.offsetWidth;c.classList.add("k");if(k>=n)clearInterval(t)},70)},delay+i*45)})}
+const wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
+/* ---- render helpers ---- */
+const tag=k=>`<span class="tag" style="background:${BR[k][1]};color:${BR[k][2]}">${BR[k][0]}</span>`;
+function matrix(title,sub,ts){const cols=[...new Set(ts.flatMap(t=>Object.keys(t.p)))];
+ return `<div class="mx"><h4>${title} <span>${sub}</span></h4><div class="scroll"><table><thead><tr><th>Trip</th>${cols.map(c=>`<th><span class="sb" style="background:${SELL[c][1]}">${SELL[c][0]}</span></th>`).join("")}</tr></thead><tbody>${ts.map(t=>{const b=best(t);return `<tr><td>${t.dep}→${t.arr}<br><span style="color:var(--mut);font-size:12px">${dur(t.min)} · ${t.br.map(tag).join("")}</span></td>${cols.map(c=>t.p[c]==null?`<td class="none">–</td>`:`<td class="${t.p[c]===b?"low":""}"><a href="#" title="Opens ${SELL[c][0]} to book this trip">${eur(t.p[c])}</a></td>`).join("")}</tr>`}).join("")}</tbody></table></div></div>`}
+const dl=d=>`${DAYS[wd(d)]} ${d} Jan`;
+/* ---- the search ---- */
+async function run(){const me=++seq;
+ ["s1","s2","s3"].forEach(i=>$("#"+i).className="st");$("#scan").innerHTML="";$("#board").innerHTML="";$("#note").textContent="";$("#chk").innerHTML="";
+ const outD=[],retD=[];for(let d=dep.a;d<=dep.b;d++)outD.push(d);for(let d=ret.a;d<=ret.b;d++)retD.push(d);
+ /* stage 1 */
+ $("#s1").classList.add("on");$("#s1t").textContent=`Scanning ${outD.length+retD.length} days`;await wait(500);if(me!==seq)return;
+ const lows={out:outD.map(d=>low(d,0)),ret:retD.map(d=>low(d,1))},pick=(arr,days)=>[...arr.map((v,i)=>[v,days[i]])].sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+ const deepOut=pick(lows.out,outD),deepRet=pick(lows.ret,retD);
+ const chart=(title,days,vals,deep,cls)=>`<div class="card ${cls}"><h3>${title}</h3><p>Lowest price per day, any seller. Amber days get the full search.</p><div class="bars">${days.map((d,i)=>`<div class="bar ${deep.includes(d)?"deep":""}"><b>${vals[i]} €</b><i style="height:${vals[i]*1.5}px;animation-delay:${i*50}ms"></i><span>${DAYS[wd(d)]} ${d}</span><em>${deep.includes(d)?"searched":""}</em></div>`).join("")}</div></div>`;
+ $("#scan").innerHTML=chart(`Leaving · Lyon to Barcelona`,outD,lows.out,deepOut,"")+chart(`Coming back · Barcelona to Lyon`,retD,lows.ret,deepRet,"ret");
+ $("#s1").className="st done";$("#s1t").textContent=`Cheapest: ${Math.min(...lows.out)} € out, ${Math.min(...lows.ret)} € back`;await wait(700);if(me!==seq)return;
+ /* stage 2 */
+ $("#s2").classList.add("on");$("#s2t").textContent=`${deepOut.length+deepRet.length} dates × all sellers`;
+ $("#chk").innerHTML=Object.keys(SELL).map(k=>`<span class="c ${["cmb","tl"].includes(k)?"pc":""}" data-s="${k}">${SELL[k][0]}${["cmb","tl"].includes(k)?" · PC":""}</span>`).join("");
+ for(const k of Object.keys(SELL)){await wait(260);if(me!==seq)return;const c=document.querySelector(`[data-s=${k}]`);if(!c.classList.contains("pc")){c.classList.add("on");c.style.background=SELL[k][1]}}
+ $("#s2").className="st done";$("#s2t").textContent="Done, 7 sellers live";await wait(300);if(me!==seq)return;
+ /* stage 3 */
+ $("#s3").classList.add("on");
+ const L={};deepOut.forEach(d=>L["o"+d]=legs(d,lows.out[outD.indexOf(d)],0));deepRet.forEach(d=>L["r"+d]=legs(d,lows.ret[retD.indexOf(d)],1));
+ const pairs=[];deepOut.forEach(o=>deepRet.forEach(r=>pairs.push({o,r,tot:best(L["o"+o].sort((a,b)=>best(a)-best(b))[0])+best(L["r"+r].sort((a,b)=>best(a)-best(b))[0])})));
+ pairs.sort((a,b)=>a.tot-b.tot);const top=pairs.slice(0,6);
+ $("#s3").className="st done";$("#s3t").textContent=`${pairs.length} round trips ranked, top ${top.length} shown`;
+ for(let i=0;i<top.length;i++){if(me!==seq)return;const p=top[i],O=L["o"+p.o],R=L["r"+p.r],a=O[0],b=R[0];
+  const el=document.createElement("details");if(i===0)el.open=false;el.className=i===0?"best":"";
+  el.innerHTML=`<summary><span class="rk mono">${i+1}</span><span class="tot mono" aria-label="${eur(p.tot)}"></span><span class="leg out"><b>${dl(p.o)}</b><span>${a.dep}→${a.arr} · ${dur(a.min)} · ${a.br.map(tag).join("")}</span></span><span class="leg rtn"><b>${dl(p.r)}</b><span>${b.dep}→${b.arr} · ${dur(b.min)} · ${b.br.map(tag).join("")}</span></span><span class="chev">›</span></summary><div class="body">${matrix("Outbound",`${dl(p.o)} · Lyon to Barcelona`,O)}${matrix("Return",`${dl(p.r)} · Barcelona to Lyon`,R)}</div>`;
+  $("#board").append(el);flap(el.querySelector(".tot"),eur(p.tot).replace(" €","€"),50);await wait(220)}
+ $("#note").innerHTML=`Each price is a link to that seller, to book there. <span class="pcnote">Trainline and CheckMyBus run from your PC and show "PC" when it is off.</span> Totals add the cheapest outbound and the cheapest return of each date pair. Open a row to see every trip and every seller.`;
+}
+$("#go").onclick=run;labels();run();
+</script></body></html>
