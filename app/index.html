@@ -29,7 +29,7 @@ body::after{content:"";position:fixed;right:-10%;bottom:-20%;width:60vw;height:5
 .row2{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 label{display:grid;gap:3px;font-size:12px;color:var(--mut)}
 input,.rng{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--ink);border-radius:12px;min-height:44px;padding:0 12px;font:inherit;width:150px;text-align:left}
-.rng{width:190px;cursor:pointer;font-family:ui-monospace,Consolas,monospace;font-size:14px}.rng[aria-expanded=true]{border-color:var(--amber)}
+.rng{width:230px;cursor:pointer;font-family:ui-monospace,Consolas,monospace;font-size:14px}.rng[aria-expanded=true]{border-color:var(--amber)}
 input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .go{margin-left:auto;background:var(--amber);color:#1a1300;border:0;border-radius:12px;min-height:44px;padding:0 24px;font:700 16px ui-sans-serif,system-ui;cursor:pointer;transition:transform 140ms var(--spring);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .go:active{transform:scale(.96)}.go:disabled{opacity:.6;cursor:progress}
@@ -102,7 +102,7 @@ td.none{color:#4a4d57}
  </div>
  <div class="row2">
   <label>From<input id="from" value="Lyon"></label>
-  <label>To<input id="to" placeholder="Barcelona"></label>
+  <label>To<input id="to" placeholder="Where to? e.g. Barcelona"></label>
   <label><span id="l1"></span><button type="button" class="rng" id="b1" aria-expanded="false"></button></label>
   <label id="w2"><span id="l2"></span><button type="button" class="rng" id="b2" aria-expanded="false"></button></label>
   <button class="go" id="go">Search</button>
@@ -110,7 +110,7 @@ td.none{color:#4a4d57}
 </form>
 <div class="cal glass" id="cal"><h2><button id="pm" aria-label="Previous month">‹</button><span id="ct"></span><button id="nm" aria-label="Next month">›</button></h2><div class="g" id="cg"></div><p class="hint" id="ch"></p></div>
 </div>
-<div class="stat" id="stat" aria-live="polite"></div>
+<div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes 6 to 9 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
 <div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button></div>
