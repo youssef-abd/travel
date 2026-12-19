@@ -32,7 +32,7 @@ def _rows(batches, link):
                 seen.add(it["id"])
                 rows.append({"source": "CheckMyBus", "mode": "bus" if it.get("transportMedium") == 0 else "other",
                              "depart": it["departureDateTime"][:16], "arrive": _iso(it["arrivalTicks"]),
-                             "minutes": int(it["durationTicks"] / 6e8), "price": it["price"]["value"], "changes": it.get("stopover", 0),
+                             "minutes": int(it["durationTicks"] / 6e8), "price": it["price"]["value"], "changes": it.get("stopover") or 0,
                              "label": it.get("companyName") or "", "link": link})
     return _trim(rows)
 
