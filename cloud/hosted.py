@@ -23,8 +23,8 @@ def meta(**patch):
     call("push", {"op": "meta", "patch": patch})
 
 
-def result(src, d, day, rows=None, error=None):
-    call("push", {"op": "result", "src": src, "dir": d, "day": day, "rows": rows, "error": error})
+def result(src, d, day, rows=None, error=None, shard=None):
+    call("push", {"op": "result", "src": src, "dir": d, "day": day, "rows": rows, "error": error, "shard": shard})
 
 
 def days(a, b):
@@ -56,6 +56,9 @@ def norm(rows):
             x["price"] = round(x["price"] * fx, 2); x["label"] += " (USD, converted)"; x["link"] = "https://www.raileurope.com/fr"
         x.pop("currency", None)
     return rows
+
+
+BAHN_SHARDS = 3
 
 
 def plan():
@@ -99,7 +102,8 @@ def plan():
         for day in deep[k]:
             tasks.append({"src": "flixbus", "dir": k, "day": day})
             for s in SELLERS:
-                tasks.append({"src": s, "dir": k, "day": day}); matrix.append({"i": len(matrix), "src": s})
+                for sh in (range(BAHN_SHARDS) if s == "bahn" else [None]):  # DB is the slowest seller: its trips are shared by several machines
+                    tasks.append({"src": s, "dir": k, "day": day, **({"shard": sh, "shards": BAHN_SHARDS} if sh is not None else {})}); matrix.append({"i": len(matrix), "src": s})
     meta(scan=scan, deep=deep, tasks=tasks, stage="search")
     for k, (a, b, ds) in dirs.items():  # Flixbus rows are already in hand for every day
         for day in deep[k]:
@@ -119,17 +123,18 @@ def run(i):
     src, k, day = t["src"], t["dir"], t["day"]
     o, d = m["dirs"][k][0], m["dirs"][k][1]
     try:
-        call("push", {"op": "start", "src": src, "dir": k, "day": day})  # lets the page animate only what is really running
+        call("push", {"op": "start", "src": src, "dir": k, "day": day, "shard": t.get("shard")})  # lets the page animate only what is really running
     except Exception:
         pass
     import importlib
     from engine import SOURCES
     try:
         mod, kw = SOURCES[src]
-        rows, _ = importlib.import_module(mod).search(o, d, day, **kw)
-        result(src, k, day, rows=norm([r for r in rows if r.get("mode") != "strip"]))
+        extra = {"shard": t["shard"], "shards": t["shards"]} if "shard" in t else {}
+        rows, _ = importlib.import_module(mod).search(o, d, day, **kw, **extra)
+        result(src, k, day, rows=norm([r for r in rows if r.get("mode") != "strip"]), shard=t.get("shard"))
     except Exception as e:
-        result(src, k, day, error=f"{type(e).__name__}: {str(e)[:150]}")
+        result(src, k, day, error=f"{type(e).__name__}: {str(e)[:150]}", shard=t.get("shard"))
 
 
 if __name__ == "__main__":

@@ -164,7 +164,7 @@ td.none{color:#4a4d57}
   <label><span id="l1"></span><button type="button" class="rng" id="b1" aria-expanded="false"></button></label>
   <label id="w2"><span id="l2"></span><button type="button" class="rng" id="b2" aria-expanded="false"></button></label>
   <button class="go" id="go">Search</button>
-  <button class="go ghost" id="wt" type="button" hidden title="Check this trip every hour and keep the price history">Watch hourly</button>
+  <button class="go ghost" id="wt" type="button" hidden title="Save this trip: it is searched every hour and the price history is kept">Save trip</button>
  </div>
 </form>
 <div class="cal glass" id="cal"><h2><button id="pm" aria-label="Previous month">‹</button><span id="ct"></span><button id="nm" aria-label="Next month">›</button></h2><div class="g" id="cg"></div><p class="hint" id="ch"></p></div>
@@ -297,13 +297,14 @@ const kh=()=>({"x-key":localStorage.getItem("tkey")||""});
 const ago=t=>{if(!t)return"never";const m=Math.round((Date.now()/1000-t)/60);return m<2?"just now":m<90?m+" min ago":Math.round(m/60)+" h ago"};
 function spark(h){if(h.length<2)return"";const v=h.map(x=>x.cheapest),lo=Math.min(...v),hi=Math.max(...v),w=150,H=30,sx=i=>2+i*(w-4)/(v.length-1),sy=x=>hi===lo?H/2:H-3-(x-lo)*(H-6)/(hi-lo);
  return `<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="Price history"><polyline fill="none" stroke="#ffb81c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${v.map((x,i)=>sx(i).toFixed(1)+","+sy(x).toFixed(1)).join(" ")}"/><circle cx="${sx(v.length-1)}" cy="${sy(v[v.length-1])}" r="3" fill="#ffb81c"/></svg>`}
-function renderWatches(){const el=$("#watch");if(!HOSTED||!WL.length){el.hidden=true;return}el.hidden=false;
- el.innerHTML=`<h3>Watched trips · checked every hour</h3><div class="wl">`+WL.map(w=>{const p=w.params,h=w.history,last=h.length?h[h.length-1].cheapest:null,first=h.length?h[0].cheapest:null,d=last!=null&&first!=null&&h.length>1?last-first:null;
+function renderWatches(){const el=$("#watch");if(!HOSTED){el.hidden=true;return}el.hidden=false;
+ if(!WL.length){el.innerHTML=`<h3>Saved trips</h3><p class="wm">Nothing saved yet. Fill in a trip above and press <b>Save trip</b>: it is searched again every hour and its price history builds up here.</p>`;return}
+ el.innerHTML=`<h3>Saved trips · searched every hour</h3><div class="wl">`+WL.map(w=>{const p=w.params,h=w.history,last=h.length?h[h.length-1].cheapest:null,first=h.length?h[0].cheapest:null,d=last!=null&&first!=null&&h.length>1?last-first:null;
   const when=short({a:p.out_a,b:p.out_b})+(p.ret_a?" → back "+short({a:p.ret_a,b:p.ret_b}):" · one way");
   return `<div class="wc ${w.running?"chk2":""}" data-w="${w.id}"><div><b>${w.label}</b><div class="wm">${when} · updated ${ago(w.last_t)}</div>${spark(h)}</div>
    <div class="wp">${last!=null?eur(last):"…"}<small>${d==null?"cheapest total":(d===0?"no change":(d<0?"▼ ":"▲ ")+eur(Math.abs(d))+" since first check")}</small></div>
    <div class="wa"><button data-a="open">Open latest</button><button data-a="now">Refresh now</button><button data-a="rm" class="rm">Stop watching</button></div></div>`}).join("")+"</div>"}
-async function loadWatches(){if(!HOSTED||!localStorage.getItem("tkey"))return;try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches();$("#wt").hidden=false}catch(e){}}
+async function loadWatches(){if(!HOSTED)return;$("#wt").hidden=false;if(!localStorage.getItem("tkey")){renderWatches();return}try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches();$("#wt").hidden=false}catch(e){}}
 function openWatch(w){const p=w.params;$("#from").value=p.from;$("#to").value=p.to;ST.t=p.ret_a?"ret":"one";ST.f=(p.out_a===p.out_b&&(!p.ret_a||p.ret_a===p.ret_b))?"exact":"flex";dep={a:p.out_a,b:p.out_b};ret={a:p.ret_a||plus(24),b:p.ret_b||plus(29)};modes();
  clearTimeout(timer);SNAP=null;liveSync();TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";if(!w.last_job){$("#stat").textContent="No run stored yet.";return}BUSY=true;chips();$("#stat").textContent="Loading the latest check…";scrollTo({top:0,behavior:"smooth"});poll(w.last_job)}
 $("#watch").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const w=WL.find(x=>x.id===b.closest("[data-w]").dataset.w);if(!w)return;
@@ -311,8 +312,9 @@ $("#watch").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)r
  if(b.dataset.a==="now"){b.disabled=true;const r=await fetch("/api/watch?id="+w.id,{method:"POST",headers:kh()}).then(r=>r.json());await loadWatches();if(r.job){const x=WL.find(y=>y.id===w.id);if(x)openWatch(x)}}
  if(b.dataset.a==="rm"&&confirm("Stop watching "+w.label+"?")){await fetch("/api/watch?id="+w.id,{method:"DELETE",headers:kh()});loadWatches()}};
 $("#wt").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.trim();if(!from||!to){$("#stat").textContent="Type where you are leaving from and where you are going.";return}
+ if(!localStorage.getItem("tkey")){const k=prompt("Access key");if(!k)return;localStorage.setItem("tkey",k)}
  const params={from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b};if(ST.t==="ret"){params.ret_a=ret.a;params.ret_b=ST.f==="exact"?ret.a:ret.b}
  const r=await fetch("/api/watch",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify({params})}).then(r=>r.json()).catch(e=>({error:String(e)}));
- $("#stat").textContent=r.error?r.error:"Saved. The first check is running now, then every hour. Press Open latest on the card to follow it.";await loadWatches()};
+ $("#stat").textContent=r.error?r.error:"Saved under Saved trips below. The first check is running now, then every hour.";await loadWatches()};
 loadWatches();setInterval(()=>{if(WL.length)renderWatches()},60000);setInterval(loadWatches,180000);
 </script></body></html>

@@ -18,9 +18,9 @@ export async function onRequestPost({ request, env }) {
     }
   } else if (b.op === "start") {
     await env.DB.prepare("INSERT OR IGNORE INTO results (job, task, src, dir, day, rows, error, t) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)")
-      .bind(id, `${b.src}|${b.dir}|${b.day}`, b.src, b.dir, b.day, Math.floor(Date.now() / 1000)).run();
+      .bind(id, `${b.src}|${b.dir}|${b.day}${b.shard != null ? "|" + b.shard : ""}`, b.src, b.dir, b.day, Math.floor(Date.now() / 1000)).run();
   } else if (b.op === "result") {
-    const task = `${b.src}|${b.dir}|${b.day}`;
+    const task = `${b.src}|${b.dir}|${b.day}${b.shard != null ? "|" + b.shard : ""}`;
     const was = await env.DB.prepare("SELECT t FROM results WHERE job = ? AND task = ?").bind(id, task).first();
     if (was && was.t && !b.error) {  // remember how long this seller really takes, to drive the progress bar
       const secs = Math.floor(Date.now() / 1000) - was.t;
