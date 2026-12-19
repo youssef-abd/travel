@@ -1,11 +1,19 @@
 name: watch
 run-name: watch
 on:
-  schedule: [{ cron: "7 * * * *" }]
+  schedule:
+    - cron: "7 * * * *"
   workflow_dispatch:
+    inputs:
+      note:
+        description: optional
+        required: false
 jobs:
   tick:
     runs-on: ubuntu-latest
     steps:
-      - env: { URL: "${{ vars.HOSTED_URL }}", KEY: "${{ secrets.RUNNER_SECRET }}" }
+      - name: ask the Worker to check the saved trips that are due
+        env:
+          URL: ${{ vars.HOSTED_URL }}
+          KEY: ${{ secrets.RUNNER_SECRET }}
         run: curl -fsS -X POST -H "x-runner: $KEY" "$URL/api/tick" > /dev/null
