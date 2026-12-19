@@ -24,14 +24,15 @@ def _usd_eur():
     return _rate["r"]
 
 
-def _run(o, d, date):
-    key = (o.lower(), d.lower(), date)
+def _run(o, d, date, names=None):
+    names = list(names or NAMES)
+    key = (o.lower(), d.lower(), date, tuple(names))
     with _glock:
         r = _runs.get(key)
         if r and time.time() - r["t"] < 900:
             return r
         tag = "p" + uuid.uuid4().hex[:8]
-        _gh("workflow", "run", "search.yml", "-R", REPO, "-f", f"from={o}", "-f", f"to={d}", "-f", f"date={date}", "-f", f"tag={tag}", "-f", "sources=" + ",".join(NAMES))
+        _gh("workflow", "run", "search.yml", "-R", REPO, "-f", f"from={o}", "-f", f"to={d}", "-f", f"date={date}", "-f", f"tag={tag}", "-f", "sources=" + ",".join(names))
         rid = None
         for _ in range(20):
             time.sleep(3)
@@ -54,8 +55,8 @@ def _norm(rows):
     return rows
 
 
-def search(source, o, d, date):
-    r = _run(o, d, date)
+def search(source, o, d, date, names=None):
+    r = _run(o, d, date, names)
     end = time.time() + 900
     while time.time() < end:
         with r["lock"]:
