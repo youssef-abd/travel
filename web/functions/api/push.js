@@ -17,10 +17,15 @@ export async function onRequestPost({ request, env }) {
       if (need.every(k => low[k] != null)) await env.DB.prepare("INSERT INTO history (watch, t, cheapest, job) VALUES (?, ?, ?, ?)").bind(m.watch, Math.floor(Date.now() / 1000), Math.round(need.reduce((a, k) => a + low[k], 0) * 100) / 100, id).run();
     }
   } else if (b.op === "start") {
-    await env.DB.prepare("INSERT OR IGNORE INTO results (job, task, src, dir, day, rows, error) VALUES (?, ?, ?, ?, ?, NULL, NULL)")
-      .bind(id, `${b.src}|${b.dir}|${b.day}`, b.src, b.dir, b.day).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO results (job, task, src, dir, day, rows, error, t) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)")
+      .bind(id, `${b.src}|${b.dir}|${b.day}`, b.src, b.dir, b.day, Math.floor(Date.now() / 1000)).run();
   } else if (b.op === "result") {
     const task = `${b.src}|${b.dir}|${b.day}`;
+    const was = await env.DB.prepare("SELECT t FROM results WHERE job = ? AND task = ?").bind(id, task).first();
+    if (was && was.t && !b.error) {  // remember how long this seller really takes, to drive the progress bar
+      const secs = Math.floor(Date.now() / 1000) - was.t;
+      await env.DB.prepare("INSERT INTO timing (src, secs, n) VALUES (?, ?, 1) ON CONFLICT(src) DO UPDATE SET secs = secs * 0.7 + excluded.secs * 0.3, n = n + 1").bind(b.src, secs).run();
+    }
     await env.DB.prepare("INSERT OR REPLACE INTO results (job, task, src, dir, day, rows, error) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .bind(id, task, b.src, b.dir, b.day, b.rows ? JSON.stringify(b.rows) : null, b.error ? String(b.error).slice(0, 200) : null).run();
   } else return J({ error: "op" }, 400);

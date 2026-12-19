@@ -59,8 +59,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .lv.out{animation:lvout 220ms ease-out both;pointer-events:none}
 @keyframes lvin{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @keyframes lvout{to{opacity:0;transform:translateY(-6px) scale(.98)}}
-.lv::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);opacity:.9;transform-origin:left;animation:lvbar 2.4s ease-in-out infinite}
-@keyframes lvbar{0%{transform:scaleX(.08)}60%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:.25}}
+.lv::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);opacity:.95;transform-origin:left;transform:scaleX(var(--p,.04));transition:transform .5s linear}
 .lv .sc{position:relative;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#0d0e12),#0d0e12);border-right:2px dashed rgba(255,255,255,.14)}
 .lv .sc::after{content:"";position:absolute;right:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--bg)}
 .lv .sc svg{display:block}
@@ -70,7 +69,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .lv .who small{margin-left:auto;font:500 12px ui-monospace,Consolas,monospace;color:var(--mut)}
 .lv .times{font:700 clamp(22px,3.2vw,30px)/1 ui-monospace,Consolas,monospace;letter-spacing:-.02em;color:var(--ink);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;opacity:.85}
 .lv .times i{font-style:normal;color:var(--mut)}.lv .times em{font-style:normal;color:var(--amber);margin-left:auto}
-.lv .say{font-size:13px;color:var(--mut)}
+.lv .say{font-size:13px;color:var(--mut)}.lv .eta{font:600 12px ui-monospace,Consolas,monospace;color:var(--c);filter:brightness(1.3)}.lv .eta:empty{display:none}
 .lv .hl{position:absolute;left:0;bottom:12px;width:200%;display:flex;will-change:transform;animation:slide 7s linear infinite}
 .lv .hl svg{width:50%;height:46px;flex:none;display:block;fill:color-mix(in srgb,var(--c) 38%,#15171c)}
 .lv .hl.l2{bottom:14px;animation-duration:3.4s}.lv .hl.l2 svg{fill:color-mix(in srgb,var(--c) 62%,#101114);height:34px}
@@ -254,25 +253,29 @@ function runningSet(){if(!SNAP)return BUSY?["_wait"]:[];if(SNAP.done)return[];co
  if(SNAP.stage==="scan")return["flixbus","raileurope"];
  const r=(SNAP.sellers||[]).filter(n=>SELL[n]&&P[n]&&P[n].done<P[n].total&&("running" in P[n]?P[n].running>0:true));
  return r.length?r:["_wait"]}
-const LIVE=new Map();let shufT=null;
+const DEFT={bahn:420,omio:150,sncf:90,checkmybus:100,ouigo:90,raileurope:70,blablacar:60,opodo:70,govoyages:70,flixbus:40,_wait:60};
+const LIVE=new Map();let shufT=null,barT=null,SNAPAT=0;
+function bars(){for(const [k,el] of LIVE){const p=SNAP&&SNAP.progress?SNAP.progress[k]:null,typ=(p&&p.typ)||DEFT[k]||90,e=p&&p.since&&SNAP.now?(SNAP.now-p.since)+(Date.now()-SNAPAT)/1000:(Date.now()-el.dataset.t)/1000,f=Math.min(.96,1-Math.exp(-1.6*e/typ)),tot=p&&p.total>1?p.total:1,v=Math.min(.97,((p?p.done:0)+f)/tot),left=Math.max(0,typ-e);
+ el.style.setProperty("--p",v.toFixed(3));const t=el.querySelector(".eta");if(t)t.textContent=k==="_wait"?"":e>typ*1.6?"taking longer than usual":left>75?"about "+Math.round(left/60)+" min left":left>8?"about "+Math.round(left/10)*10+" s left":"nearly there"}}
 const pad=n=>String(n).padStart(2,"0"),rt=()=>pad(5+Math.floor(Math.random()*17))+":"+pad(Math.floor(Math.random()*12)*5);
 function shuf(){document.querySelectorAll(".lv .times").forEach(el=>{el.children[0].textContent=rt();el.children[2].textContent=rt();el.children[3].textContent=(8+Math.floor(Math.random()*90))+" €"})}
 function liveSync(){const box=$("#live");if(!box)return;const want=runningSet(),P=SNAP?SNAP.progress:{};
  for(const [k,el] of LIVE)if(!want.includes(k)){LIVE.delete(k);el.classList.add("out");setTimeout(()=>el.remove(),240)}
  for(const k of want){const [kind,c]=KIND[k]||KIND._wait;let el=LIVE.get(k);
   if(!el){el=document.createElement("div");el.className="lv";el.style.setProperty("--c",c);const s=SELL[k];
-   el.innerHTML=`<div class="sc">${scene(kind,s?s[1]:"",c)}</div><div class="info"><div class="who">${s?logo(s[1])+s[0]:"Travel."}<small></small></div><div class="times"><span>--:--</span><i>→</i><span>--:--</span><em>-- €</em></div><div class="say"></div></div>`;
+   el.innerHTML=`<div class="sc">${scene(kind,s?s[1]:"",c)}</div><div class="info"><div class="who">${s?logo(s[1])+s[0]:"Travel."}<small></small></div><div class="times"><span>--:--</span><i>→</i><span>--:--</span><em>-- €</em></div><div class="say"></div><div class="eta"></div></div>`;
    el.dataset.t=Date.now();box.appendChild(el);LIVE.set(k,el)}
   const p=P[k],ph=SAY[kind],n=Math.floor((Date.now()-el.dataset.t)/2600)%ph.length;
   el.querySelector(".say").textContent=ph[n]+"…";el.querySelector("small").textContent=p&&p.total>1?`${p.done}/${p.total} days`:""}
  if(!calm&&LIVE.size&&!shufT)shufT=setInterval(shuf,130);
- if(!LIVE.size&&shufT){clearInterval(shufT);shufT=null}}
+ if(LIVE.size&&!barT){barT=setInterval(bars,500);bars()}
+ if(!LIVE.size){if(shufT){clearInterval(shufT);shufT=null}if(barT){clearInterval(barT);barT=null}}}
 
 let BUSY=false;
 function chips(){chipsCompact();liveSync()}
 function status(){if(!SNAP)return;const nd=(SNAP.deep.out||[]).length+(SNAP.deep.ret||[]).length,n=Object.keys(SELL).length,s=SNAP.elapsed;
  $("#stat").textContent=SNAP.stage==="scan"?`Scanning prices for every day in your range… ${s}s`:SNAP.stage==="search"?`Searching the ${nd} cheapest day${nd>1?"s":""} on ${n} sellers… ${s}s`:SNAP.stage==="done"?`Done in ${s}s. ${nd} day${nd>1?"s":""} searched on ${n} sellers.`:"Starting…"}
-async function poll(id){try{const r=await fetch("/api/job?id="+id),j=await r.json();if(j.error&&!j.stage){BUSY=false;$("#go").disabled=false;$("#stat").textContent="That run is no longer stored. Press refresh on the watched trip, or search again.";chips();return}SNAP=j;BUSY=!j.done;status();chips();if(j.stage==="search"||j.stage==="done")board();
+async function poll(id){try{const r=await fetch("/api/job?id="+id),j=await r.json();if(j.error&&!j.stage){BUSY=false;$("#go").disabled=false;$("#stat").textContent="That run is no longer stored. Press refresh on the watched trip, or search again.";chips();return}SNAP=j;SNAPAT=Date.now();BUSY=!j.done;status();chips();if(j.stage==="search"||j.stage==="done")board();
   if(j.done){$("#go").disabled=false;timer=null;const part=Object.entries(j.progress).filter(([k,p])=>p.rows&&p.fail&&p.fail.length).map(([k,p])=>`${SELL[k]?SELL[k][0]:k} missed ${p.fail.length} of ${p.total} days`);const errs=Object.entries(j.progress).filter(([k,p])=>p.error&&!p.rows).map(([k,p])=>`${SELL[k]?SELL[k][0]:k}: ${p.error}`);
    $("#note").innerHTML=`Every price is a link to that seller, to book there.`+(errs.length?` <span class="err">No result from: ${errs.join(" · ")}</span>`:"")+(part.length?` <span class="err">Partial: ${part.join(" · ")}</span>`:"");return}}catch(e){$("#stat").textContent="Lost the connection to the app. Is start.cmd still running?";$("#go").disabled=false;return}
  timer=setTimeout(()=>poll(id),3000)}
