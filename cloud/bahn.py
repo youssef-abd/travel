@@ -22,8 +22,12 @@ def search(origin, dest, date):
             page.goto(link, wait_until="domcontentloaded"); time.sleep(10)
         time.sleep(15)
         try:
-            page.get_by_text("Unsere Bestpreise anzeigen").first.click(timeout=4000); time.sleep(12)
-        except Exception as ex: print("DB bestpreis ERR", str(ex)[:120], flush=True)
+            page.get_by_text("Alter der Reisenden hinzufügen").first.click(timeout=5000); time.sleep(2)
+            f = page.get_by_label(re.compile("Alter bei Reiseantritt"))
+            f.first.click(timeout=3000); page.keyboard.type("30", delay=100); time.sleep(1)
+            page.get_by_role("button", name="Übernehmen").first.click(timeout=4000); time.sleep(20)
+        except Exception as ex: print("DB age ERR", str(ex)[:150], flush=True)
+        page.screenshot(path="res_bahn_age.png")
         time.sleep(10)
         box["text"] = page.inner_text("body"); page.screenshot(path="res_bahn_prices.png")
 
