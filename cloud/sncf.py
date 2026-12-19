@@ -16,9 +16,22 @@ def search(origin, dest, date):
     label = f"{DAYS[d.weekday()]} {d.day:02d} {MONTHS[d.month - 1]} {d.year}"
     box = {}
 
+    BLOCK = re.compile(r"Verification Required|unusual activity|temporarily restricted|Access is temporarily", re.I)
+
     def act(page):
+        try:
+            inner(page)
+        except Exception:
+            try:
+                if BLOCK.search(page.inner_text("body")[:1500]):
+                    box["blocked"] = True; return  # the site's own block page: report it, never click through it
+            except Exception:
+                pass
+            raise
+
+    def inner(page):
         time.sleep(5)
-        if re.search(r"Verification Required|unusual activity", page.inner_text("body")[:600], re.I):
+        if BLOCK.search(page.inner_text("body")[:1500]):
             box["blocked"] = True; return
         consent(page); time.sleep(1)
         page.locator('[role=tab]:has-text("Trains")').first.click(force=True); time.sleep(2)
@@ -51,9 +64,9 @@ def search(origin, dest, date):
                 raise
             continue
         if box.get("blocked") or parse(box.get("text", ""), date, box.get("link", "")):
-            break
+            break  # a block page is final: no second attempt
     if box.get("blocked"):
-        raise LookupError("SNCF Connect showed its bot check from this cloud IP (not solved); try again later")
+        raise LookupError("SNCF Connect blocked this cloud IP ('Access is temporarily restricted'). Not bypassed; its trains also come through Omio, Opodo and Rail Europe")
     return parse(box.get("text", ""), date, box.get("link", "")), "URL " + box.get("link", "") + "\n" + box.get("text", "")
 
 
