@@ -45,7 +45,7 @@ def search(origin, dest, date):
         if rows:
             break
     if not rows:
-        raise RuntimeError("Omio showed no trips (" + norm(box.get("text", ""))[:90].replace("|", " ") + ")")
+        raise RuntimeError("Omio showed no trips (" + norm(box.get("text", ""))[:230].replace("|", " ") + ")")
     return rows, text
 
 
