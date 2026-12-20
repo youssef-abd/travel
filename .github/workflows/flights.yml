@@ -3,6 +3,7 @@ run-name: flights probe
 on:
   workflow_dispatch:
     inputs:
+      capture: { description: "1 = full capture", default: "" }
       sites: { description: "comma list", default: "google,kayak,skyscanner,kiwi,liligo,jetcost,edreams,azair,ryanair,easyjet,transavia,volotea" }
 jobs:
   plan:
@@ -25,8 +26,8 @@ jobs:
       - uses: actions/cache@v4
         with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
       - run: scrapling install
-      - env: { S: "${{ matrix.site }}" }
-        run: cd probe && xvfb-run -a python flights_probe.py "$S" > /dev/null 2>&1 || true
+      - env: { S: "${{ matrix.site }}", CAP: "${{ inputs.capture }}" }
+        run: cd probe && if [ -n "$CAP" ]; then xvfb-run -a python flights_capture.py "$S" > /dev/null 2>&1 || true; else xvfb-run -a python flights_probe.py "$S" > /dev/null 2>&1 || true; fi
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "flt-${{ matrix.site }}", path: "probe/flt_*.json\nprobe/flt_*.png" }
+        with: { name: "flt-${{ matrix.site }}", path: "probe/flt_*.json\nprobe/flt_*.png\nprobe/cap_*" }
