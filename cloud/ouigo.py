@@ -4,15 +4,20 @@ from base import consent, fetch, norm, stamp
 
 
 def pick(page, name):
-    """Prefer the 'toutes gares' entry (all stations of the city). A city with a single station has no such entry, and a text match
-    then lands on the homepage's destination carousel instead of the dropdown, so take the dropdown's first suggestion with the keyboard."""
+    """Prefer the 'toutes gares' entry (all stations of the city). A city with a single station has no such entry, only one radio row
+    ('Marseille Saint-Charles') right under the typed text: click the match that sits just below the focused input, because a plain
+    text match lands on the homepage's destination carousel instead."""
     try:
         page.get_by_text(re.compile(rf"^{re.escape(name)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2); return
     except Exception:
         pass
-    try: page.screenshot(path=f"res_ouigo_dd_{name[:4].lower()}.png", timeout=8000)
-    except Exception: pass
-    page.keyboard.press("ArrowDown"); time.sleep(0.5); page.keyboard.press("Enter"); time.sleep(2)
+    box = page.locator("input:focus").first.bounding_box(timeout=3000)
+    cands = page.get_by_text(re.compile(rf"^{re.escape(name)}", re.I))
+    for i in range(min(cands.count(), 15)):
+        bb = cands.nth(i).bounding_box()
+        if bb and box and 0 < bb["y"] - box["y"] < box["height"] * 6 and abs(bb["x"] - box["x"]) < box["width"]:
+            cands.nth(i).click(timeout=4000); time.sleep(2); return
+    raise LookupError(f"Ouigo: station '{name}' not found in its form (Ouigo only serves France and Spain)")
 
 
 def search(origin, dest, date):
