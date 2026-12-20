@@ -10,6 +10,8 @@ def pick(page, name):
         page.get_by_text(re.compile(rf"^{re.escape(name)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2); return
     except Exception:
         pass
+    try: page.screenshot(path=f"res_ouigo_dd_{name[:4].lower()}.png", timeout=8000)
+    except Exception: pass
     page.keyboard.press("ArrowDown"); time.sleep(0.5); page.keyboard.press("Enter"); time.sleep(2)
 
 
