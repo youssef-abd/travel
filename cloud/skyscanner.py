@@ -41,7 +41,7 @@ def search(origin, dest, date):
         time.sleep(6)
         for _ in range(4):  # the list is lazy: scroll a little so more cards render, read after each step
             box["texts"].append(page.inner_text("body"))
-            page.mouse.wheel(0, 1800); time.sleep(3)
+            page.mouse.wheel(0, 900); time.sleep(3)
         box["texts"].append(page.inner_text("body"))
         try: page.screenshot(path="res_skyscanner.png", timeout=8000)
         except Exception: pass
@@ -54,5 +54,6 @@ def search(origin, dest, date):
             if k not in seen:
                 seen.add(k); rows.append(r)
     if not rows:
+        open("res_skyscanner.txt", "w", encoding="utf-8").write("\n=====\n".join(t[:9000] for t in box["texts"][:2]))  # debug sample for the artifact
         raise LookupError(f"Skyscanner: no flights returned for {a} → {b} on {date}")
     return rows, "\n".join(box["texts"][-1:])
