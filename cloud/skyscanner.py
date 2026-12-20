@@ -3,7 +3,7 @@ import re, time
 from base import consent, fetch, norm, num, stamp
 from airports import code
 
-CARD = re.compile(r"Options de vol \d+ : Montant total : ([\d  ]+(?:,\d\d)?) €\.\s*\|\s*Vol aller opéré par ([^|]+?)\.?\s*\|\s*Départ pour [^|]*? à (\d\d:\d\d) depuis [^|]*?\. Arrivée à (\d\d:\d\d)\.\s*\|\s*Vol (direct|non direct) d.une durée de ([^|]*?)\.?\s*\|")
+CARD = re.compile(r"Options de vol \d+ : Montant total : ([\d  ]+(?:,\d\d)?) €\.\s*\|\s*Vol (?:aller )?opéré par ([^|]+?)\.?\s*\|\s*Départ pour [^|]*? à (\d\d:\d\d) depuis [^|]*?\. Arrivée à (\d\d:\d\d)\.\s*\|\s*Vol (direct|non direct) d.une durée de ([^|]*?)\.?\s*\|")
 
 
 def short(air):
