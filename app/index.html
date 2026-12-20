@@ -82,6 +82,8 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 @keyframes bob{to{transform:translateY(-1.5px)}}
 .lv .wh{transform-box:fill-box;transform-origin:center;animation:spin .55s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.lv .cl{position:absolute;left:0;width:200%;display:flex;will-change:transform;animation:slide 12s linear infinite}.lv .cl svg{width:50%;height:26px;flex:none;fill:rgba(255,255,255,.09)}
+.lv .cl.c1{top:16%}.lv .cl.c2{top:66%;animation-duration:7s}.lv .cl.c2 svg{fill:rgba(255,255,255,.05)}.lv .veh.pl{bottom:auto;top:50%;margin-top:-23px;width:140px;margin-left:-70px;animation-duration:1.6s}
 .lv .zip{position:absolute;left:0;height:2px;width:46px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7));animation:zip .5s linear infinite}
 .lv .zip:nth-of-type(1){top:30%;animation-delay:-.1s}.lv .zip:nth-of-type(2){top:46%;animation-delay:-.32s;width:70px}.lv .zip:nth-of-type(3){top:60%;animation-delay:-.2s}
 @keyframes zip{from{transform:translateX(300px)}to{transform:translateX(-80px)}}
@@ -175,14 +177,14 @@ td.none{color:#4a4d57}
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
-<div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button></div>
+<div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button><button aria-pressed="false" data-m="plane">Flights</button></div>
 <div id="live" class="live" aria-live="off"></div>
 <div class="board" id="board"></div>
 <p class="note" id="note"></p>
 </div>
 <script>
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],MONS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MONF=["January","February","March","April","May","June","July","August","September","October","November","December"];
-const SELL={flixbus:["Flixbus","flix"],opodo:["Opodo","opodo"],govoyages:["Go Voyages","govoyages"],raileurope:["Rail Europe","rail"],omio:["Omio","omio"],ouigo:["Ouigo","ouigo"],sncf:["SNCF Connect","sncf"],bahn:["DB","bahn"],checkmybus:["CheckMyBus","cmb"],blablacar:["BlaBlaCar","bbc"]};
+const SELL={flixbus:["Flixbus","flix"],opodo:["Opodo","opodo"],govoyages:["Go Voyages","govoyages"],raileurope:["Rail Europe","rail"],omio:["Omio","omio"],ouigo:["Ouigo","ouigo"],sncf:["SNCF Connect","sncf"],bahn:["DB","bahn"],checkmybus:["CheckMyBus","cmb"],blablacar:["BlaBlaCar","bbc"],edreams:["eDreams","edreams"],skyscanner:["Skyscanner","skyscanner"]};
 const BRL={"OUIGO":"ouigo","TGV INOUI":"inoui","DB":"bahn","FlixBus":"flix","Renfe":"renfe"};
 const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),D=s=>new Date(s+"T12:00:00");
@@ -227,9 +229,9 @@ function model(){const L=SNAP.legs,by={out:{},ret:{}};for(const k in L){const [d
 function tiles(pairs){if(!pairs.length){$("#kp").innerHTML="";return}const all=m=>pairs.filter(p=>p.O.some(t=>mode==="all"?t.mode===m:true));
  const fast=a=>[...a].sort((x,y)=>x.min-y.min)[0],c=pairs[0];let fp=pairs[0],fo,fr;
  for(const p of pairs){const x=fast(p.O),y=p.R&&fast(p.R);if(!fo||x.min+(y?y.min:0)<fo.min+(fr?fr.min:0)){fp=p;fo=x;fr=y}}
- const bus=pairs.map(p=>{const o=p.O.filter(t=>t.mode==="bus")[0],r=p.R&&p.R.filter(t=>t.mode==="bus")[0];return o&&(!p.R||r)?{p,t:best(o)+(r?best(r):0)}:null}).filter(Boolean).sort((a,b)=>a.t-b.t)[0];
+ const TK=mode==="plane"?"plane":"bus",bus=pairs.map(p=>{const o=p.O.filter(t=>t.mode===TK)[0],r=p.R&&p.R.filter(t=>t.mode===TK)[0];return o&&(!p.R||r)?{p,t:best(o)+(r?best(r):0)}:null}).filter(Boolean).sort((a,b)=>a.t-b.t)[0];
  const T=[["Cheapest",eur(c.tot),`${dl(c.o)}${c.r?" · back "+dl(c.r):""}`],["Fastest",eur(best(fo)+(fr?best(fr):0)),`${dur(fo.min+(fr?fr.min:0))}${fr?" both ways":""} · ${dl(fp.o)}`]];
- if(bus)T.push(["Cheapest bus",eur(bus.t),`${dl(bus.p.o)}${bus.p.r?" · back "+dl(bus.p.r):""}`]);
+ if(bus)T.push([TK==="plane"?"Cheapest flight":"Cheapest bus",eur(bus.t),`${dl(bus.p.o)}${bus.p.r?" · back "+dl(bus.p.r):""}`]);
  $("#kp").innerHTML=T.map(k=>`<div class="k glass"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]}</span></div>`).join("")}
 const CH="0123456789€ ";function flap(el,text,delay=0){el.innerHTML=[...text].map(()=>'<span class="f"> </span>').join("");[...el.children].forEach((c,i)=>{const fin=text[i];if(calm||fin===" "){c.textContent=fin;return}const n=4+((i*3)%5);let k=0;setTimeout(()=>{const t=setInterval(()=>{k++;c.textContent=k>=n?fin:CH[Math.random()*CH.length|0];c.classList.remove("fk");void c.offsetWidth;c.classList.add("fk");if(k>=n)clearInterval(t)},70)},delay+i*45)})}
 function board(){const pairs=model().slice(0,8);tiles(model());
@@ -241,21 +243,23 @@ $("#tools").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.d
 /* ---- run ---- */
 function chipsCompact(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
  $("#chk").innerHTML=names.filter(n=>SELL[n]).map(n=>{const p=P[n];let c="";if(p){if(p.done>=p.total&&p.total)c=!p.rows?"err":(p.fail&&p.fail.length?"part":"on");else if(p.done||SNAP.stage==="search")c="run"}return `<span class="c ${c}" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}>${logo(SELL[n][1])}${SELL[n][0]}</span>`}).join("")+`<span class="c pc" title="Needs your PC and a human check; not connected yet">${logo("tl")}Trainline · PC</span>`}
-const KIND={flixbus:["bus","#73d700"],checkmybus:["bus","#f2b705"],blablacar:["bus","#2f80ff"],ouigo:["train","#e5006d"],sncf:["train","#3b6bd6"],bahn:["train","#ec0016"],omio:["train","#4a63ff"],raileurope:["route","#e0334f"],opodo:["scan","#e2231a"],govoyages:["scan","#6bb42a"],_wait:["wait","#ffb81c"]};
-const SAY={bus:["Checking departures","Reading fares","Matching seats"],train:["Opening the timetable","Pricing each train","Comparing fares"],route:["Plotting the route","Scanning 7-day price strips","Linking cities"],scan:["Printing your options","Scanning fares","Checking baggage rules"],wait:["Starting the cloud machines","Warming up the sellers","Almost there"]};
+const KIND={flixbus:["bus","#73d700"],checkmybus:["bus","#f2b705"],blablacar:["bus","#2f80ff"],ouigo:["train","#e5006d"],sncf:["train","#3b6bd6"],bahn:["train","#ec0016"],omio:["train","#4a63ff"],raileurope:["route","#e0334f"],opodo:["scan","#e2231a"],govoyages:["scan","#6bb42a"],edreams:["plane","#f5b800"],skyscanner:["plane","#0770e3"],_wait:["wait","#ffb81c"]};
+const SAY={bus:["Checking departures","Reading fares","Matching seats"],train:["Opening the timetable","Pricing each train","Comparing fares"],route:["Plotting the route","Scanning 7-day price strips","Linking cities"],plane:["Searching fares","Comparing airlines","Checking baggage rules"],scan:["Printing your options","Scanning fares","Checking baggage rules"],wait:["Starting the cloud machines","Warming up the sellers","Almost there"]};
 const hills=c=>{const s='<svg viewBox="0 0 240 46" preserveAspectRatio="none"><path d="M0 46V30Q20 8 44 26T96 24T150 12T200 28T240 22V46Z"/></svg>';return `<div class="hl ${c}">${s}${s}</div>`};
 const wheel=(cx,r)=>`<g class="wh"><circle cx="${cx}" cy="38" r="${r}" fill="#0b0c10" stroke="#8b8f99" stroke-width="1.5"/><path d="M${cx-r+1} 38h${2*r-2}M${cx} ${38-r+1}v${2*r-2}" stroke="#8b8f99" stroke-width="1.5"/></g>`;
 function scene(k,key,c){
  if(k==="bus")return hills("l0")+hills("l1")+hills("l2")+`<div class="road"></div><svg class="veh" viewBox="0 0 120 46"><rect x="4" y="5" width="112" height="31" rx="9" fill="${c}"/>${[0,1,2,3,4].map(i=>`<rect x="${12+i*17}" y="11" width="13" height="10" rx="3" fill="#0d0e12" opacity=".78"/>`).join("")}<rect x="4" y="25" width="112" height="3" fill="#000" opacity=".18"/><rect x="96" y="11" width="16" height="14" rx="3" fill="#0d0e12" opacity=".78"/><image href="/logos/${key}.png" x="14" y="26" width="9" height="9"/>${wheel(30,7)}${wheel(92,7)}</svg>`;
  if(k==="train")return `<svg class="poles" viewBox="0 0 240 62" preserveAspectRatio="none"><g stroke="#3a3d46" stroke-width="2" fill="none"><path d="M40 62V8M28 14h24M160 62V8M148 14h24"/><path d="M0 14Q40 24 80 14T160 14T240 14" stroke-width="1"/></g></svg><svg class="poles" style="left:240px" viewBox="0 0 240 62" preserveAspectRatio="none"><g stroke="#3a3d46" stroke-width="2" fill="none"><path d="M40 62V8M28 14h24M160 62V8M148 14h24"/></g></svg><i class="zip"></i><i class="zip"></i><i class="zip"></i><div class="road rail"></div><svg class="veh" viewBox="0 0 120 46" style="width:190px;margin-left:-95px"><path d="M2 8H92Q112 10 118 30V36H2Z" fill="${c}"/>${[0,1,2,3,4,5].map(i=>`<rect x="${8+i*14}" y="12" width="9" height="8" rx="2" fill="#0d0e12" opacity=".78"/>`).join("")}<path d="M96 12h8q6 3 8 12H96Z" fill="#0d0e12" opacity=".78"/><rect x="2" y="26" width="116" height="3" fill="#fff" opacity=".35"/><image href="/logos/${key}.png" x="10" y="27" width="9" height="9"/>${wheel(22,5)}${wheel(48,5)}${wheel(84,5)}</svg>`;
  if(k==="route"){const p="M24 66C70 66 74 22 122 40S196 74 218 24";return `<svg viewBox="0 0 240 92" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><path d="${p}" fill="none" stroke="${c}" stroke-width="2.5" class="dash"/><g fill="${c}"><circle cx="24" cy="66" r="5"/><circle cx="218" cy="24" r="5"/><circle class="ping" cx="24" cy="66" r="5" opacity=".6"/><circle class="ping b" cx="218" cy="24" r="5" opacity=".6"/></g><g><circle r="13" fill="#fff"/><image href="/logos/${key}.png" x="-9" y="-9" width="18" height="18"/>${calm?'<animateTransform attributeName="transform" type="translate" values="122 40" dur="1s"/>':`<animateMotion dur="3.2s" repeatCount="indefinite" path="${p}" rotate="0"/>`}</g></svg>`}
+ if(k==="plane"){const cl='<svg viewBox="0 0 240 26" preserveAspectRatio="none"><path d="M0 26V20Q10 8 28 14Q40 0 62 10Q80 4 96 16Q120 10 140 18Q160 6 182 14Q204 8 214 20Q232 14 240 20V26Z"/></svg>';
+  return `<div class="cl c1">${cl}${cl}</div><div class="cl c2">${cl}${cl}</div><i class="zip"></i><i class="zip"></i><svg class="veh pl" viewBox="0 0 120 46"><path d="M6 24Q6 17 17 17H84Q108 17 116 24Q108 31 84 31H17Q6 31 6 24Z" fill="${c}"/><path d="M54 21L40 3H51L76 21Z" fill="${c}" opacity=".82"/><path d="M54 27L40 45H51L76 27Z" fill="${c}" opacity=".82"/><path d="M13 19L6 6H15L24 18Z" fill="${c}"/><g fill="#0d0e12" opacity=".7">${[0,1,2,3].map(i=>`<rect x="${78+i*8}" y="20" width="5" height="4" rx="1.5"/>`).join("")}</g><circle cx="34" cy="24" r="8.5" fill="#fff"/><image href="/logos/${key}.png" x="27.5" y="17.5" width="13" height="13"/></svg>`}
  if(k==="scan")return `<div class="pass"><div><i class="ln" style="display:block;margin:4px 0 7px"></i><i class="ln" style="display:block;margin:0 0 7px"></i><i class="ln" style="display:block"></i></div><div class="bar"></div><div class="laser"></div><img src="/logos/${key}.png" alt=""></div>`;
  return `<i class="rad"></i><i class="rad"></i><i class="rad"></i><b style="position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:${c}"></b>`}
 function runningSet(){if(!SNAP)return BUSY?["_wait"]:[];if(SNAP.done)return[];const P=SNAP.progress||{};
  if(SNAP.stage==="scan")return["flixbus","raileurope"];
  const r=(SNAP.sellers||[]).filter(n=>SELL[n]&&P[n]&&P[n].done<P[n].total&&("running" in P[n]?P[n].running>0:true));
  return r.length?r:["_wait"]}
-const DEFT={bahn:420,omio:150,sncf:90,checkmybus:100,ouigo:90,raileurope:70,blablacar:60,opodo:70,govoyages:70,flixbus:40,_wait:60};
+const DEFT={bahn:420,omio:150,sncf:90,checkmybus:100,ouigo:90,raileurope:70,blablacar:60,opodo:70,govoyages:70,edreams:75,skyscanner:85,flixbus:40,_wait:60};
 const LIVE=new Map();let shufT=null,barT=null,SNAPAT=0;
 function bars(){for(const [k,el] of LIVE){const p=SNAP&&SNAP.progress?SNAP.progress[k]:null,typ=(p&&p.typ)||DEFT[k]||90,e=p&&p.since&&SNAP.now?(SNAP.now-p.since)+(Date.now()-SNAPAT)/1000:(Date.now()-el.dataset.t)/1000,f=Math.min(.96,1-Math.exp(-1.6*e/typ)),tot=p&&p.total>1?p.total:1,v=Math.min(.97,((p?p.done:0)+f)/tot),left=Math.max(0,typ-e);
  el.style.setProperty("--p",v.toFixed(3));const t=el.querySelector(".eta");if(t)t.textContent=k==="_wait"?"":e>typ*1.6?"taking longer than usual":left>75?"about "+Math.round(left/60)+" min left":left>8?"about "+Math.round(left/10)*10+" s left":"nearly there"}}
