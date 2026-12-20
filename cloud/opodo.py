@@ -32,7 +32,9 @@ def search(origin, dest, date, domain="www.opodo.fr", label="Opodo"):
         link = f"https://{domain}/travel/trains/?step=departure#results/type=O;from={a['id']};to={b['id']};dep={date};adults=1;adultAges=30;buyPath=HOME_RAIL_TAB;internalSearch=true;trainSearch=true"
         box["link"] = link
         page.goto(link, wait_until="domcontentloaded"); time.sleep(8); consent(page); time.sleep(25)
-        box["text"] = page.inner_text("body")
+        box["text"] = "IDS " + json.dumps([a, b], ensure_ascii=False) + "\nURL " + page.url + "\n" + page.inner_text("body")
+        try: page.screenshot(path="res_" + label.replace(" ", "").lower() + ".png", timeout=8000)
+        except Exception: pass
 
     fetch(f"https://{domain}/trains/", act)
     if "error" in box:
