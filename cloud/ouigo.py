@@ -4,10 +4,14 @@ from base import consent, fetch, norm, stamp
 
 
 def pick(page, name):
-    try:
-        page.get_by_text(re.compile(rf"^{re.escape(name)}.*toutes gares", re.I)).first.click(timeout=4000); time.sleep(2)
-    except Exception:
-        raise LookupError(f"Ouigo: station '{name}' not found in its form (Ouigo only serves France and Spain)")
+    """Prefer the 'toutes gares' entry (all stations of the city); a city with a single station has no such entry, so take the first suggestion that starts with the name."""
+    for rx in (rf"^{re.escape(name)}.*toutes gares", rf"^{re.escape(name)}"):
+        try:
+            page.get_by_text(re.compile(rx, re.I)).first.click(timeout=4000); time.sleep(2); return
+        except Exception:
+            pass
+    seen = [t[:40] for t in page.locator("li, [role=option]").all_inner_texts() if name[:4].lower() in t.lower()][:6]
+    raise LookupError(f"Ouigo: station '{name}' not found in its form (Ouigo only serves France and Spain). Suggestions seen: {seen}")
 
 
 def search(origin, dest, date):
