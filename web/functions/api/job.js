@@ -1,5 +1,5 @@
 import { J } from "./_lib.js";
-const SELLERS = ["flixbus", "opodo", "govoyages", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus", "blablacar"];
+const SELLERS = ["flixbus", "opodo", "govoyages", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus", "blablacar", "edreams", "skyscanner"];
 
 export async function onRequest({ request, env }) {
   const id = new URL(request.url).searchParams.get("id") || "";
