@@ -14,8 +14,8 @@ export function pairs(out, ret, nmin, nmax) {
 }
 
 export const RATIO = 0.65;      // cheap = at least 35 % under the destination's own usual price
-export const MIN_HIST = 8;      // scans of history needed before "usual" means anything
-export const COLD_PER_HOUR = 3; // before history exists (explore only): at most 3 EUR per hour of bus, both ways
+export const MIN_HIST = 6;      // scans of history needed before "usual" means anything (about 3 days at 2 scans a day)
+export const COLD_PER_HOUR = 1.5; // before history exists (explore only): at most 1.5 EUR per hour of bus, both ways
 
 // alert: {kind: "route"|"explore", max_price}. usual: median of the destination's past scan medians, or null
 export function judge(pair, usual, alert) {
