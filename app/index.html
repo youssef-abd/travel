@@ -292,9 +292,28 @@ document.addEventListener("click",e=>{
  else if(!e.target.closest(".dock")&&open){open=null;btns();cal()}});
 /* ---- turning the server's rows into trips ---- */
 function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO");if(/inoui|tgv/i.test(l)&&!/ouigo/i.test(l))o.push("TGV INOUI");if(/^DB|\bICE\b/.test(l))o.push("DB");if(/flixbus/i.test(l)||r.seller==="flixbus")o.push("FlixBus");if(/renfe/i.test(l))o.push("Renfe");if(/^Carpool/.test(l))o.push(l);if(!o.length){const g=l.replace(/\(.*\)/,"").trim();if(g&&g.length<=18&&!/^(Rail Europe|Omio|Opodo|Go Voyages|CheckMyBus|Kiwi\.com|strip|DB)$/i.test(g)&&!/^\d/.test(g))o.push(g)}return o}
-function trips(rows){const m=new Map();for(const r of rows){if(!(r.price>0))continue;const k=r.depart+"|"+r.arrive;let t=m.get(k);if(!t){t={dep:r.depart.slice(11,16),arr:r.arrive.slice(11,16),plus:r.arrive.slice(0,10)>r.depart.slice(0,10),min:r.minutes,mode:r.mode,ch:r.changes||0,br:[],p:{},links:{}};m.set(k,t)}
-  if(t.p[r.seller]==null||r.price<t.p[r.seller]){t.p[r.seller]=r.price;t.links[r.seller]=r.link}for(const b of brandOf(r))if(!t.br.includes(b))t.br.push(b);const md=r.mode==="other"&&/kiwi/i.test(r.label||"")?"plane":r.mode;if(md==="train"||md==="plane"||md==="carpool")t.mode=md}
- return [...m.values()].sort((a,b)=>best(a)-best(b)||a.min-b.min)}
+/* DEDUP START: one trip = one row, however many sellers list it (pure functions, tested by web/test/dedup.test.mjs) */
+const T16=x=>(x||"").slice(0,16),tmin=x=>Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10),+x.slice(11,13),+x.slice(14,16))/6e4;
+const PLANE=/kiwi|ryanair|easyjet|vueling|transavia|volotea|wizz|iberia|air france|lufthansa|klm|airlines?\b/i;
+const vehNo=l=>{const m=/\b(TGV(?: INOUI)?|ICE|IC|TER|OUIGO|RJX|THA|ES|EC)\b\D{0,8}(\d{3,5})\b/i.exec(l||"");return m?m[2]:null};
+const rowMode=r=>r.mode==="other"?(PLANE.test(r.label||"")?"plane":"other"):r.mode;
+const RANK={train:5,plane:4,carpool:3,bus:2,other:0};
+const fits=(c,x)=>{if(c.m!==x.m&&c.m!=="other"&&x.m!=="other")return null;
+ const dd=Math.abs(c.d-x.d),da=Math.abs(c.a-x.a);
+ if(c.no&&x.no)return c.no===x.no&&dd<=10&&da<=15?dd+da:null;      // same train number: the minutes may differ between sellers
+ return dd<=2&&da<=3?dd+da:null};                                       // else only a 2 min / 3 min difference counts as the same trip
+function clusterRows(rows){const xs=[];for(const r of rows){if(!(r.price>0)||!r.depart||!r.arrive)continue;xs.push({r,d:tmin(T16(r.depart)),a:tmin(T16(r.arrive)),m:rowMode(r),no:vehNo(r.label)})}
+ xs.sort((x,y)=>x.d-y.d||x.a-y.a);const cl=[];
+ for(const x of xs){let hit=null,bs=1e9;for(let i=cl.length-1;i>=0;i--){const c=cl[i];if(x.d-c.d>10)break;const f=fits(c,x);if(f!=null&&f<bs){bs=f;hit=c}}
+  if(hit){hit.xs.push(x);if(!hit.no&&x.no)hit.no=x.no;if((RANK[x.m]||0)>(RANK[hit.m]||0))hit.m=x.m}else cl.push({d:x.d,a:x.a,m:x.m,no:x.no,xs:[x]})}
+ return cl}
+function tripsOf(rows,brandOf){const cl=clusterRows(rows),TR=cl.filter(c=>c.m==="train").flatMap(c=>c.xs.map(x=>x.r.minutes)).filter(v=>v>0),fastTrain=TR.length?Math.min(...TR):0;
+ return cl.map(c=>{const f=c.xs[0].r,mins=c.xs.map(x=>x.r.minutes).filter(v=>v>0).sort((a,b)=>a-b),p={},links={},br=[];let mode=c.m;
+  if(mode==="other")mode=fastTrain&&mins.length&&mins[0]<=fastTrain*1.4?"train":"bus";   // a seller that does not say what it is: as fast as the trains = a train
+  for(const {r} of c.xs){if(p[r.seller]==null||r.price<p[r.seller]){p[r.seller]=r.price;links[r.seller]=r.link}for(const b of brandOf(r))if(!br.includes(b))br.push(b)}
+  return {dep:T16(f.depart).slice(11),arr:T16(f.arrive).slice(11),plus:T16(f.arrive).slice(0,10)>T16(f.depart).slice(0,10),min:mins.length?mins[mins.length>>1]:f.minutes,mode,ch:Math.max(...c.xs.map(x=>x.r.changes||0)),br,p,links}})}
+/* DEDUP END */
+function trips(rows){return tripsOf(rows,brandOf).sort((a,b)=>best(a)-best(b)||a.min-b.min)}
 const best=t=>Math.min(...Object.values(t.p));
 const brands=a=>a.map(x=>`<span class="bd">${BRL[x]?logo(BRL[x]):""}${x}</span>`).join("");
 const clock=t=>`<b>${t.dep}</b><i>→</i><b>${t.arr}</b>${t.plus?"<u>+1</u>":""}`;
