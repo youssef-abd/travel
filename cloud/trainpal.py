@@ -15,7 +15,7 @@ def link(a, b, date):
 
 
 def parse(solutions, lnk):
-    rows = []
+    rows, seen = [], set()
     for s in solutions:
         f = s.get("cheapestFarePackage") or {}
         p = (f.get("discountTotalPrice") or f.get("originTotalPrice") or {}).get("price")
@@ -26,10 +26,15 @@ def parse(solutions, lnk):
         tr = [t for t in s.get("transports", []) if t.get("transportType") in ("train", None)]
         brands = []
         for t in tr:
-            n = t.get("displayName") or t.get("name") or ""
+            n = (t.get("displayName") or t.get("name") or "").split(" ")[0]  # "FRECCIAROSSA 1000 TVT" -> "Frecciarossa"
+            n = n.capitalize() if n.isupper() and len(n) > 5 else n
             if n and n not in brands:
                 brands.append(n)
         mode = "bus" if any(t.get("transportType") == "bus" for t in s.get("transports", [])) else "train"
+        key = (dep, arr, float(p), tuple(brands))
+        if key in seen:
+            continue  # the site lists some trains twice
+        seen.add(key)
         rows.append({"source": "TrainPal", "mode": mode, "depart": dep, "arrive": arr, "minutes": mins, "price": float(p),
                      "changes": int(s.get("changeQuantity") or 0), "label": " + ".join(brands) or "TrainPal", "link": lnk})
     return rows

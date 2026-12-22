@@ -4,6 +4,11 @@
 "countryCode": "NL",
 "name": "Amsterdam"
 },
+"bale": {
+"code": "CH0037",
+"countryCode": "CH",
+"name": "Bâle"
+},
 "barcelona": {
 "code": "ES0217",
 "countryCode": "ES",
@@ -14,15 +19,45 @@
 "countryCode": "ES",
 "name": "Barcelone (Toutes les gares)"
 },
+"basel": {
+"code": "CH0037",
+"countryCode": "CH",
+"name": "Bâle"
+},
+"berlin": {
+"code": "DE000071773",
+"countryCode": "DE",
+"name": "Berlin (Toutes les gares)"
+},
+"bern": {
+"code": "CH000054562",
+"countryCode": "CH",
+"name": "Bern(Toutes gares)"
+},
+"berne": {
+"code": "CH000054562",
+"countryCode": "CH",
+"name": "Bern(Toutes gares)"
+},
 "bologna": {
 "code": "IT8762",
 "countryCode": "IT",
 "name": "Bologna (Toutes les gares)"
 },
+"bologne": {
+"code": "FR5544",
+"countryCode": "FR",
+"name": "Bologne (Toutes les gares)"
+},
 "bordeaux": {
 "code": "FR000058070",
 "countryCode": "FR",
 "name": "Bordeaux (Toutes les gares)"
+},
+"brussels": {
+"code": "BE000058887",
+"countryCode": "BE",
+"name": "Bruxelles (Toutes gares)"
 },
 "bruxelles": {
 "code": "BE000058887",
@@ -39,6 +74,16 @@
 "countryCode": "DE",
 "name": "Cologne (Toutes les gares)"
 },
+"dijon": {
+"code": "FR5488",
+"countryCode": "FR",
+"name": "Dijon (Toutes les gares)"
+},
+"firenze": {
+"code": "IT10735",
+"countryCode": "IT",
+"name": "Florence (Toutes les gares)"
+},
 "florence": {
 "code": "IT10735",
 "countryCode": "IT",
@@ -54,7 +99,27 @@
 "countryCode": "DE",
 "name": "Francfort-sur-le-Main (Toutes les gares)"
 },
+"geneva": {
+"code": "CH000102355",
+"countryCode": "CH",
+"name": "Genève (Toutes les gares)"
+},
+"geneve": {
+"code": "CH000102355",
+"countryCode": "CH",
+"name": "Genève (Toutes les gares)"
+},
+"grenoble": {
+"code": "FR5546",
+"countryCode": "FR",
+"name": "Grenoble (Toutes les gares)"
+},
 "hambourg": {
+"code": "DE000058332",
+"countryCode": "DE",
+"name": "Hambourg (Toutes les gares)"
+},
+"hamburg": {
 "code": "DE000058332",
 "countryCode": "DE",
 "name": "Hambourg (Toutes les gares)"
@@ -73,6 +138,16 @@
 "code": "FR000061798",
 "countryCode": "FR",
 "name": "Lille (Toutes les gares)"
+},
+"lisboa": {
+"code": "PT000101184",
+"countryCode": "PT",
+"name": "Lisbonne (Toutes les gares)"
+},
+"lisbon": {
+"code": "PT000101184",
+"countryCode": "PT",
+"name": "Lisbonne (Toutes les gares)"
 },
 "lisbonne": {
 "code": "PT000101184",
@@ -124,6 +199,21 @@
 "countryCode": "DE",
 "name": "Munich (Toutes les gares)"
 },
+"nantes": {
+"code": "FR000054533",
+"countryCode": "FR",
+"name": "Nantes (Toutes les gares)"
+},
+"naples": {
+"code": "IT9014",
+"countryCode": "IT",
+"name": "Naples (Toutes les gares)"
+},
+"napoli": {
+"code": "IT9014",
+"countryCode": "IT",
+"name": "Naples (Toutes les gares)"
+},
 "nice": {
 "code": "FR000061751",
 "countryCode": "FR",
@@ -133,6 +223,21 @@
 "code": "FR000059699",
 "countryCode": "FR",
 "name": "Paris (Toutes les gares)"
+},
+"prague": {
+"code": "CZ000057690",
+"countryCode": "CZ",
+"name": "Prague"
+},
+"praha": {
+"code": "CZ000057690",
+"countryCode": "CZ",
+"name": "Prague"
+},
+"rennes": {
+"code": "FR001059732",
+"countryCode": "FR",
+"name": "Rennes"
 },
 "roma": {
 "code": "IT3889",
@@ -149,14 +254,74 @@
 "countryCode": "NL",
 "name": "Rotterdam"
 },
+"sevilla": {
+"code": "ES000058132",
+"countryCode": "ES",
+"name": "Séville (Toutes les gares)"
+},
+"seville": {
+"code": "ES000058132",
+"countryCode": "ES",
+"name": "Séville (Toutes les gares)"
+},
+"strasbourg": {
+"code": "FR000058923",
+"countryCode": "FR",
+"name": "Strasbourg (Toutes les gares)"
+},
+"stuttgart": {
+"code": "DE000010781",
+"countryCode": "DE",
+"name": "Stuttgart (Toutes les gares)"
+},
+"torino": {
+"code": "IT9683",
+"countryCode": "IT",
+"name": "Turin (Toutes les gares)"
+},
 "toulouse": {
 "code": "FR000060055",
 "countryCode": "FR",
 "name": "Toulouse (Toutes les gares)"
 },
+"turin": {
+"code": "IT9683",
+"countryCode": "IT",
+"name": "Turin (Toutes les gares)"
+},
 "varsovie": {
 "code": "PL000099974",
 "countryCode": "PL",
 "name": "Varsovie"
+},
+"venezia": {
+"code": "IT3894",
+"countryCode": "IT",
+"name": "Venise (Toutes les gares)"
+},
+"venice": {
+"code": "ITVCE",
+"countryCode": "IT",
+"name": "Venise (Toutes les gares)"
+},
+"venise": {
+"code": "IT3894",
+"countryCode": "IT",
+"name": "Venise (Toutes les gares)"
+},
+"warsaw": {
+"code": "PL000099974",
+"countryCode": "PL",
+"name": "Varsovie"
+},
+"warszawa": {
+"code": "PL000099974",
+"countryCode": "PL",
+"name": "Varsovie"
+},
+"zurich": {
+"code": "CH000010531",
+"countryCode": "CH",
+"name": "Zurich"
 }
 }
