@@ -24,24 +24,24 @@ def treni():
     url = "https://webshop.trenitalia.fr/purchase?" + up.urlencode(q)
     def act(page):
         collect(page, calls, ("api.ds.trenitalia.fr/webshop-engine",))
-        time.sleep(40)
-        print("tn6 URL", page.url[:300], flush=True)
-        print("tn6 TEXT", page.inner_text("body")[:2500].replace("\n", " | "), flush=True)
-        page.screenshot(path="res_tn6.png")
-    try: StealthyFetcher.fetch(url, headless=False, solve_cloudflare=True, network_idle=False, timeout=170000, page_action=act)
-    except Exception as e: print("tn6 ERR", str(e)[:250], flush=True)
-    dump("tn6", calls)
+        time.sleep(8)
+        page.goto(url, wait_until="domcontentloaded"); time.sleep(35)
+        print("tn7 URL", page.url[:200], flush=True)
+        page.screenshot(path="res_tn7.png")
+    try: StealthyFetcher.fetch("https://webshop.trenitalia.fr/purchase", headless=False, solve_cloudflare=True, network_idle=False, timeout=170000, page_action=act)
+    except Exception as e: print("tn7 ERR", str(e)[:250], flush=True)
+    dump("tn7", calls)
 
 def tictac():
     calls = []
     def act(page):
         collect(page, calls, ("api.tictactrip.eu",))
         time.sleep(40)
-        print("tt6 URL", page.url[:250], flush=True)
-        print("tt6 TEXT", page.inner_text("body")[:1800].replace("\n", " | "), flush=True)
-        page.screenshot(path="res_tt6.png")
-    try: StealthyFetcher.fetch("https://www.tictactrip.eu/results?origin=Lyon&originId=485&destination=Paris&destinationId=628&outboundDate=2027-01-20", headless=False, solve_cloudflare=False, network_idle=False, timeout=170000, page_action=act)
-    except Exception as e: print("tt6 ERR", str(e)[:250], flush=True)
-    dump("tt6", calls)
+        print("tt7 URL", page.url[:250], flush=True)
+        print("tt7 TEXT", page.inner_text("body")[:1800].replace("\n", " | "), flush=True)
+        page.screenshot(path="res_tt7.png")
+    try: StealthyFetcher.fetch("https://www.tictactrip.eu/results?origin=Lyon&originId=485&destination=Paris&destinationId=628&outboundDate=2027-01-20&passengers=" + up.quote(json.dumps([json.dumps({"id": 0, "category": "ADULT", "age": 30, "discountCards": []}, separators=(",", ":"))], separators=(",", ":")), safe=""), headless=False, solve_cloudflare=False, network_idle=False, timeout=170000, page_action=act)
+    except Exception as e: print("tt7 ERR", str(e)[:250], flush=True)
+    dump("tt7", calls)
 
 treni(); tictac()
