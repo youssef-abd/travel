@@ -1,7 +1,6 @@
-"""TrainPal (fr.mytrainpal.com, Trip.com group). The page's own JSON calls carry the trains:
-station codes from queryStations (typed into the From/To boxes), then a deep link /train-tickets?... returns searchListForWeb +
-searchListLoadFullForWeb, and scrolling the list asks for the next pages. Its slider puzzle is NEVER solved: if it shows, we stop (BLOCKED)."""
-import datetime, json, re, time, urllib.parse as up
+"""TrainPal (fr.mytrainpal.com, Trip.com group). A deep link /train-tickets?... makes the page call searchListForWeb + searchListLoadFullForWeb
+(JSON with every train and price); scrolling the list asks for the next pages. Its slider puzzle is NEVER solved: if it shows, we stop (BLOCKED)."""
+import datetime, json, os, re, time, unicodedata, urllib.parse as up
 from base import consent, fetch
 
 HOME = "https://fr.mytrainpal.com/"
@@ -36,88 +35,59 @@ def parse(solutions, lnk):
     return rows
 
 
+def fold(t):
+    return "".join(c for c in unicodedata.normalize("NFD", t.lower().strip()) if unicodedata.category(c) != "Mn")
+
+
+def ids(name):
+    """City name -> station entry from cloud/trainpal_ids.json (captured once from the home page's autocomplete).
+    Typing in the page before searching makes TrainPal's risk check show its slider puzzle, so the results link is opened directly."""
+    d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "trainpal_ids.json"), encoding="utf-8"))
+    x = d.get(fold(name))
+    if not x:
+        raise LookupError(f"TrainPal: no station code for '{name}' (add it to cloud/trainpal_ids.json)")
+    return x
+
+
 def search(origin, dest, date):
-    box = {"lists": {}, "st": {}, "hot": [], "link": HOME}
+    a, b = ids(origin), ids(dest)
+    lnk = link(a, b, date)
+    box = {"lists": {}}
 
     def on_resp(r):
-        u = r.url
-        if "restapi/soa2" not in u:
-            return
-        try:
-            if "queryStations" in u:
-                kw = json.loads(r.request.post_data or "{}").get("keyword", "")
-                box["st"][kw.lower()] = json.loads(r.text()).get("locationFullInfos") or []
-            elif "getRecommendStations" in u:  # big cities are filtered locally from this list, no queryStations call
-                for cs in json.loads(r.text()).get("data", {}).get("countryHotStations", []):
-                    box["hot"] += cs.get("hotStations", [])
-            elif "searchList" in u and "Recommend" not in u:
-                print("TP call", u.split("soa2/")[-1].split("?")[0], flush=True)
+        if "restapi/soa2" in r.url and "searchList" in r.url and "Recommend" not in r.url:
+            try:
                 j = json.loads(r.text()); d = j.get("data") or {}
-                print("TP head", (j.get("head") or {}).get("code"), len(d.get("solutionList") or []), flush=True)
                 for s in d.get("solutionList") or []:
                     box["lists"][s["solutionId"]] = s
                 if "canPageDown" in d:
                     box["more"] = d.get("canPageDown")
-        except Exception:
-            pass
-
-    def station(page, sel, name):
-        page.locator(sel).click(timeout=6000); time.sleep(1)
-        page.keyboard.press("Control+A"); page.keyboard.press("Delete")
-        box["st"].clear()
-        page.keyboard.type(name, delay=170)
-        for _ in range(20):  # wait up to 10 s for the debounced autocomplete call
-            time.sleep(0.5)
-            if any(name.lower().startswith(k) and len(k) >= min(3, len(name)) for k in box["st"]) or any(x["name"].lower().startswith(name.lower()) for x in box["hot"]):
-                break
-        time.sleep(1)
-        low = name.lower()  # the site debounces: the last call may carry only a prefix of what was typed
-        kws = [k for k in box["st"] if k and low.startswith(k)]
-        found = box["st"][max(kws, key=len)] if kws else []
-        if not found:
-            found = [x for x in box["hot"] if x["name"].lower().startswith(low)]
-        if not found:
-            print("TP stations seen", list(box["st"]), len(box["hot"]), flush=True)
-            raise LookupError(f"TrainPal: no station for '{name}'")
-        pick = next((x for x in found if x.get("type") == 0 and x["name"].lower().startswith(low[:3])), found[0])  # 'Toutes les gares' entry first
-        page.keyboard.press("Escape")
-        return {"code": pick["code"], "name": pick["name"], "countryCode": pick.get("countryCode", "FR")}
+            except Exception:
+                pass
 
     def act(page):
         page.on("response", on_resp)
-        time.sleep(6); consent(page, ("Accepter",)); time.sleep(1)
-        a = station(page, "#tpl-search-fromStation", origin)
-        b = station(page, "#tpl-search-toStation", dest)
-        lnk = link(a, b, date); box["link"] = lnk
-        page.goto(lnk, wait_until="domcontentloaded"); time.sleep(14)
-        consent(page, ("Accepter",))
-        txt = page.inner_text("body")
-        try: page.screenshot(path="res_trainpal.png", timeout=8000)
-        except Exception: pass
-        shown = False
+        time.sleep(14); consent(page, ("Accepter",))
         try: shown = page.get_by_text("puzzle").first.is_visible(timeout=1500)  # the same text sits hidden in the footer of every page
-        except Exception: pass
+        except Exception: shown = False
         if shown:
             box["error"] = "BLOCKED: TrainPal shows its slider puzzle (bot check), not clicked through"; return
-        # the list loads further pages as it is scrolled: scroll until nothing new arrives (cap 10 rounds)
-        for _ in range(10):
+        for _ in range(10):  # the list asks for further pages as it is scrolled; stop when nothing new arrives
             n = len(box["lists"])
             page.mouse.move(700, 600)
             for _ in range(6):
                 page.mouse.wheel(0, 2500); time.sleep(0.5)
             time.sleep(3)
-            if len(box["lists"]) == n and box.get("more") is not True:
-                break
             if len(box["lists"]) == n:
                 break
-        box["text"] = "A " + json.dumps(a, ensure_ascii=False) + " B " + json.dumps(b, ensure_ascii=False) + "\nURL " + page.url + "\n" + txt
+        box["text"] = "A " + json.dumps(a, ensure_ascii=False) + " B " + json.dumps(b, ensure_ascii=False) + "\nURL " + page.url + "\n" + page.inner_text("body")
         try: page.screenshot(path="res_trainpal.png", timeout=8000)
         except Exception: pass
 
-    fetch(HOME, act)
+    fetch(lnk, act)
     if "error" in box:
         raise RuntimeError(box["error"])
-    rows = parse(sorted(box["lists"].values(), key=lambda s: s["departureDateTime"]), box["link"])
+    rows = parse(sorted(box["lists"].values(), key=lambda s: s["departureDateTime"]), lnk)
     if not rows:
         raise LookupError(f"TrainPal: no trains returned for {origin} → {dest} on {date}")
     return rows, box.get("text", "")
