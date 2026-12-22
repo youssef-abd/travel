@@ -2,7 +2,7 @@
 import json, time, unicodedata
 from scrapling.fetchers import StealthyFetcher
 
-NAMES = list(json.load(open("cloud/omio_ids.json", encoding="utf-8")))
+NAMES = json.load(open("probe/trainpal_missing.json"))
 box = {"st": {}, "hot": []}
 fold = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
 out = {}
@@ -29,9 +29,9 @@ def act(page):
             page.locator(sel).click(timeout=5000); time.sleep(0.6)
             page.keyboard.press("Control+A"); page.keyboard.press("Delete")
             box["st"].clear()
-            page.keyboard.type(name, delay=160)
+            page.keyboard.type(name, delay=650)  # slow: every prefix gets its own autocomplete call
             # the site asks queryStations for a 3-4 letter prefix only and filters that list itself: do the same
-            for _ in range(16):
+            for _ in range(10):
                 time.sleep(0.5)
                 if box["st"] or any(fold(x["name"]).startswith(name) for x in box["hot"]): break
             time.sleep(1)

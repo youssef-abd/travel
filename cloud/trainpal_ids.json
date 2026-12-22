@@ -1,0 +1,162 @@
+{
+"amsterdam": {
+"code": "NL000059384",
+"countryCode": "NL",
+"name": "Amsterdam"
+},
+"barcelona": {
+"code": "ES0217",
+"countryCode": "ES",
+"name": "Barcelone (Toutes les gares)"
+},
+"barcelone": {
+"code": "ES0217",
+"countryCode": "ES",
+"name": "Barcelone (Toutes les gares)"
+},
+"bologna": {
+"code": "IT8762",
+"countryCode": "IT",
+"name": "Bologna (Toutes les gares)"
+},
+"bordeaux": {
+"code": "FR000058070",
+"countryCode": "FR",
+"name": "Bordeaux (Toutes les gares)"
+},
+"bruxelles": {
+"code": "BE000058887",
+"countryCode": "BE",
+"name": "Bruxelles (Toutes gares)"
+},
+"budapest": {
+"code": "HU0109",
+"countryCode": "HU",
+"name": "Budapest"
+},
+"cologne": {
+"code": "DE7980",
+"countryCode": "DE",
+"name": "Cologne (Toutes les gares)"
+},
+"florence": {
+"code": "IT10735",
+"countryCode": "IT",
+"name": "Florence (Toutes les gares)"
+},
+"francfort": {
+"code": "DE2117",
+"countryCode": "DE",
+"name": "Francfort-sur-le-Main (Toutes les gares)"
+},
+"frankfurt": {
+"code": "DE2117",
+"countryCode": "DE",
+"name": "Francfort-sur-le-Main (Toutes les gares)"
+},
+"hambourg": {
+"code": "DE000058332",
+"countryCode": "DE",
+"name": "Hambourg (Toutes les gares)"
+},
+"koln": {
+"code": "DE7980",
+"countryCode": "DE",
+"name": "Cologne (Toutes les gares)"
+},
+"lausanne": {
+"code": "CH000107213",
+"countryCode": "CH",
+"name": "Lausanne"
+},
+"lille": {
+"code": "FR000061798",
+"countryCode": "FR",
+"name": "Lille (Toutes les gares)"
+},
+"lisbonne": {
+"code": "PT000101184",
+"countryCode": "PT",
+"name": "Lisbonne (Toutes les gares)"
+},
+"luxembourg": {
+"code": "LU000054468",
+"countryCode": "LU",
+"name": "Luxembourg(Toutes gares)"
+},
+"lyon": {
+"code": "FR000059664",
+"countryCode": "FR",
+"name": "Lyon (Toutes les gares)"
+},
+"madrid": {
+"code": "ES2239",
+"countryCode": "ES",
+"name": "Madrid (Toutes les gares)"
+},
+"marseille": {
+"code": "FR000059875",
+"countryCode": "FR",
+"name": "Marseille (Toutes les gares)"
+},
+"milan": {
+"code": "IT3892",
+"countryCode": "IT",
+"name": "Milan (Toutes les gares)"
+},
+"milano": {
+"code": "IT3892",
+"countryCode": "IT",
+"name": "Milan (Toutes les gares)"
+},
+"montpellier": {
+"code": "FR000058050",
+"countryCode": "FR",
+"name": "Montpellier (Toutes les gares)"
+},
+"munchen": {
+"code": "DE000010166",
+"countryCode": "DE",
+"name": "Munich (Toutes les gares)"
+},
+"munich": {
+"code": "DE000010166",
+"countryCode": "DE",
+"name": "Munich (Toutes les gares)"
+},
+"nice": {
+"code": "FR000061751",
+"countryCode": "FR",
+"name": "Nice (Toutes les gares)"
+},
+"paris": {
+"code": "FR000059699",
+"countryCode": "FR",
+"name": "Paris (Toutes les gares)"
+},
+"roma": {
+"code": "IT3889",
+"countryCode": "IT",
+"name": "Rome (Toutes les gares)"
+},
+"rome": {
+"code": "IT3889",
+"countryCode": "IT",
+"name": "Rome (Toutes les gares)"
+},
+"rotterdam": {
+"code": "NL0334",
+"countryCode": "NL",
+"name": "Rotterdam"
+},
+"toulouse": {
+"code": "FR000060055",
+"countryCode": "FR",
+"name": "Toulouse (Toutes les gares)"
+},
+"varsovie": {
+"code": "PL000099974",
+"countryCode": "PL",
+"name": "Varsovie"
+}
+}
