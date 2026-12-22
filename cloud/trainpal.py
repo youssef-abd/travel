@@ -52,7 +52,8 @@ def search(origin, dest, date):
                     box["hot"] += cs.get("hotStations", [])
             elif "searchList" in u and "Recommend" not in u:
                 print("TP call", u.split("soa2/")[-1].split("?")[0], flush=True)
-                d = json.loads(r.text()).get("data") or {}
+                j = json.loads(r.text()); d = j.get("data") or {}
+                print("TP head", (j.get("head") or {}).get("code"), len(d.get("solutionList") or []), flush=True)
                 for s in d.get("solutionList") or []:
                     box["lists"][s["solutionId"]] = s
                 if "canPageDown" in d:
@@ -91,7 +92,12 @@ def search(origin, dest, date):
         page.goto(lnk, wait_until="domcontentloaded"); time.sleep(14)
         consent(page, ("Accepter",))
         txt = page.inner_text("body")
-        if "puzzle" in txt and not box["lists"]:
+        try: page.screenshot(path="res_trainpal.png", timeout=8000)
+        except Exception: pass
+        shown = False
+        try: shown = page.get_by_text("puzzle").first.is_visible(timeout=1500)  # the same text sits hidden in the footer of every page
+        except Exception: pass
+        if shown:
             box["error"] = "BLOCKED: TrainPal shows its slider puzzle (bot check), not clicked through"; return
         # the list loads further pages as it is scrolled: scroll until nothing new arrives (cap 10 rounds)
         for _ in range(10):
