@@ -29,12 +29,11 @@ def act(page):
             page.keyboard.press("Control+A"); page.keyboard.press("Delete")
             box["st"].clear()
             page.keyboard.type(name, delay=160)
-            for _ in range(14):
+            for _ in range(20):  # wait for the answer to the FULL word (the site debounces, early answers are for a prefix)
                 time.sleep(0.5)
-                if any(name.startswith(k) and len(k) >= min(3, len(name)) for k in box["st"]): break
+                if name in box["st"] or any(x["name"].lower().startswith(name) for x in box["hot"]): break
             time.sleep(0.8)
-            kws = [k for k in box["st"] if k and name.startswith(k)]
-            found = box["st"][max(kws, key=len)] if kws else [x for x in box["hot"] if x["name"].lower().startswith(name)]
+            found = box["st"].get(name) or [x for x in box["hot"] if x["name"].lower().startswith(name)]
             pick = next((x for x in found if x.get("type") == 0), found[0] if found else None)
             if pick:
                 out[name] = {"code": pick["code"], "name": pick["name"], "countryCode": pick.get("countryCode", "FR")}
