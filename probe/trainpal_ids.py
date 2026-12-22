@@ -1,9 +1,10 @@
 """One-off capture of TrainPal station codes: type each city name in the home page's To box (no search is run) and keep the 'all stations' entry."""
-import json, time
+import json, time, unicodedata
 from scrapling.fetchers import StealthyFetcher
 
 NAMES = list(json.load(open("cloud/omio_ids.json", encoding="utf-8")))
 box = {"st": {}, "hot": []}
+fold = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
 out = {}
 
 def act(page):
@@ -29,11 +30,13 @@ def act(page):
             page.keyboard.press("Control+A"); page.keyboard.press("Delete")
             box["st"].clear()
             page.keyboard.type(name, delay=160)
-            for _ in range(20):  # wait for the answer to the FULL word (the site debounces, early answers are for a prefix)
+            # the site asks queryStations for a 3-4 letter prefix only and filters that list itself: do the same
+            for _ in range(16):
                 time.sleep(0.5)
-                if name in box["st"] or any(x["name"].lower().startswith(name) for x in box["hot"]): break
-            time.sleep(0.8)
-            found = box["st"].get(name) or [x for x in box["hot"] if x["name"].lower().startswith(name)]
+                if box["st"] or any(fold(x["name"]).startswith(name) for x in box["hot"]): break
+            time.sleep(1)
+            pool = [x for v in box["st"].values() for x in v] + box["hot"]
+            found = [x for x in pool if fold(x["name"]).startswith(name) or fold(x.get("nameOg", "")).startswith(name)]
             pick = next((x for x in found if x.get("type") == 0), found[0] if found else None)
             if pick:
                 out[name] = {"code": pick["code"], "name": pick["name"], "countryCode": pick.get("countryCode", "FR")}
