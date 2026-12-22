@@ -3,7 +3,7 @@ import { report, gate, fresh } from "./_health.js";
 import { sendAll } from "./_push.js";
 import { paris } from "./_notify.js";
 
-const NAMES = { flixbus: "Flixbus", edreams: "eDreams", skyscanner: "Skyscanner", omio: "Omio", opodo: "Opodo", govoyages: "Go Voyages", trainpal: "TrainPal", raileurope: "Rail Europe", bahn: "DB", ouigo: "Ouigo", sncf: "SNCF Connect", blablacar: "BlaBlaCar", checkmybus: "CheckMyBus", trainline: "Trainline" };
+const NAMES = { flixbus: "Flixbus", edreams: "eDreams", skyscanner: "Skyscanner", omio: "Omio", opodo: "Opodo", govoyages: "Go Voyages", trainpal: "TrainPal", tictactrip: "Tictactrip", trenitalia: "Trenitalia", raileurope: "Rail Europe", bahn: "DB", ouigo: "Ouigo", sncf: "SNCF Connect", blablacar: "BlaBlaCar", checkmybus: "CheckMyBus", trainline: "Trainline" };
 const dur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 90 ? m + " min" : Math.round(m / 60) + " h"; };
 const WHY = { blocked: "blocked by the site", transient: "errors", needs_you: "needs you" };
 

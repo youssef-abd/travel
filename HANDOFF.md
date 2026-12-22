@@ -125,3 +125,6 @@ Only offer prices count (`2. Klasse, 78,99 €` lines, else a price alone on its
 
 ## 10. TrainPal (added 2026-12-22)
 Seller `trainpal`: `cloud/trainpal.py` + `cloud/trainpal_ids.json` (city spelling -> station code; add a city by typing it slowly in the home page's To box on a runner and reading the `queryStations` prefix answer, see `probe/trainpal_ids.py`). Direct deep link only, no typing before the search (typing triggers its slider puzzle; never solved). Rows: mode train, label = train brands (INOUI, OUIGO, Frecciarossa, TER...). Verified in the cloud on 3 routes; NOT yet seen in a full hosted search through the page.
+
+## 11. Tictactrip and Trenitalia (added 2026-12-22)
+Sellers `tictactrip` (`cloud/tictactrip.py`, live city ids, results link + `search-async` JSON, Turnstile left alone via `solve_cf=False`) and `trenitalia` (`cloud/trenitalia.py` + `trenitalia_ids.json`, direct webshop link, 'Suivant' paging). Details in CLAUDE.md. Verified in the cloud only (engine.py runs), NOT yet through a full hosted search. Logos `app/logos/tictactrip.png|trenitalia.png` (Trenitalia's was an SVG rendered to 96 px with Playwright).
