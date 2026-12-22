@@ -61,10 +61,12 @@ def search(origin, dest, date):
         page.locator(sel).click(timeout=6000); time.sleep(1)
         page.keyboard.press("Control+A"); page.keyboard.press("Delete")
         page.keyboard.type(name, delay=170); time.sleep(3.5)
-        found = box["st"].get(name.lower()) or []
+        low = name.lower()  # the site debounces: the last call may carry only a prefix of what was typed
+        kws = [k for k in box["st"] if k and low.startswith(k)]
+        found = box["st"][max(kws, key=len)] if kws else []
         if not found:
             raise LookupError(f"TrainPal: no station for '{name}'")
-        pick = next((x for x in found if x.get("type") == 0), found[0])  # 'Toutes les gares' entry first
+        pick = next((x for x in found if x.get("type") == 0 and x["name"].lower().startswith(low[:3])), found[0])  # 'Toutes les gares' entry first
         page.keyboard.press("Escape")
         return {"code": pick["code"], "name": pick["name"], "countryCode": pick.get("countryCode", "FR")}
 
