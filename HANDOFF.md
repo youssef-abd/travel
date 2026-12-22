@@ -1,0 +1,97 @@
+# Travel app: handoff (read this first, then CLAUDE.md)
+
+Personal cross-Europe price tool for ONE user (Youssef, Lyon). Public repo `youssef-abd/travel`, hosted at https://travelsearch-7ro.pages.dev (Cloudflare Pages + D1 `travel`). Last updated 2026-12-22.
+
+## 1. What it is, in four features
+
+1. **Search page**: one trip (from, to, date) -> every seller (trains, buses, carpools, flights) in parallel, rows merged by trip. Cloud runs on GitHub Actions (`trip.yml`).
+2. **Saved trips**: a trip with dates, re-checked hourly (`watch.yml`), price sparkline.
+3. **Cheap-trip alerts** (no dates): `route` alert (A -> B) or `explore` alert (only A, "pepites"). Always ROUND trips, 2-4 nights, next 45 days. A cheap one becomes a `deal` and a Web Push.
+4. **Map** of Europe: bubbles = cities, typical return price, side panel per mode (bus, flight, train not scanned yet).
+Plus a **circuit breaker** that pauses sellers that keep failing.
+
+## 2. Architecture (one picture)
+
+```
+page (app/index.html)  --x-key-->  Pages Functions (web/functions/api/*)  <--> D1 `travel`
+                                         |  dispatch with ONLY a job id (repo is public)
+                                         v
+                              GitHub Actions (.github/workflows/*)  --x-runner--> /api/push, /api/scout, /api/health
+                                         |
+                              cloud/*.py  (Scrapling stealth browser, curl_cffi)
+```
+
+Rule that shapes everything: **the repo is public**. Trips, searches, prices history, cookies, keys never go into commits, workflow inputs, job names or logs. Runner steps are silenced (`> /dev/null 2>&1`), matrices carry indices only, task lists live in D1 `secrets` (`ftasks`).
+
+### Auth
+- `x-key` = ACCESS_KEY (page -> Worker). Local copy `web/.access_key` (gitignored).
+- `x-runner` = RUNNER_SECRET (runner -> Worker; also a GitHub repo secret). `HOSTED_URL` = repo variable.
+- `GH_TOKEN` = fine-grained PAT (Actions write, this repo only), Pages secret only.
+- `VAPID_KEYS` = `{jwk,pub}` Pages secret only (no local copy; if lost, regenerate and every phone re-subscribes).
+- Pages secrets apply only after `bash web/deploy.sh` (+~20 s).
+- A secret scan of all 93 commits on 2026-12-22 found none (only variable names in code/docs).
+
+## 3. Files
+
+| Area | Files |
+|---|---|
+| Page | `app/index.html` (single file: search, saved trips, alerts panel, deals list, map, sources strip), `app/pwa/` (manifest, sw.js, icons), `app/logos/`, `app/map.json` |
+| Local mode | `start.cmd` -> `app/server.py` (:8790), `app/flixbus.py`, `trainline.py`, `checkmybus.py`, `chrome.py`, `cloud.py` |
+| Worker | `web/functions/api/`: `start job plan push` (search), `watch tick` (saved trips), `alerts scout sub _deals _notify _push` (alerts), `map`, `health _health` (breaker), `secret`, `_job _lib` |
+| DB | `web/schema.sql` (jobs, results, usage, secrets, watches, history, timing, alerts, scanned, usual, deals, subs, health). Apply: `cd web && npx wrangler d1 execute travel --remote --file schema.sql` |
+| Sellers | `cloud/engine.py` (SOURCES), `hosted.py` (plan/run/finish), adapters `opodo raileurope omio ouigo bahn sncf blablacar checkmybus edreams skyscanner`, `airports.py`, `omio_ids.json` |
+| Scouts | `cloud/scout.py` (Flixbus), `cloud/fscout.py` (eDreams round trips), `cloud/health.py` (breaker client) |
+| Map build | `scripts/build_eumap.py <countries.geojson>` -> `app/map.json` |
+| Workflows | `trip.yml` search, `watch.yml` hourly, `scout.yml` bus scout (every 3 h), `flights_scout.yml` (01:40/09:40/17:40 UTC), probes: `flights.yml omio_capture.yml probe.yml replay.yml scrapling.yml obscura.yml search.yml` |
+| Tests | `node web/test/deals.test.mjs`, `push.test.mjs`, `health.test.mjs` |
+
+## 4. Deploy and run
+
+- Deploy: `bash web/deploy.sh` (copies page, logos, PWA, map, then `wrangler pages deploy`).
+- Run a workflow: `gh workflow run scout.yml` / `flights_scout.yml`; watch with `gh run watch <id>`.
+- Commits: generic identity `git -c user.name="travel-probe" -c user.email="noreply@users.noreply.github.com"`, message ends with the Co-Authored-By line.
+- Housekeeping: downloads/screenshots only in `Travel/.tmp/<name>/`, deleted right after reading. (`Travel/dl` and `Travel/dl2` are old leftovers, not mine to delete unasked.)
+
+## 5. Alerts: how a deal is decided
+
+- Bus scout: Flixbus API, 8 threads, 12 of ~45 candidate cities per run (rotating), cheapest ride per day. Flight scout: eDreams round-trip cards on Fridays 2/4/6 weeks ahead, 3 nights clamped to the alert range, 8 of 24 destinations per run.
+- `_deals.js` pairs outbound + return in the nights window and judges the TOTAL. Constants: RATIO 0.65, MIN_HIST 6 scans, COLD_PER_HOUR 1.5 EUR per bus hour before history.
+- Route alert: under the user's max price OR <= 0.65 x usual. Explore bus: <= cap AND (<= 0.65 x usual, or cold rule). Explore flight: <= 2 x cap AND (<= 0.65 x usual, or <= cap before history).
+- "usual" = median of past scan medians over 30 days, needs 6 scans (about 2-3 days).
+- Push: max 3 a day, none 22:00-08:00 Paris, no repeat at the same price. Flight rows are stored under the destination + " (flight)".
+- Live alert: explore, Lyon, 2-4 nights, cap 50.
+
+## 6. Circuit breaker (`_health.js`, `health.js`, `cloud/health.py`)
+
+Per source: `closed` -> `open` (paused) or `needs_you`.
+- Error classes: **blocked** (Cloudflare/captcha pages): 1 h doubling to 24 h. **transient**: 10 min to 2 h. **needs_you** (BlaBlaCar session expired etc.): stays until he acts (14 d). **benign** (no route, unknown city): ignored.
+- A burst of reports within 600 s counts as ONE incident. A failure right after a success is ignored.
+- After the cooldown only ONE probe task runs. Each 2 spaced successes lower the step by 1, so a source that just recovered does not jump back to short waits.
+- 15% jitter. Fresh `bbc_session.cmd` upload clears BlaBlaCar's needs_you.
+- Used by: `hosted.py plan/run` (skips paused sellers, shows "Paused ... next try in X h" chip), `scout.py`, `fscout.py`. Page: `#srcs` strip above results with a reset link per source (`DELETE /api/health?src=`).
+- Compared with job-watcher (Mednj): that one only widens a request gap on 429 and recovers after 8 successes (max 120 s). This one pauses whole sources for hours, tells blocks from glitches, and probes once.
+- Verified: 15 unit checks; live scout run reported flixbus ok (`/api/health` shows `closed`). NOT verified live: a real paused -> probe -> closed cycle (would need a seller to fail).
+
+## 7. Map (`#mapsec`, `/api/map`)
+
+Built like the Stage desk / Joreva map (SVG country outlines + city bubbles, drag, Ctrl+wheel, pinch, +/-/fit). Bubble = typical return price of the cheapest mode, green = current deal. Side panel per city: bus (Flixbus), flight (eDreams), train "not scanned yet": usual price, cheapest seen, one-way time, direct or changes, scans. Add a city: add it to `COORDS` in `scripts/build_eumap.py` (lon/lat, no geocoder), rebuild `app/map.json`, redeploy; the key function `cityKey` must stay identical in Python and JS.
+
+## 8. Known limits and open items
+
+- **Phone push never tested**: open the page on the phone (iPhone: Share -> Add to Home Screen first), "Turn on notifications on this device", "Send a test notification".
+- **Omio blocked** from cloud IPs by Cloudflare ("Sorry, you have been blocked"); not bypassed. Options: retry later, capture from PC, or accept (its trains also come via Opodo, Go Voyages, Rail Europe, DB, CheckMyBus).
+- **BlaBlaCar** needs `bbc_session.cmd` once (he passes any slider by hand); lifetime unknown.
+- **SNCF Connect** shows "Access is temporarily restricted" after a few clicks (reported, never clicked through). **Trainline** blocked on cloud IPs (local only, DataDome).
+- **Never solve captchas / bot checks automatically**, never use harvested credentials, do not hammer sites (home IP was flagged 2026-12-18).
+- Flight "everywhere" sources failed: Skyscanner robot check, Azair "not able to answer", Ryanair farfnd has no Lyon fares (works for MRS).
+- Trains in alerts and in the map: NOT built (Ouigo calendar, Rail Europe candidates). Map shows bus and flight only.
+- Flight windows are a sample (3 Fridays), cheaper dates can be missed. Return leg of an eDreams round trip can be a train.
+- GitHub disables scheduled workflows after 60 days without repo activity.
+- Pre-history weeks: deals come only from the cap / cold rule; expect real deals after about 3 days.
+
+## 9. How to extend
+
+- **New destination city (bus)**: add its French name to `CANDIDATES` in `cloud/scout.py`, plus `COORDS` for the map.
+- **New flight destination**: add to `DESTS` in `cloud/fscout.py` and the city -> IATA in `cloud/airports.py`.
+- **New seller**: adapter in `cloud/`, register in `engine.SOURCES`, `hosted.SELLERS`, `job.js`; breaker works automatically (raise `RuntimeError("BLOCKED: ...")` for block pages).
+- **Next features he announced**: trains in alerts, richer map (more modes, direct-only filter, per-seller route averages, other origins), more flight sources, airline logos.
