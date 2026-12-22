@@ -246,7 +246,7 @@ td.none{color:#4a4d57}
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
-<div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button><button aria-pressed="false" data-m="plane">Flights</button><button type="button" class="wtb" id="wt" title="Search this trip every hour and keep the price history; see it under Watching">Watch this trip</button></div>
+<div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button><button aria-pressed="false" data-m="plane">Flights</button><button aria-pressed="false" data-m="carpool">Carpools</button><button type="button" class="wtb" id="wt" title="Search this trip every hour and keep the price history; see it under Watching">Watch this trip</button></div>
 <div id="live" class="live" aria-live="off"></div>
 <div class="board" id="board"></div>
 <p class="note" id="note"></p>
@@ -291,9 +291,9 @@ document.addEventListener("click",e=>{
  const d=e.target.closest(".dy");if(d){const r=open==="b1"?dep:ret,v=d.dataset.d;if(ST.f==="exact"){r.a=r.b=v;open=null}else if(!picking){r.a=r.b=v;picking=true}else{r.b=v;if(r.b<r.a)[r.a,r.b]=[r.b,r.a];picking=false;open=null}btns();cal()}
  else if(!e.target.closest(".dock")&&open){open=null;btns();cal()}});
 /* ---- turning the server's rows into trips ---- */
-function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO");if(/inoui|tgv/i.test(l)&&!/ouigo/i.test(l))o.push("TGV INOUI");if(/^DB|\bICE\b/.test(l))o.push("DB");if(/flixbus/i.test(l)||r.seller==="flixbus")o.push("FlixBus");if(/renfe/i.test(l))o.push("Renfe");if(!o.length){const g=l.replace(/\(.*\)/,"").trim();if(g&&g.length<=18&&!/^(Rail Europe|Omio|Opodo|Go Voyages|CheckMyBus|Kiwi\.com|strip|DB)$/i.test(g)&&!/^\d/.test(g))o.push(g)}return o}
+function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO");if(/inoui|tgv/i.test(l)&&!/ouigo/i.test(l))o.push("TGV INOUI");if(/^DB|\bICE\b/.test(l))o.push("DB");if(/flixbus/i.test(l)||r.seller==="flixbus")o.push("FlixBus");if(/renfe/i.test(l))o.push("Renfe");if(/^Carpool/.test(l))o.push(l);if(!o.length){const g=l.replace(/\(.*\)/,"").trim();if(g&&g.length<=18&&!/^(Rail Europe|Omio|Opodo|Go Voyages|CheckMyBus|Kiwi\.com|strip|DB)$/i.test(g)&&!/^\d/.test(g))o.push(g)}return o}
 function trips(rows){const m=new Map();for(const r of rows){if(!(r.price>0))continue;const k=r.depart+"|"+r.arrive;let t=m.get(k);if(!t){t={dep:r.depart.slice(11,16),arr:r.arrive.slice(11,16),plus:r.arrive.slice(0,10)>r.depart.slice(0,10),min:r.minutes,mode:r.mode,ch:r.changes||0,br:[],p:{},links:{}};m.set(k,t)}
-  if(t.p[r.seller]==null||r.price<t.p[r.seller]){t.p[r.seller]=r.price;t.links[r.seller]=r.link}for(const b of brandOf(r))if(!t.br.includes(b))t.br.push(b);const md=r.mode==="other"&&/kiwi/i.test(r.label||"")?"plane":r.mode;if(md==="train"||md==="plane")t.mode=md}
+  if(t.p[r.seller]==null||r.price<t.p[r.seller]){t.p[r.seller]=r.price;t.links[r.seller]=r.link}for(const b of brandOf(r))if(!t.br.includes(b))t.br.push(b);const md=r.mode==="other"&&/kiwi/i.test(r.label||"")?"plane":r.mode;if(md==="train"||md==="plane"||md==="carpool")t.mode=md}
  return [...m.values()].sort((a,b)=>best(a)-best(b)||a.min-b.min)}
 const best=t=>Math.min(...Object.values(t.p));
 const brands=a=>a.map(x=>`<span class="bd">${BRL[x]?logo(BRL[x]):""}${x}</span>`).join("");
@@ -309,9 +309,9 @@ function model(){const L=SNAP.legs,by={out:{},ret:{}};for(const k in L){const [d
 function tiles(pairs){if(!pairs.length){$("#kp").innerHTML="";return}const all=m=>pairs.filter(p=>p.O.some(t=>mode==="all"?t.mode===m:true));
  const fast=a=>[...a].sort((x,y)=>x.min-y.min)[0],c=pairs[0];let fp=pairs[0],fo,fr;
  for(const p of pairs){const x=fast(p.O),y=p.R&&fast(p.R);if(!fo||x.min+(y?y.min:0)<fo.min+(fr?fr.min:0)){fp=p;fo=x;fr=y}}
- const TK=mode==="plane"?"plane":"bus",bus=pairs.map(p=>{const o=p.O.filter(t=>t.mode===TK)[0],r=p.R&&p.R.filter(t=>t.mode===TK)[0];return o&&(!p.R||r)?{p,t:best(o)+(r?best(r):0)}:null}).filter(Boolean).sort((a,b)=>a.t-b.t)[0];
+ const TK=mode==="plane"?"plane":mode==="carpool"?"carpool":"bus",bus=pairs.map(p=>{const o=p.O.filter(t=>t.mode===TK)[0],r=p.R&&p.R.filter(t=>t.mode===TK)[0];return o&&(!p.R||r)?{p,t:best(o)+(r?best(r):0)}:null}).filter(Boolean).sort((a,b)=>a.t-b.t)[0];
  const T=[["Cheapest",eur(c.tot),`${dl(c.o)}${c.r?" · back "+dl(c.r):""}`],["Fastest",eur(best(fo)+(fr?best(fr):0)),`${dur(fo.min+(fr?fr.min:0))}${fr?" both ways":""} · ${dl(fp.o)}`]];
- if(bus)T.push([TK==="plane"?"Cheapest flight":"Cheapest bus",eur(bus.t),`${dl(bus.p.o)}${bus.p.r?" · back "+dl(bus.p.r):""}`]);
+ if(bus)T.push([TK==="plane"?"Cheapest flight":TK==="carpool"?"Cheapest carpool":"Cheapest bus",eur(bus.t),`${dl(bus.p.o)}${bus.p.r?" · back "+dl(bus.p.r):""}`]);
  $("#kp").innerHTML=T.map(k=>`<div class="k glass"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]}</span></div>`).join("")}
 const CH="0123456789€ ";function flap(el,text,delay=0){el.innerHTML=[...text].map(()=>'<span class="f"> </span>').join("");[...el.children].forEach((c,i)=>{const fin=text[i];if(calm||fin===" "){c.textContent=fin;return}const n=4+((i*3)%5);let k=0;setTimeout(()=>{const t=setInterval(()=>{k++;c.textContent=k>=n?fin:CH[Math.random()*CH.length|0];c.classList.remove("fk");void c.offsetWidth;c.classList.add("fk");if(k>=n)clearInterval(t)},70)},delay+i*45)})}
 function board(){const pairs=model().slice(0,8);tiles(model());

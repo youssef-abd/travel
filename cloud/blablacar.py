@@ -28,14 +28,13 @@ def _place(s, text):
 MAXPAGES = 5
 
 
-def search(origin, dest, date):
-    s = _secret()
-    p = dict(s["trip_params"])
-    p.update({"from_place_id": _place(s, origin), "to_place_id": _place(s, dest), "departure_date": date})
-    link = "https://www.blablacar.fr/search?" + U.urlencode({"fn": origin, "tn": dest, "db": date, "transport_type": "BUS"})
+def _pages(s, p, date, link, carpool):
+    """All pages of one supply (BUS or CARPOOLING): a page holds about 10 trips, the answer names the next one in pagination.next_cursor."""
     rows, cur = [], None
-    for _ in range(MAXPAGES):  # a page holds about 10 trips; the answer names the next one in pagination.next_cursor
+    for _ in range(MAXPAGES):
         q = dict(p)
+        if carpool:
+            q["supply"] = "CARPOOLING"
         if cur:
             q["from_cursor"] = cur
         r = C.get(s["trip_url"], params=q, headers=s["headers"], cookies=s["cookies"], impersonate="chrome", timeout=40)
@@ -45,16 +44,29 @@ def search(origin, dest, date):
             raise LookupError("BlaBlaCar session expired. Run bbc_session.cmd on your PC")
         r.raise_for_status()
         j = r.json()
-        page = parse(j, date, link)
+        page = parse(j, date, link, carpool)
         rows += page
         nxt = ((j.get("results_content") or {}).get("results") or {}).get("pagination", {}).get("next_cursor")
         if not page or not nxt or nxt == cur:
             break
         cur = nxt
+    return rows
+
+
+def search(origin, dest, date):
+    s = _secret()
+    p = dict(s["trip_params"])
+    p.update({"from_place_id": _place(s, origin), "to_place_id": _place(s, dest), "departure_date": date})
+    base = {"fn": origin, "tn": dest, "db": date}
+    rows = _pages(s, p, date, "https://www.blablacar.fr/search?" + U.urlencode({**base, "transport_type": "BUS"}), False)
+    try:  # carpools are a bonus: if they fail, the buses are still returned
+        rows += _pages(s, p, date, "https://www.blablacar.fr/search?" + U.urlencode(base), True)
+    except Exception:
+        pass
     return rows, ""
 
 
-def parse(j, date, link):
+def parse(j, date, link, carpool=False):
     rows = []
     d0 = datetime.date.fromisoformat(date)
     for it in j.get("results_content", {}).get("results", {}).get("search_items", []):
@@ -72,8 +84,11 @@ def parse(j, date, link):
             dep = f"{date}T{iti['departure']['time']}"
             delta = int(re.sub(r"\D", "", iti.get("day_delta", {}).get("label", "") or "0") or 0)
             arr = f"{(d0 + datetime.timedelta(days=delta)).isoformat()}T{iti['arrival']['time']}"
-            car = (t["travel_details"].get("provider", {}).get("profiles") or [{}])[0].get("carrier", {}).get("name", "BlaBlaCar Bus")
-            rows.append({"source": "BlaBlaCar", "mode": "bus", "depart": dep, "arrive": arr, "minutes": mins, "price": float(m.group(1).replace(",", ".")),
+            if carpool:  # the car leaves and arrives at its own places, often not the station: say so
+                car = f"Carpool {iti['departure'].get('primary_location', '')} → {iti['arrival'].get('primary_location', '')}".strip()
+            else:
+                car = (t["travel_details"].get("provider", {}).get("profiles") or [{}])[0].get("carrier", {}).get("name", "BlaBlaCar Bus")
+            rows.append({"source": "BlaBlaCar", "mode": "carpool" if carpool else "bus", "depart": dep, "arrive": arr, "minutes": mins, "price": float(m.group(1).replace(",", ".")),
                          "changes": 1 if iti.get("has_connection") else 0, "label": car, "link": link})
         except Exception:
             continue
