@@ -49,6 +49,14 @@ def main():
         try: pg.screenshot(path=shot)
         except Exception: pass
         print("Search button not found. Page says:", re.sub(r"\s+", " ", pg.inner_text("body"))[:300]); b.close(); pw.stop(); sys.exit(1)
+    t1 = time.time()  # a check can also appear on the RESULTS page: wait here for the owner to pass it by hand, never touch it
+    while not trips and time.time() - t1 < 240:
+        try: txt = pg.inner_text("body")[:1500]
+        except Exception: break
+        if CHECK.search(txt): print("BlaBlaCar shows a check on the results page: please pass it in the Chrome window (waiting)..."); time.sleep(8)
+        else: break
+    if not trips and pg.url.startswith("https://www.blablacar.fr/search?"):  # the results page sometimes only fires its search call when opened fresh
+        p2 = ctx.new_page(); p2.goto(pg.url, wait_until="domcontentloaded"); time.sleep(15)
     if not trips:
         try: pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".tmp", "bbc_fail.png"))
         except Exception: pass
