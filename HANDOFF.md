@@ -10,6 +10,9 @@ Personal cross-Europe price tool for ONE user (Youssef, Lyon). Public repo `yous
 4. **Map** of Europe: bubbles = cities, typical return price, side panel per mode (bus, flight, train not scanned yet).
 Plus a **circuit breaker** that pauses sellers that keep failing.
 
+### Page layout (changed 2026-12-22, hosted only)
+`app/index.html` is one file with four views switched by `go(view)` and the URL hash: **Search** (home: only the search form, results, and a banner when a source needs him), **Watching** `#watch` (deals right now, saved trips, alerts with a collapsed "New alert"), **Map** `#map` (opens the map on first visit), **Settings** `#settings` via the gear (notifications on/off + status of every source with reset). Mobile: fixed bottom tab bar; desktop: pill tabs under the logo. The Watch this trip button sits in the results bar (after a search), not on the form. Old hashes still work: `#deals`/`#alerts` -> Watching, `#srcs` -> Settings (push notifications link to them). Local mode (localhost) shows only Search.
+
 ## 2. Architecture (one picture)
 
 ```
@@ -90,6 +93,8 @@ Built like the Stage desk / Joreva map (SVG country outlines + city bubbles, dra
 - **Phone push never tested**: open the page on the phone (iPhone: Share -> Add to Home Screen first), "Turn on notifications on this device", "Send a test notification".
 - **Omio blocked** from cloud IPs by Cloudflare ("Sorry, you have been blocked"); not bypassed. Options: retry later, capture from PC, or accept (its trains also come via Opodo, Go Voyages, Rail Europe, DB, CheckMyBus).
 - **BlaBlaCar (WORKS since 2026-12-22)**: capture with `bbc_session.cmd` (real Chrome; after the search BlaBlaCar shows a check on the RESULTS page, he passes it by hand, the script waits up to 4 min and never touches it; a cookie-preferences panel is closed with its own X). Uploaded session replayed from a runner: Lyon-Paris 27 Dec gave 10 BlaBlaCar Bus rows (22.99 EUR). Session lifetime unknown: when the chip says 'session expired' (breaker state needs_you, he gets a push), rerun bbc_session.cmd. Scrapling does NOT bypass its DataDome check (see SCRAPING_METHODS.md).
+- **Rail Europe** (2026-12-22): the home page sometimes renders blank from the runner, so no search form; the adapter now says so instead of a JS null error. **Go Voyages / Opodo** are intermittent (same company; one can return 'no trains' while the other returns 6 for the same route/day). **Skyscanner** 'no flights' on Lyon-Paris / Lyon-Marseille is a genuine empty result (no direct flights).
+- **Trainline in the cloud**: not possible with what we have. BlaBlaCar's replay works because its cookie is not IP-bound; Trainline's DataDome cookie is (replay from a runner = 403), and Scrapling stealth from a runner gets 'Acces temporairement restreint' (IP-level block). Untried options need a decision: self-hosted runner / Tailscale via his PC (not cloud), or a paid residential proxy. Its trains mostly overlap SNCF, Ouigo, Omio, DB, which are covered.
 - **SNCF Connect** shows "Access is temporarily restricted" after a few clicks (reported, never clicked through). **Trainline** blocked on cloud IPs (local only, DataDome).
 - **Never solve captchas / bot checks automatically**, never use harvested credentials, do not hammer sites (home IP was flagged 2026-12-18).
 - Flight "everywhere" sources failed: Skyscanner robot check, Azair "not able to answer", Ryanair farfnd has no Lyon fares (works for MRS).
