@@ -80,10 +80,18 @@ def search(origin, dest, date):
         except Exception: shown = False
         if shown:
             box["error"] = "BLOCKED: TrainPal shows its slider puzzle (bot check), not clicked through"; return
-        for _ in range(40):  # wait for the complete list (not only the first batch)
-            if box.get("full_done"):
-                break
-            time.sleep(1)
+        def wait_full():
+            for _ in range(40):  # wait for the complete list (not only the first batch)
+                if box.get("full_done"):
+                    return
+                time.sleep(1)
+        wait_full()
+        if not box["lists"]:  # the page sometimes never starts its search: stop if the puzzle is showing, else reload the link once
+            try: shown = page.get_by_text("puzzle").first.is_visible(timeout=1500)
+            except Exception: shown = False
+            if shown:
+                box["error"] = "BLOCKED: TrainPal shows its slider puzzle (bot check), not clicked through"; return
+            page.goto(lnk, wait_until="domcontentloaded"); time.sleep(10); wait_full()
         idle = 0
         for _ in range(14):  # the list asks for further pages as it is scrolled; keep going while the site says there is more, stop after 3 quiet rounds
             n = len(box["lists"])
