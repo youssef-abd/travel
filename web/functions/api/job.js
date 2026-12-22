@@ -22,5 +22,6 @@ export async function onRequest({ request, env }) {
   }
   // a run that died without saying done: stop the page waiting forever
   const stale = m.stage !== "done" && now - row.t > 30 * 60;
-  return J({ id, stage: stale ? "done" : m.stage, scan: m.scan, deep: m.deep, progress, legs, done: m.stage === "done" || stale, error: m.error || (stale ? "The cloud run stopped answering" : null), sellers: SELLERS, elapsed: now - row.t, now });
+  const fin = m.stage === "done" || stale, last = Math.max(row.t, ...results.map(r => r.t || 0)), elapsed = fin ? Math.min(now, stale ? row.t + 30 * 60 : last) - row.t : now - row.t;  // a finished run stops counting at its last answer
+  return J({ id, stage: stale ? "done" : m.stage, scan: m.scan, deep: m.deep, progress, legs, done: m.stage === "done" || stale, error: m.error || (stale ? "The cloud run stopped answering" : null), sellers: SELLERS, elapsed, now });
 }

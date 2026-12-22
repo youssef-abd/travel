@@ -5,7 +5,8 @@ from base import consent, fetch, minutes, norm, num, stamp
 JS = """async ([o, d, date]) => {
   const get = async q => (await (await fetch('/fr/whitelabel_station_suggestions?q='+encodeURIComponent(q)+'&limit=3&ignore_session=1')).json())[0];
   const a = await get(o), b = await get(d); if (!a || !b) return null;
-  const f = document.querySelector("input[name='search[start_station]']").closest('form');
+  const inp = document.querySelector("input[name='search[start_station]']"); if (!inp) return 'noform';
+  const f = inp.closest('form');
   const set = (n, v) => { const e = f.querySelector("[name='"+n+"']"); if (e) e.value = v; };
   set('search[start_station]', a.name); set('search[start_station_id]', a.id); set('search_start_station_data', JSON.stringify(a));
   set('search[finish_station]', b.name); set('search[finish_station_id]', b.id); set('search_finish_station_data', JSON.stringify(b));
@@ -58,12 +59,22 @@ def search(origin, dest, date):
     def act(page):
         time.sleep(8); consent(page, ("Tout accepter", "Accepter", "Accept all")); time.sleep(2)
         r = page.evaluate(JS, [origin, dest, date])
+        if r == "noform":  # slow page or a block page: give it one more chance, then say which
+            try: page.wait_for_selector("input[name='search[start_station]']", timeout=30000)
+            except Exception: pass
+            r = page.evaluate(JS, [origin, dest, date])
+        if r == "noform":
+            txt = page.inner_text("body")[:600]
+            box["fatal"] = ("BLOCKED: Rail Europe refuses this runner IP" if re.search(r"been blocked|Access denied|are you a person|robot|captcha", txt, re.I)
+                            else "Rail Europe: the home page showed no search form (page changed or did not load): " + re.sub(r"\s+", " ", txt)[:120]); return
         if not r:
             box["error"] = "Rail Europe: station not found"; return
         time.sleep(35)
         box["text"] = page.inner_text("body"); box["link"] = page.url
 
     fetch("https://www.raileurope.com/fr", act)
+    if "fatal" in box:
+        raise RuntimeError(box["fatal"])
     if "error" in box:
         raise LookupError(box["error"])
     return parse(box.get("text", ""), date, box["link"]) + strip(box.get("text", ""), date, box["link"]), box.get("text", "")
