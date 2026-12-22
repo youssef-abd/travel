@@ -318,7 +318,7 @@ function board(){const pairs=model().slice(0,8);tiles(model());
  document.querySelectorAll("#board details").forEach(d=>{d.open?OPEN.add(d.dataset.k):OPEN.delete(d.dataset.k)});
  $("#board").innerHTML=pairs.map((p,i)=>{const a=p.O[0],b=p.R&&p.R[0],k=p.o+"|"+(p.r||"");return `<details data-k="${k}" class="${i===0?"best":""}" ${OPEN.has(k)?"open":""}><summary>${legHtml("OUT",p.o,a)}${b?legHtml("BACK",p.r,b):'<span class="leg"></span>'}<span class="tot" data-t="${eur(p.tot).replace(" €","€")}" data-k="${k}" aria-label="${eur(p.tot)}"></span><span class="chev">›</span></summary><div class="body">${matrix("Outbound",dl(p.o)+" · "+$("#from").value+" to "+$("#to").value,p.O)}${p.R?matrix("Return",dl(p.r)+" · "+$("#to").value+" to "+$("#from").value,p.R):""}</div></details>`}).join("");
  document.querySelectorAll(".tot").forEach((el,i)=>{const t=el.dataset.t;if(TOTS[el.dataset.k]===t){el.innerHTML=[...t].map(c=>`<span class="f">${c}</span>`).join("")}else{flap(el,t,i*80);TOTS[el.dataset.k]=t}});
- $("#tools").hidden=!pairs.length}
+ $("#tools").hidden=!pairs.length&&!(HOSTED&&BUSY)}
 $("#tools").onclick=e=>{const b=e.target.closest("button[data-m]");if(!b)return;mode=b.dataset.m;document.querySelectorAll("#tools button[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));if(SNAP)board()};
 /* ---- run ---- */
 function chipsCompact(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
@@ -372,7 +372,7 @@ function dockMode(){const y=scrollY;if(y<30)wide=false;const want=mq.matches&&!!
  if(!want)dockEl.style.minHeight="";dockEl.classList.toggle("st",!!SNAP);dockEl.classList.toggle("mini",want);if(dockEl.classList.contains("mini"))$("#sum").innerHTML=sumText()}
 addEventListener("scroll",dockMode,{passive:true});$("#sum").onclick=()=>{wide=true;dockMode();$("#from").focus({preventScroll:true})};
 $("#go").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.trim();if(!from||!to){$("#stat").textContent="Type where you are leaving from and where you are going.";return}
- BUSY=true;clearTimeout(timer);open=null;btns();cal();SNAP=null;liveSync();TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";$("#go").disabled=true;chips();$("#stat").textContent="Starting…";
+ BUSY=true;clearTimeout(timer);open=null;btns();cal();SNAP=null;liveSync();TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=!HOSTED;$("#note").textContent="";$("#go").disabled=true;chips();$("#stat").textContent="Starting…";
  const q=new URLSearchParams({from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b});if(ST.t==="ret"){q.set("ret_a",ret.a);q.set("ret_b",ST.f==="exact"?ret.a:ret.b)}
  try{let res=await fetch("/api/start?"+q,{headers:{"x-key":localStorage.getItem("tkey")||""}});if(res.status===401){const k=prompt("Access key");if(!k){$("#stat").textContent="This page needs its access key.";$("#go").disabled=false;return}localStorage.setItem("tkey",k);loadWatches();res=await fetch("/api/start?"+q,{headers:{"x-key":k}});if(res.status===401){localStorage.removeItem("tkey");throw new Error("Wrong access key")}}const r=await res.json();if(!r.ok)throw new Error(r.error);poll(r.id)}catch(e){BUSY=false;chips();$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
 try{const lf=localStorage.getItem("tfrom");if(lf)$("#from").value=lf}catch(e){}
