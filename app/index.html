@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Travel.</title>
+<title>Travel.</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#101114"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Travel.">
 <style>
 :root{--bg:#101114;--panel:#1a1c21;--panel2:#14161a;--flap:#23262d;--line:#2c2f37;--ink:#f4efe3;--mut:#8b8f99;--amber:#ffb81c;--grn:#46d17e;--spring:cubic-bezier(.32,.72,0,1)}
 *{box-sizing:border-box;margin:0}
@@ -113,6 +113,10 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .wc b{font-size:15px}.wc .wm{color:var(--mut);font-size:12.5px}.wc .wp{font:700 20px ui-monospace,Consolas,monospace;color:var(--amber);text-align:right}.wc .wp small{display:block;font:12px system-ui;color:var(--mut)}
 .wc svg{width:100%;max-width:150px;height:30px}.wa{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap}.wa button{background:transparent;border:1px solid #3a3d46;color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-size:13px;min-height:36px;cursor:pointer}.wa button:hover{border-color:var(--amber)}.wa .rm{color:var(--mut)}
 .wc.chk2 .wm::after{content:" · checking now…";color:var(--amber)}
+.al{margin:16px 0 14px}.al h3{font:600 13px/1 system-ui;color:var(--mut);margin:0 2px 8px}.al>p.wm{font-size:13px;color:var(--mut);margin:0 2px 10px}
+.alf{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px}.alf input{width:130px}.alf input.n{width:64px}.alf input.m{width:96px}.alf .go{margin-left:0}.alf .dash{align-self:center;color:var(--mut);padding-top:16px}
+.al .wc .wp b{font:inherit}.dl a{color:var(--amber);text-decoration:none;border:1px solid #3a3d46;border-radius:99px;padding:6px 14px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}.dl a:hover{border-color:var(--amber)}
+.dl .wc{border-color:#2f4a3a}.dl .wp{color:var(--grn)}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .k{border-radius:18px;padding:14px 16px}.k small{color:var(--mut);font-size:13px}.k b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}
 .tools{display:flex;gap:8px;margin-bottom:10px}
@@ -174,6 +178,7 @@ td.none{color:#4a4d57}
 <div class="cal glass" id="cal"><h2><button id="pm" aria-label="Previous month">‹</button><span id="ct"></span><button id="nm" aria-label="Next month">›</button></h2><div class="g" id="cg"></div><p class="hint" id="ch"></p></div>
 </div>
 <section class="watch" id="watch" hidden aria-label="Watched trips"></section>
+<section class="al" id="alerts" hidden aria-label="Cheap-trip alerts"></section>
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
@@ -325,4 +330,44 @@ $("#wt").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.
  const r=await fetch("/api/watch",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify({params})}).then(r=>r.json()).catch(e=>({error:String(e)}));
  $("#stat").textContent=r.error?r.error:"Saved under Saved trips below. The first check is running now, then every hour.";await loadWatches()};
 loadWatches();setInterval(()=>{if(WL.length)renderWatches()},60000);setInterval(loadWatches,180000);
+/* ---- cheap-trip alerts (hosted only): no dates, the cloud looks at the next 45 days and pushes a notification when a return trip is cheap ---- */
+let AL={alerts:[],deals:[],subs:0},PUSHON=false;
+const u8=b=>{b=b.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";return Uint8Array.from(atob(b),c=>c.charCodeAt(0))};
+const dd=d=>new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+const hm=x=>x?x.slice(11,16):"";
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent),STANDALONE=navigator.standalone||matchMedia("(display-mode:standalone)").matches;
+function renderAlerts(){const el=$("#alerts");if(!HOSTED){el.hidden=true;return}el.hidden=false;if(el.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;const keep={};for(const i of el.querySelectorAll("form input"))keep[i.id]=i.value;
+ const note=!("serviceWorker" in navigator&&"PushManager" in window)?(IOS&&!STANDALONE?"On iPhone: tap Share, then Add to Home Screen, open Travel. from that icon, then turn notifications on here.":"This browser cannot receive notifications."):"";
+ const pb=note?`<p class="wm">${note}</p>`:`<div class="wa" style="margin:0 0 10px">${PUSHON?`<button data-a="test">Send a test notification</button><button data-a="off" class="rm">Turn off on this device</button>`:`<button data-a="on">Turn on notifications on this device</button>`}</div>`;
+ const al=AL.alerts.map(a=>{const left=a.kind==="explore"?`${a.origin} → anywhere`:`${a.origin} → ${a.dest}`;
+  const st=a.scanned?(a.kind==="explore"?`${a.with_fares} places with a bus looked at so far`:`${a.scanned?"checked":"waiting"}`)+` · last scan ${ago(a.last)}`:"first scan comes within a few hours";
+  const lrn=a.learning?"":" · still learning usual prices";
+  return `<div class="wc" data-al="${a.id}"><div><b>${left}</b><div class="wm">${a.nmin}–${a.nmax} nights · next ${a.horizon} days${a.max_price?" · under "+eur(a.max_price):""}</div><div class="wm">${st}${a.kind==="route"&&!a.max_price?lrn:""}</div></div><div class="wa" style="grid-column:auto"><button data-a="rm" class="rm">Remove</button></div></div>`}).join("");
+ const dl=AL.deals.map(d=>`<div class="wc" id="${d.alert}-${d.dest}"><div><b>${d.origin} → ${d.dest}</b><div class="wm">${dd(d.out_day)} ${hm(d.out_dep)} → back ${dd(d.ret_day)} ${hm(d.ret_dep)}${d.why?" · "+d.why:""}</div></div><div class="wp">${eur(d.total)}<small>return, Flixbus</small></div><div class="wa">${d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener">Outbound</a>`:""}${d.ret_link?`<a href="${d.ret_link}" target="_blank" rel="noopener">Return</a>`:""}</div></div>`).join("");
+ el.innerHTML=`<h3>Cheap-trip alerts · no dates needed</h3><p class="wm">Leave the destination empty to see good deals from anywhere. The cloud checks the next 45 days every few hours and sends a notification when a round trip is well below its usual price.</p>${pb}
+ <form class="alf" onsubmit="return false"><label>From<input id="af" value="Lyon"></label><label>To (optional)<input id="at" placeholder="anywhere"></label><label>Nights<span style="display:flex;gap:6px"><input class="n" id="an" type="number" min="1" max="14" value="2"><span class="dash">–</span><input class="n" id="ax" type="number" min="1" max="14" value="4"></span></label><label>Max €<input class="m" id="am" type="number" min="1" placeholder="auto"></label><button class="go ghost" id="aadd" type="button">Add alert</button></form>
+ <div class="wl">${al||`<p class="wm">No alerts yet.</p>`}</div>
+ ${dl?`<h3 id="deals" style="margin-top:16px">Deals right now</h3><div class="wl dl">${dl}</div>`:`<h3 id="deals" style="margin-top:16px">Deals right now</h3><p class="wm">Nothing cheap enough at the moment. Deals show up here and on your phone as the scans come in.</p>`}`;for(const id in keep){const i=el.querySelector("#"+id);if(i)i.value=keep[id]}}
+async function loadAlerts(){if(!HOSTED||!localStorage.getItem("tkey")){renderAlerts();return}
+ try{const r=await fetch("/api/alerts",{headers:kh()});if(r.ok)AL=await r.json()}catch(e){}
+ try{if("serviceWorker" in navigator&&"PushManager" in window){const reg=await navigator.serviceWorker.getRegistration();PUSHON=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}
+ renderAlerts();if(location.hash==="#deals")$("#deals")&&$("#deals").scrollIntoView()}
+async function pushOn(){try{const reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
+ if(await Notification.requestPermission()!=="granted"){$("#stat").textContent="Notifications are blocked for this site: allow them in the browser or phone settings.";return}
+ const k=await fetch("/api/sub",{headers:kh()}).then(r=>r.json());if(!k.key)throw new Error(k.error||"push is not set up");
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)});
+ const r=await fetch("/api/sub",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify(sub)}).then(r=>r.json());if(!r.ok)throw new Error(r.error||"could not save");
+ PUSHON=true;$("#stat").textContent="Notifications are on for this device. Press Send a test notification to check.";renderAlerts()}catch(e){$("#stat").textContent="Could not turn notifications on: "+(e.message||e)}}
+$("#alerts").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;
+ if(b.dataset.a==="on")return pushOn();
+ if(b.dataset.a==="test"){b.disabled=true;const r=await fetch("/api/sub?test=1",{method:"POST",headers:kh()}).then(r=>r.json()).catch(x=>({error:String(x)}));$("#stat").textContent=r.ok?"Test sent: it should arrive on this device in a few seconds.":"The test did not go through"+(r.error?": "+r.error:"")+(r.gone?" (this device's subscription had expired: turn notifications on again)":"");b.disabled=false;return}
+ if(b.dataset.a==="off"){const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub){await fetch("/api/sub?endpoint="+encodeURIComponent(sub.endpoint),{method:"DELETE",headers:kh()});await sub.unsubscribe()}PUSHON=false;renderAlerts();return}
+ if(b.dataset.a==="rm"){const c=b.closest("[data-al]");if(c&&confirm("Remove this alert?")){await fetch("/api/alerts?id="+c.dataset.al,{method:"DELETE",headers:kh()});loadAlerts()}return}
+ if(b.id==="aadd"){if(!localStorage.getItem("tkey")){const k=prompt("Access key");if(!k)return;localStorage.setItem("tkey",k)}
+  const body={origin:$("#af").value,dest:$("#at").value,nmin:$("#an").value,nmax:$("#ax").value,max_price:$("#am").value};
+  const r=await fetch("/api/alerts",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json()).catch(x=>({error:String(x)}));
+  $("#stat").textContent=r.error?r.error:"Alert added. The first scan runs within a few hours, then every six hours.";loadAlerts()}};
+if(HOSTED&&"serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+loadAlerts();setInterval(loadAlerts,300000);addEventListener("hashchange",()=>{if(location.hash==="#deals")loadAlerts()});
+
 </script></body></html>

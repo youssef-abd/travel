@@ -1,0 +1,21 @@
+name: scout
+run-name: scout
+on:
+  schedule:
+    - cron: "23 5,11,17,23 * * *"
+  workflow_dispatch:
+concurrency: { group: scout, cancel-in-progress: false }
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi > /dev/null 2>&1
+      - name: scan the cheap-trip alerts (silent: the alerts are private and this log is public)
+        env:
+          HOSTED_URL: ${{ vars.HOSTED_URL }}
+          RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+        run: cd cloud && python scout.py > /dev/null 2>&1
