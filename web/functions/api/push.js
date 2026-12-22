@@ -8,6 +8,7 @@ export async function onRequestPost({ request, env }) {
   if (!row) return J({ error: "unknown job" }, 404);
   if (b.op === "meta") {
     const m = { ...JSON.parse(row.meta), ...b.patch };
+    if (b.patch.stage === "done" && !m.fin) m.fin = Math.floor(Date.now() / 1000);  // when the run ended: the page stops counting there
     await env.DB.prepare("UPDATE jobs SET meta = ? WHERE id = ?").bind(JSON.stringify(m), id).run();
     if (b.patch.stage === "done" && m.watch && !m.error) {  // a saved trip's run finished: remember its cheapest total for the price chart
       const { results } = await env.DB.prepare("SELECT dir, rows FROM results WHERE job = ? AND rows IS NOT NULL").bind(id).all();
