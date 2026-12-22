@@ -28,4 +28,12 @@ ok(judge({ total: 38, hours: 6 }, 60, rt) === "usually 60 €", "route: 38 <= 0.
 ok(judge({ total: 55, hours: 6 }, null, { kind: "route", max_price: 60 }) === "under your price", "route: under the user's price");
 const b = best(pairs(out, ret, 2, 4), 40, { kind: "explore", max_price: 25 });
 ok(b && b.pair.total === 21, "best() returns the cheapest qualifying pair");
+// flights (round-trip totals)
+const fl = { total: 42, hours: 3 };
+ok(judge(fl, null, ex, true) === "cheap flight", "explore flight cold: 42 <= 50 -> deal");
+ok(judge({ total: 70, hours: 3 }, null, ex, true) === null, "explore flight cold: 70 > 50 -> no");
+ok(judge({ total: 70, hours: 3 }, 120, ex, true) === "usually 120 €", "explore flight with usual 120: 70 <= 78 -> deal");
+ok(judge({ total: 110, hours: 3 }, 200, ex, true) === null, "explore flight: over twice the cap (100) -> no");
+ok(judge({ total: 90, hours: 3 }, 100, { kind: "route", max_price: null }, true) === null, "route flight: 90 vs usual 100 -> no");
+ok(judge({ total: 90, hours: 3 }, null, { kind: "route", max_price: 100 }, true) === "under your price", "route flight: under the user's 100");
 process.exit(bad ? 1 : 0);

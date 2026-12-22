@@ -17,13 +17,18 @@ export const RATIO = 0.65;      // cheap = at least 35 % under the destination's
 export const MIN_HIST = 6;      // scans of history needed before "usual" means anything (about 3 days at 2 scans a day)
 export const COLD_PER_HOUR = 1.5; // before history exists (explore only): at most 1.5 EUR per hour of bus, both ways
 
-// alert: {kind: "route"|"explore", max_price}. usual: median of the destination's past scan medians, or null
-export function judge(pair, usual, alert) {
+// alert: {kind: "route"|"explore", max_price}. usual: median of the destination's past scan medians, or null. flight = round-trip plane fare (eDreams)
+export function judge(pair, usual, alert, flight = false) {
   const cap = alert.max_price > 0 ? alert.max_price : null;
   if (alert.kind === "route") {
     if (cap && pair.total <= cap) return "under your price";
     if (usual && pair.total <= RATIO * usual) return "usually " + Math.round(usual) + " €";
     return null;
+  }
+  if (flight) {  // explore + flights: the price cap is a bus budget, so flights get twice of it; with no history a flight must be under the cap itself
+    if (cap && pair.total > cap * 2) return null;
+    if (usual) return pair.total <= RATIO * usual ? "usually " + Math.round(usual) + " €" : null;
+    return pair.total <= (cap || 50) ? "cheap flight" : null;
   }
   if (cap && pair.total > cap) return null;
   if (usual) return pair.total <= RATIO * usual ? "usually " + Math.round(usual) + " €" : null;
@@ -31,7 +36,7 @@ export function judge(pair, usual, alert) {
 }
 
 // one deal per destination: the cheapest pair that qualifies
-export function best(prs, usual, alert) {
-  for (const p of prs) { const why = judge(p, usual, alert); if (why) return { pair: p, why }; }
+export function best(prs, usual, alert, flight = false) {
+  for (const p of prs) { const why = judge(p, usual, alert, flight); if (why) return { pair: p, why }; }
   return null;
 }

@@ -23,7 +23,7 @@ export async function notifyPending(env, now = Math.floor(Date.now() / 1000)) {
   for (const d of results) {
     const r = await sendAll(env, {
       title: `${d.origin} → ${d.dest} · ${Math.round(d.total)} € return`,
-      body: `${fmtDay(d.out_day)} → ${fmtDay(d.ret_day)} · ${d.why || "cheap"} · Flixbus`,
+      body: `${fmtDay(d.out_day)} → ${fmtDay(d.ret_day)} · ${d.why || "cheap"} · ${/\(flight\)$/.test(d.dest) ? "eDreams" : "Flixbus"}`,
       url: "/#deals", tag: `${d.alert}|${d.dest}|${d.out_day}|${d.ret_day}`,
     });
     if (r.sent > 0) { sent++; await env.DB.prepare("UPDATE deals SET notified_t = ? WHERE alert = ? AND dest = ? AND out_day = ? AND ret_day = ?").bind(now, d.alert, d.dest, d.out_day, d.ret_day).run(); }

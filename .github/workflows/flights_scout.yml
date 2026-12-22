@@ -1,0 +1,40 @@
+name: flights_scout
+run-name: flights scout
+on:
+  schedule:
+    - cron: "40 1,9,17 * * *"
+  workflow_dispatch:
+concurrency: { group: flights_scout, cancel-in-progress: false }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { n: "${{ steps.p.outputs.n }}", matrix: "${{ steps.p.outputs.matrix }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - id: p
+        env:
+          HOSTED_URL: ${{ vars.HOSTED_URL }}
+          RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+        run: cd cloud && python fscout.py plan > /dev/null 2>&1
+  scan:
+    needs: plan
+    if: needs.plan.outputs.n != '0' && needs.plan.outputs.n != ''
+    name: flights ${{ matrix.i }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt > /dev/null 2>&1
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install > /dev/null 2>&1
+      - env:
+          I: ${{ matrix.i }}
+          HOSTED_URL: ${{ vars.HOSTED_URL }}
+          RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+        run: cd cloud && xvfb-run -a python fscout.py run "$I" > /dev/null 2>&1 || true
