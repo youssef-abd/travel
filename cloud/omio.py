@@ -18,7 +18,12 @@ def search(origin, dest, date):
 
     def act(page):
         time.sleep(5); consent(page); time.sleep(1)
-        page.wait_for_selector("input[name=departure_fk]", state="attached", timeout=40000)  # the form can render late from a datacenter IP
+        try:
+            page.wait_for_selector("input[name=departure_fk]", state="attached", timeout=40000)  # the form can render late from a datacenter IP
+        except Exception:
+            if re.search(r"been blocked|Access denied|are you a person|robot", page.inner_text("body")[:600], re.I):
+                raise RuntimeError("BLOCKED: Omio's Cloudflare refuses this runner IP")
+            raise
         page.evaluate("""([o, d, date]) => { const f = document.querySelector('input[name=departure_fk]').form;
           f.querySelector('input[name=departure_fk]').value = o; f.querySelector('input[name=arrival_fk]').value = d;
           f.querySelector('input[name=departure_date]').value = date; const t = f.querySelector('input[name=travel_mode]'); if (t) t.value = 'train';

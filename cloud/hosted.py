@@ -7,6 +7,8 @@ import concurrent.futures as F
 import datetime, json, os, sys, urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import health
 JOB, URL, KEY = os.environ["JOB"], os.environ["HOSTED_URL"].rstrip("/"), os.environ["RUNNER_SECRET"]
 SELLERS = ["bahn", "omio", "sncf", "checkmybus", "ouigo", "raileurope", "edreams", "skyscanner", "blablacar", "opodo", "govoyages"]  # slowest first: GitHub runs 20 jobs at a time and starts the matrix in this order
 DEEP = 3
@@ -96,15 +98,28 @@ def plan():
                         print("rail scan failed:", type(e).__name__, flush=True)
         except Exception as e:
             print("rail scan unavailable:", type(e).__name__, flush=True)
-    deep, tasks, matrix = {}, [], []
+    deep, tasks, matrix, paused, probed, n_task = {}, [], [], [], set(), 0
+    H = health.status()  # circuit breakers: a paused seller gets no runner; a recovering one gets ONE test task first
     for k, (a, b, ds) in dirs.items():
         deep[k] = pick(ds, scan[k]) if len(ds) > 1 else list(ds)
         for day in deep[k]:
             tasks.append({"src": "flixbus", "dir": k, "day": day})
             for s in SELLERS:
                 for sh in (range(BAHN_SHARDS) if s == "bahn" else [None]):  # DB is the slowest seller: its trips are shared by several machines
-                    tasks.append({"src": s, "dir": k, "day": day, **({"shard": sh, "shards": BAHN_SHARDS} if sh is not None else {})}); matrix.append({"i": len(matrix), "src": s})
+                    t = {"src": s, "dir": k, "day": day, **({"shard": sh, "shards": BAHN_SHARDS} if sh is not None else {})}
+                    tasks.append(t); idx, n_task = n_task, n_task + 1  # matrix "i" = position among the non-flixbus tasks (run() indexes the same list)
+                    g = H.get(s, {"mode": "ok"})
+                    if g["mode"] == "paused" or (g["mode"] == "probe" and s in probed):
+                        paused.append((t, g))
+                    else:
+                        if g["mode"] == "probe": probed.add(s)
+                        matrix.append({"i": idx, "src": s})
     meta(scan=scan, deep=deep, tasks=tasks, stage="search")
+    for t, g in paused:  # tell the page why a seller is missing, without starting a machine for it
+        why = (f"Needs you: {g.get('reason') or 'action needed'}" if g.get("kind") == "needs_you"
+               else f"Paused after repeated {'blocks' if g.get('kind') == 'blocked' else 'errors'}, next try {health.when(g.get('until'))}" if g["mode"] == "paused"
+               else "Re-testing this seller with one search first")
+        result(t["src"], t["dir"], t["day"], error=why, shard=t.get("shard"))
     for k, (a, b, ds) in dirs.items():  # Flixbus rows are already in hand for every day
         for day in deep[k]:
             rows = fix.get((k, day))
@@ -133,8 +148,10 @@ def run(i):
         extra = {"shard": t["shard"], "shards": t["shards"]} if "shard" in t else {}
         rows, _ = importlib.import_module(mod).search(o, d, day, **kw, **extra)
         result(src, k, day, rows=norm([r for r in rows if r.get("mode") != "strip"]), shard=t.get("shard"))
+        health.report(src, True)
     except Exception as e:
         result(src, k, day, error=f"{type(e).__name__}: {str(e)[:150]}", shard=t.get("shard"))
+        health.report(src, False, f"{type(e).__name__}: {e}")
 
 
 if __name__ == "__main__":

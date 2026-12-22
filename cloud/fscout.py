@@ -45,6 +45,10 @@ def plan():
             for out_day, ret_day in windows(a["nmin"], a["nmax"]):
                 tasks.append({"alert": a["id"], "origin": a["origin"], "dest": d, "out_day": out_day, "ret_day": ret_day})
     tasks = tasks[:60]
+    import health
+    g = health.status().get("edreams", {"mode": "ok"})  # circuit breaker: paused = no runners at all, recovering = one test search
+    if g["mode"] == "paused": tasks = []
+    elif g["mode"] == "probe": tasks = tasks[:1]
     call("/api/scout?op=plan", {"tasks": tasks})
     with open(os.environ.get("GITHUB_OUTPUT", os.devnull), "a") as f:
         f.write(f"n={len(tasks)}\nmatrix={json.dumps({'i': list(range(len(tasks)))})}\n")
@@ -53,12 +57,15 @@ def plan():
 def run(i):
     from edreams import search_rt
     t = call(f"/api/scout?task={i}")
+    import health
     try:
         fares = search_rt(t["origin"], t["dest"], t["out_day"], t["ret_day"])
     except LookupError:
-        return                      # no airport code known for this city
-    except Exception:
-        return                      # blocked or timed out: say nothing, so a failure is never recorded as "no flights"
+        return                      # no airport code known for this city: about the trip, not the source
+    except Exception as e:
+        health.report("edreams", False, f"{type(e).__name__}: {e}")
+        return                      # blocked or timed out: never recorded as "no flights"
+    if fares: health.report("edreams", True)
     call("/api/scout", {"alert": t["alert"], "dest": t["dest"], "flight": True, "out_day": t["out_day"], "ret_day": t["ret_day"], "fares": fares})
 
 
