@@ -18,6 +18,7 @@ def search(origin, dest, date):
 
     def act(page):
         time.sleep(5); consent(page); time.sleep(1)
+        page.wait_for_selector("input[name=departure_fk]", state="attached", timeout=40000)  # the form can render late from a datacenter IP
         page.evaluate("""([o, d, date]) => { const f = document.querySelector('input[name=departure_fk]').form;
           f.querySelector('input[name=departure_fk]').value = o; f.querySelector('input[name=arrival_fk]').value = d;
           f.querySelector('input[name=departure_date]').value = date; const t = f.querySelector('input[name=travel_mode]'); if (t) t.value = 'train';
@@ -44,7 +45,12 @@ def search(origin, dest, date):
 
     for attempt in range(2):  # Omio sometimes answers "Une erreur s'est produite, veuillez effectuer une nouvelle recherche": one more try
         box.clear()
-        fetch("https://www.omio.fr/", act)
+        try:
+            fetch("https://www.omio.fr/", act)
+        except Exception as e:
+            box["text"] = "error: " + str(e)[:200]
+            if attempt == 0:
+                continue
         text = "URL " + box.get("link", "") + "\n" + box.get("text", "")
         rows = parse(box.get("text", ""), date, box.get("link", ""))
         if rows:
