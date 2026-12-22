@@ -6,6 +6,14 @@ from base import consent, fetch, minutes, norm, num, stamp
 JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegriff='+encodeURIComponent(q)+'&typ=ALL&limit=5'); const j = await r.json(); return j[0] ? {id: j[0].id, name: j[0].name} : null }"""
 
 
+def fare(body):
+    """Cheapest FARE on a trip's offer page. Only offer prices count: the '2. Klasse, 78,99 €' summary lines (else a price standing alone on its line).
+    Amounts inside sentences are fees ('Vor erstem Reisetag für 10,00 € stornierbar' once gave a 10 EUR train)."""
+    offers = [num(x) for x in re.findall(r"2\. Klasse, (\d+,\d\d)\s*€", body)] or [num(x) for x in re.findall(r"(?m)^\s*(\d+,\d\d)\s*€\s*$", body)]
+    offers = [x for x in offers if x and x > 0]
+    return min(offers) if offers else None
+
+
 def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every shards-th trip, so several machines share one day
     box = {}
 
@@ -37,10 +45,10 @@ def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every s
             try:
                 page.locator("button:has-text('Weiter')").nth(i).click(timeout=6000); time.sleep(9)
                 body = page.inner_text("body")
-                found = [num(x) for x in re.findall(r"(\d+,\d\d)\s*€", body)]
-                if found and min(found) < 30:
-                    box.setdefault("detail", []).append(body[:3500])  # a suspiciously low amount: keep the page so the price rule can be checked
-                box["prices"].append(min(found) if found else None)
+                price = fare(body)
+                if price is None or price < 20:
+                    box.setdefault("detail", []).append(body[:3500])  # no price or a suspiciously low one: keep the page so the rule can be checked
+                box["prices"].append(price)
                 page.go_back(wait_until="domcontentloaded"); time.sleep(9)
                 if not page.locator("button:has-text('Weiter')").count():
                     time.sleep(8)
