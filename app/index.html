@@ -147,6 +147,8 @@ body.mapopen{overflow:hidden}
 .mcard.off b{color:var(--mut);font-weight:600}.mcard.dl{background:rgba(70,209,126,.12);color:var(--grn)}.mcard.dl b{color:var(--grn);margin:0}
 .legend{display:flex;gap:6px 16px;flex-wrap:wrap;margin:12px 8px 4px;color:var(--mut);font-size:12.5px;align-items:center}.legend .lg{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px;border-radius:2px}.legend .lg.rb{border-color:var(--amber)}.legend .lg.rr{border-color:#5fe0a8}.legend .lg.ra{border-top-style:dashed;border-color:#7fb4ff}
 .pgo{display:block;width:calc(100% - 8px);margin:12px 4px 4px;min-height:48px;border:0;border-radius:16px;background:var(--amber);color:#1a1405;font:700 15px system-ui;cursor:pointer;transition:transform .16s var(--spring)}.pgo:active{transform:scale(.97)}
+.mappanel{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}.mappanel::-webkit-scrollbar{width:8px}.mappanel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:4px}.mappanel::-webkit-scrollbar-track{background:transparent}
+@media (min-width:721px){.mapstage{left:456px}}
 .mapfoot{position:absolute;right:16px;bottom:14px;max-width:340px;font-size:12px;color:var(--mut);text-align:right;pointer-events:none;text-shadow:0 1px 6px #101114}
 @media (max-width:720px){.mapstage{bottom:50%}.mappanel{left:0;right:0;bottom:0;top:auto;width:auto;height:50%;border-radius:28px 28px 0 0;border-bottom:0}.mappanel::before{content:"";position:sticky;top:8px;z-index:3;display:block;width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:8px auto -6px;flex:none}.mappanel .phead{padding:14px 18px 10px}.mapfoot{display:none}.mapctl{top:calc(max(16px,env(safe-area-inset-top)) + 56px)}}
 @media (prefers-reduced-motion:reduce){.mapbox *{transition:none!important}}
@@ -172,7 +174,7 @@ body.mapopen{overflow:hidden}
 .sc .acts{margin-top:9px}.sc .acts button{background:none;border:1px solid #3a3d46;color:var(--ink);border-radius:99px;padding:0 14px;min-height:34px;font:inherit;font-size:13px;cursor:pointer;transition:transform .16s var(--spring),border-color .15s}.sc .acts button:hover{border-color:var(--st)}.sc .acts button:active{transform:scale(.97)}
 @media (max-width:520px){.srcs{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.sc .stt i{animation:none!important}}
-.need{margin:0 0 10px;padding:10px 14px;border-radius:14px;border:1px solid #6b5316;background:#2a2210;font-size:14px}.need a{color:var(--amber);cursor:pointer;text-decoration:underline;margin-left:6px}
+
 .tools{flex-wrap:wrap}.tools .wtb{margin-left:auto;white-space:nowrap;border-color:var(--amber);color:var(--amber)}.tools .wtb:hover{background:#ffb81c1f}
 .alf-d{margin:6px 0 12px}.alf-d>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;font-size:14px;font-weight:600}.alf-d>summary::-webkit-details-marker{display:none}.alf-d[open]>summary{border-color:var(--amber);color:var(--amber)}.alf-d .alf{margin-top:10px}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
@@ -241,7 +243,6 @@ td.none{color:#4a4d57}
 </form>
 <div class="cal glass" id="cal"><h2><button id="pm" aria-label="Previous month">‹</button><span id="ct"></span><button id="nm" aria-label="Next month">›</button></h2><div class="g" id="cg"></div><p class="hint" id="ch"></p></div>
 </div>
-<div class="need" id="need" hidden></div>
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
@@ -517,7 +518,7 @@ function drawBubbles(){if(!MP.svg||!MP.view)return;const m=MP.m,v=MP.view,s=mapS
  MP.layer.replaceChildren(...nodes,...labels)}
 function mapBox(keys,withHome){const m=MP.m,ps=keys.map(k=>m.cities[k]).filter(Boolean),h=m.cities[mkey(MP.origin)];if(withHome&&h)ps.push(h);if(!ps.length)return{x:0,y:0,w:m.w};
  const x0=Math.min(...ps.map(p=>p.x)),x1=Math.max(...ps.map(p=>p.x)),y0=Math.min(...ps.map(p=>p.y)),y1=Math.max(...ps.map(p=>p.y)),pad=70,r=mapA();
- const W=MP.svg.getBoundingClientRect().width||800,off=innerWidth>720?468:0,f=Math.max(.3,(W-off)/W);
+ const W=MP.svg.getBoundingClientRect().width||800,off=0,f=Math.max(.3,(W-off)/W);
  const w=Math.max(m.w/8,(x1-x0+2*pad)/f,(y1-y0+2*pad)/r),cx=(x0+x1)/2-(off/2)*(w/W),cy=(y0+y1)/2;return{x:cx-w/2,y:cy-w*r/2,w}}
 function mapPick(p){if(p.keys.length>1){MP.sel="";MP.selKeys=p.keys;mapGo(mapBox(p.keys,false))}
  else{const k=p.keys[0];MP.sel=MP.sel===k?"":k;MP.selKeys=[];if(MP.sel)mapGo(mapBox([k],true))}
@@ -590,9 +591,8 @@ async function loadHealth(){const el=$("#srcs");if(!HOSTED||!localStorage.getIte
  $("#srsum").innerHTML=`<span class="sct"><i></i>${nOk} of ${keys.length} working</span>`+(nPause?`<span class="sct sw"><i></i>${nPause} paused</span>`:"")+(need.length?`<span class="sct sr"><i></i>${need.length} need${need.length>1?"":"s"} you</span>`:"");
  el.innerHTML=keys.map(card).join("");
  $("#gdot").hidden=!bad.length;
- const nb=$("#need");nb.hidden=!need.length;nb.innerHTML=need.map(([k,v])=>`<div><b>${nm(k)}</b> needs you: ${v.reason||"action needed"} <a data-go="settings">Details</a></div>`).join("")}
+}
 $("#srcs").onclick=async e=>{const b=e.target.closest("[data-reset]");if(!b)return;await fetch("/api/health?src="+b.dataset.reset,{method:"DELETE",headers:kh()});loadHealth()};
-$("#need").onclick=e=>{if(e.target.closest("[data-go]"))go("settings")};
 loadHealth();setInterval(loadHealth,300000);
 /* ---- sections: Search (home), Watching (deals, saved trips, alerts), Map, Settings. The URL hash keeps them linkable: #watch #deals #map #settings ---- */
 const VIEWS={search:"v-search",watch:"v-watch",map:"v-map",settings:"v-set"},HASH={deals:"watch",alerts:"watch",srcs:"settings",watch:"watch",map:"map",settings:"settings",search:"search"};
