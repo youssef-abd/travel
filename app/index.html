@@ -265,7 +265,7 @@ td.none{color:#4a4d57}
 </div>
 <script>
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],MONS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MONF=["January","February","March","April","May","June","July","August","September","October","November","December"];
-const SELL={flixbus:["Flixbus","flix"],opodo:["Opodo","opodo"],govoyages:["Go Voyages","govoyages"],raileurope:["Rail Europe","rail"],omio:["Omio","omio"],ouigo:["Ouigo","ouigo"],sncf:["SNCF Connect","sncf"],bahn:["DB","bahn"],checkmybus:["CheckMyBus","cmb"],blablacar:["BlaBlaCar","bbc"],edreams:["eDreams","edreams"],skyscanner:["Skyscanner","skyscanner"]};
+const SELL={flixbus:["Flixbus","flix"],opodo:["Opodo","opodo"],govoyages:["Go Voyages","govoyages"],trainpal:["TrainPal","trainpal"],raileurope:["Rail Europe","rail"],omio:["Omio","omio"],ouigo:["Ouigo","ouigo"],sncf:["SNCF Connect","sncf"],bahn:["DB","bahn"],checkmybus:["CheckMyBus","cmb"],blablacar:["BlaBlaCar","bbc"],edreams:["eDreams","edreams"],skyscanner:["Skyscanner","skyscanner"]};
 const BRL={"OUIGO":"ouigo","TGV INOUI":"inoui","DB":"bahn","FlixBus":"flix","Renfe":"renfe"};
 const $=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),D=s=>new Date(s+"T12:00:00");
@@ -301,7 +301,8 @@ const rowMode=r=>r.mode==="other"&&PLANE.test(r.label||"")?"plane":r.mode;   // 
 const RANK={train:5,plane:4,carpool:3,bus:2,other:0};
 /* stations: words of a station name without the generic ones ("gare", "bus stop", "airport"...) and without the words of the city searched on that side */
 const GEN=new Set("gare station train bus stop arret aeroport airport terminal central centre center centrale tgv sncf the des les par".split(" "));
-const words=n=>(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z]+/).filter(w=>w.length>2&&!GEN.has(w));
+const ALIAS={roissy:"cdg",charles:"cdg",gaulle:"cdg",marne:"chessy",vallee:"chessy",disneyland:"chessy",lyons:"lyon",exup:"exupery"};   // one station, several names
+const words=n=>(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z]+/).filter(w=>w.length>2&&!GEN.has(w)).map(w=>ALIAS[w]||w);
 const share=(a,b)=>!a.size||!b.size||[...a].some(w=>b.has(w));
 const fits=(c,x)=>{if(c.m!==x.m&&c.m!=="other"&&x.m!=="other")return null;
  if(c.m!=="plane"&&x.m!=="plane"&&(!share(c.ft,x.ft)||!share(c.tt,x.tt)))return null;   // clearly different stations (Part-Dieu / Perrache) are different trips; airports are named too differently (code or name) to compare
@@ -315,7 +316,7 @@ function clusterRows(rows,fromCity,toCity){const ok=rows.filter(r=>r.price>0&&r.
   if(hit){hit.xs.push(x);if(!hit.no&&x.no)hit.no=x.no;if((RANK[x.m]||0)>(RANK[hit.m]||0))hit.m=x.m;for(const w of x.ft)hit.ft.add(w);for(const w of x.tt)hit.tt.add(w)}
   else cl.push({d:x.d,a:x.a,m:x.m,no:x.no,xs:[x],ft:new Set(x.ft),tt:new Set(x.tt)})}
  return cl}
-const stn=n=>(n||"").replace(/\s*\b(train|bus)\s+(station|stop)\b\s*/i,"").replace(/^arr[eê�]t de bus\s+/i,"").replace(/^gare (de |d')/i,"").trim();
+const stn=n=>(n||"").replace(/\s*\b(train|bus)\s+(station|stop)\b\s*/i,"").replace(/^arr[eê�]t de bus\s+/i,"").trim();
 const commonName=(a)=>{const c={};for(const n of a.map(stn).filter(Boolean))c[n]=(c[n]||0)+1;return Object.keys(c).sort((x,y)=>c[y]-c[x]||x.length-y.length)[0]||""};
 function tripsOf(rows,brandOf,fromCity,toCity){return clusterRows(rows,fromCity,toCity).map(c=>{const f=c.xs[0].r,mins=c.xs.map(x=>x.r.minutes).filter(v=>v>0).sort((a,b)=>a-b),p={},links={},br=[];
   for(const {r} of c.xs){if(p[r.seller]==null||r.price<p[r.seller]){p[r.seller]=r.price;links[r.seller]=r.link}for(const b of brandOf(r))if(!br.includes(b))br.push(b)}
@@ -351,7 +352,7 @@ $("#tools").onclick=e=>{const b=e.target.closest("button[data-m]");if(!b)return;
 /* ---- run ---- */
 function chipsCompact(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
  $("#chk").innerHTML=names.filter(n=>SELL[n]).map(n=>{const p=P[n];let c="";if(p){if(p.done>=p.total&&p.total)c=!p.rows?"err":(p.fail&&p.fail.length?"part":"on");else if(p.done||SNAP.stage==="search")c="run"}return `<span class="c ${c}" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}>${logo(SELL[n][1])}${SELL[n][0]}</span>`}).join("")+`<span class="c pc" title="Needs your PC and a human check; not connected yet">${logo("tl")}Trainline · PC</span>`}
-const KIND={flixbus:["bus","#73d700"],checkmybus:["bus","#f2b705"],blablacar:["bus","#2f80ff"],ouigo:["train","#e5006d"],sncf:["train","#3b6bd6"],bahn:["train","#ec0016"],omio:["train","#4a63ff"],raileurope:["route","#e0334f"],opodo:["scan","#e2231a"],govoyages:["scan","#6bb42a"],edreams:["plane","#f5b800"],skyscanner:["plane","#0770e3"],_wait:["wait","#ffb81c"]};
+const KIND={flixbus:["bus","#73d700"],checkmybus:["bus","#f2b705"],blablacar:["bus","#2f80ff"],ouigo:["train","#e5006d"],sncf:["train","#3b6bd6"],bahn:["train","#ec0016"],omio:["train","#4a63ff"],raileurope:["route","#e0334f"],opodo:["scan","#e2231a"],govoyages:["scan","#6bb42a"],trainpal:["train","#2b6be6"],edreams:["plane","#f5b800"],skyscanner:["plane","#0770e3"],_wait:["wait","#ffb81c"]};
 const SAY={bus:["Checking departures","Reading fares","Matching seats"],train:["Opening the timetable","Pricing each train","Comparing fares"],route:["Plotting the route","Scanning 7-day price strips","Linking cities"],plane:["Searching fares","Comparing airlines","Checking baggage rules"],scan:["Printing your options","Scanning fares","Checking baggage rules"],wait:["Starting the cloud machines","Warming up the sellers","Almost there"]};
 const hills=c=>{const s='<svg viewBox="0 0 240 46" preserveAspectRatio="none"><path d="M0 46V30Q20 8 44 26T96 24T150 12T200 28T240 22V46Z"/></svg>';return `<div class="hl ${c}">${s}${s}</div>`};
 const wheel=(cx,r)=>`<g class="wh"><circle cx="${cx}" cy="38" r="${r}" fill="#0b0c10" stroke="#8b8f99" stroke-width="1.5"/><path d="M${cx-r+1} 38h${2*r-2}M${cx} ${38-r+1}v${2*r-2}" stroke="#8b8f99" stroke-width="1.5"/></g>`;
@@ -367,7 +368,7 @@ function runningSet(){if(!SNAP)return BUSY?["_wait"]:[];if(SNAP.done)return[];co
  if(SNAP.stage==="scan")return["flixbus","raileurope"];
  const r=(SNAP.sellers||[]).filter(n=>SELL[n]&&P[n]&&P[n].done<P[n].total&&("running" in P[n]?P[n].running>0:true));
  return r.length?r:["_wait"]}
-const DEFT={bahn:420,omio:150,sncf:90,checkmybus:100,ouigo:90,raileurope:70,blablacar:60,opodo:70,govoyages:70,edreams:75,skyscanner:85,flixbus:40,_wait:60};
+const DEFT={bahn:420,omio:150,sncf:90,checkmybus:100,ouigo:90,raileurope:70,blablacar:60,opodo:70,govoyages:70,trainpal:60,edreams:75,skyscanner:85,flixbus:40,_wait:60};
 const LIVE=new Map();let shufT=null,barT=null,SNAPAT=0;
 function bars(){for(const [k,el] of LIVE){const p=SNAP&&SNAP.progress?SNAP.progress[k]:null,typ=(p&&p.typ)||DEFT[k]||90,e=p&&p.since&&SNAP.now?(SNAP.now-p.since)+(Date.now()-SNAPAT)/1000:(Date.now()-el.dataset.t)/1000,f=Math.min(.96,1-Math.exp(-1.6*e/typ)),tot=p&&p.total>1?p.total:1,v=Math.min(.97,((p?p.done:0)+f)/tot),left=Math.max(0,typ-e);
  el.style.setProperty("--p",v.toFixed(3));const t=el.querySelector(".eta");if(t)t.textContent=k==="_wait"?"":e>typ*1.6?"taking longer than usual":left>75?"about "+Math.round(left/60)+" min left":left>8?"about "+Math.round(left/10)*10+" s left":"nearly there"}}
@@ -604,7 +605,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.cont
 async function loadHealth(){const el=$("#srcs");if(!HOSTED||!localStorage.getItem("tkey")){el.textContent="Add your access key by searching once.";return}let d;try{d=await fetch("/api/health",{headers:kh()}).then(r=>r.json())}catch(e){return}
  const S=d.sources||{},nm=k=>(SELL[k]&&SELL[k][0])||k,left=u=>{const m=Math.max(1,Math.round((u-d.now)/60));return m<90?m+" min":Math.round(m/60)+" h"};
  const bad=Object.entries(S).filter(([k,v])=>v.mode&&v.mode!=="ok"),need=bad.filter(([k,v])=>v.kind==="needs_you");
- const KIND={flixbus:"Buses",opodo:"Trains",govoyages:"Trains",raileurope:"Trains",omio:"Trains and buses",ouigo:"Trains",sncf:"Trains",bahn:"Trains",checkmybus:"Buses, trains and flights",blablacar:"Carpools and buses",edreams:"Flights",skyscanner:"Flights"};
+ const KIND={flixbus:"Buses",opodo:"Trains",govoyages:"Trains",trainpal:"Trains",raileurope:"Trains",omio:"Trains and buses",ouigo:"Trains",sncf:"Trains",bahn:"Trains",checkmybus:"Buses, trains and flights",blablacar:"Carpools and buses",edreams:"Flights",skyscanner:"Flights"};
  const lastok=v=>v&&v.last_ok?"Last good result "+ago(v.last_ok):"No problems seen";
  const card=k=>{const v=S[k]||{mode:"ok"},ok=!v.mode||v.mode==="ok";let cls="",st="Working",why=lastok(v),lvl="",act="";
   if(!ok){const n=Math.min(5,v.step||1);

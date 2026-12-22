@@ -55,5 +55,9 @@ ok(T([S("omio", "12:00", "14:00", 40, "Part-Dieu Train Station", "Sants Train St
 // flights: an airport code from one seller and a name from another must still merge
 t = T([{ ...R("edreams", "plane", "10:00", "11:10", 80), from: "LYS", to: "CDG" }, { ...R("checkmybus", "other", "10:00", "11:10", 90, { label: "Kiwi.com" }), from: "Lyons St. Exupery Airport", to: "Paris Charles de Gaulle Airport" }]);
 ok(t.length === 1 && t[0].mode === "plane" && t[0].n === 2, "flights merge across airport code / airport name");
+// one station, two names: Roissy-CDG 2 = Aéroport Charles-de-Gaulle 2; "Gare de Lyon" keeps its name
+t = T([...filler, S("ouigo", "12:00", "14:00", 40, "Lyon Saint-Exupéry – Aéroport", "Paris Aéroport Roissy-CDG 2"), S("checkmybus", "12:00", "14:00", 38, "Lyon Saint-Exupéry TGV", "Aéroport Charles-de-Gaulle 2 TGV")]);
+ok(t.filter(x => x.dep === "12:00").length === 1, "Roissy-CDG 2 and Charles-de-Gaulle 2 are one station");
+ok(T([S("omio", "12:00", "14:00", 40, "Lyon Part-Dieu", "Gare de Lyon")])[0].to === "Gare de Lyon", "'Gare de Lyon' is not shortened to 'Lyon'");
 console.log(bad ? bad + " failed" : "all dedup tests ok");
 process.exit(bad ? 1 : 0);
