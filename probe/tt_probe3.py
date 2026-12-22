@@ -23,9 +23,10 @@ def tictac():
         try: page.get_by_text("Tout accepter", exact=True).first.click(timeout=1500)
         except Exception: pass
         time.sleep(3); n = len(calls)
-        try: page.get_by_text("Trouver mes billets", exact=True).first.click(timeout=5000)
+        print("tt3 BTNS", page.evaluate("() => [...document.querySelectorAll('button')].map(b => (b.innerText||'').trim()).filter(t => t && t.length < 40).slice(0,30)"), flush=True)
+        try: page.get_by_role("button", name="Rechercher", exact=True).first.click(timeout=5000)
         except Exception as e: print("tt3 CLICK ERR", str(e)[:200], flush=True)
-        time.sleep(25)
+        time.sleep(30)
         print("tt3 URL", page.url, flush=True)
         print("tt3 TEXT", page.inner_text("body")[:1800].replace("\n", " | "), flush=True)
         page.screenshot(path="res_tt3.png")
@@ -41,6 +42,8 @@ def treni():
         time.sleep(8)
         try: page.get_by_text("Tout accepter", exact=True).first.click(timeout=1500)
         except Exception: pass
+        try: page.wait_for_selector("#form-reservation-simple", state="attached", timeout=20000)
+        except Exception as e: print("tn3 NOFORM", page.url, page.evaluate("() => document.forms.length"), page.inner_text("body")[:300].replace("\n", " | "), flush=True)
         time.sleep(2)
         r = page.evaluate("""() => { const f = document.getElementById('form-reservation-simple'); const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
           set('departureStationInput', 'urn:uic:stn:8772319'); set('arrivalStationInput', 'urn:uic:stn:8768600'); set('departureStationText', 'Lyon-Part-Dieu'); set('arrivalStationText', 'Paris-Gare-de-Lyon');
