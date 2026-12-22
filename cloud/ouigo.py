@@ -70,5 +70,6 @@ def parse(text, date, link):
         mins = int(h) * 60 + int(mi)
         extra = "" if ("Gare de Lyon" in dest and "Part Dieu" in o) else f" ({o.split(' – ')[0].replace('Lyon ', '')} → {dest.split(' - ')[0].replace('Paris ', '')})"
         rows.append({"source": "Ouigo", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
-                     "price": float(price.replace(",", ".")), "changes": 0, "label": "Ouigo" + extra, "link": link})
+                     "price": float(price.replace(",", ".")), "changes": 0, "label": "Ouigo" + extra, "link": link,
+                     "from": o.strip(), "to": dest.strip()})
     return rows

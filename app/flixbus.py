@@ -22,13 +22,16 @@ def search(origin, dest, date):
         "currency": "EUR", "locale": "fr", "search_by": "cities", "include_after_midnight_rides": 1}, impersonate="chrome", timeout=30)
     r.raise_for_status()
     link = f"https://shop.global.flixbus.com/search?departureCity={oid}&arrivalCity={did}&rideDate={d.strftime('%d.%m.%Y')}&adult=1&_locale=fr"
+    j = r.json()
+    names = {k: v.get("name", "") for k, v in (j.get("stations") or {}).items()}
     rows = []
-    for trip in r.json().get("trips", []):
+    for trip in j.get("trips", []):
         for v in trip.get("results", {}).values():
             if v.get("status") != "available":
                 continue
             dur = v["duration"]
             rows.append({"source": "Flixbus", "mode": "bus", "depart": v["departure"]["date"], "arrive": v["arrival"]["date"],
                          "minutes": dur["hours"] * 60 + dur["minutes"], "price": v["price"]["total"],
-                         "changes": max(len(v.get("legs", [])) - 1, 0), "label": "Flixbus", "link": link})
+                         "changes": max(len(v.get("legs", [])) - 1, 0), "label": "Flixbus", "link": link,
+                         "from": names.get(v["departure"].get("station_id"), ""), "to": names.get(v["arrival"].get("station_id"), "")})
     return rows

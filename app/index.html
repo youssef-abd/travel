@@ -193,6 +193,7 @@ summary::-webkit-details-marker{display:none}summary:hover{background:#1b1e24}
 .tm b{font-size:23px;letter-spacing:-.02em;font-weight:700}.tm i{color:var(--mut);font-style:normal}.tm u{text-decoration:none;font-size:12px;color:var(--amber);margin-left:-4px}
 .du{display:inline-block;background:var(--flap);border-radius:7px;padding:1px 8px;font:600 13px ui-monospace,Consolas,monospace;color:var(--ink)}
 .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.nsel{border:1px solid #3a3d46;border-radius:99px;padding:0 8px;font-size:12px;line-height:18px;color:var(--mut)}.stn{display:block;font-size:12.5px;color:var(--mut);margin-top:3px;overflow-wrap:anywhere}
 .bd{display:inline-flex;gap:5px;align-items:center;color:var(--ink);font-size:12.5px}.bd img{width:17px;height:17px;border-radius:5px}
 .tot{display:inline-flex;gap:3px;justify-self:end}
 .f{display:inline-block;min-width:1.05ch;width:1.2ch;height:1.6em;line-height:1.6em;text-align:center;background:var(--flap);border-radius:4px;font-weight:700;font-size:23px;color:var(--amber);position:relative;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
@@ -296,32 +297,40 @@ function brandOf(r){const l=r.label||"",o=[];if(/ouigo/i.test(l))o.push("OUIGO")
 const T16=x=>(x||"").slice(0,16),tmin=x=>Date.UTC(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10),+x.slice(11,13),+x.slice(14,16))/6e4;
 const PLANE=/kiwi|ryanair|easyjet|vueling|transavia|volotea|wizz|iberia|air france|lufthansa|klm|airlines?\b/i;
 const vehNo=l=>{const m=/\b(TGV(?: INOUI)?|ICE|IC|TER|OUIGO|RJX|THA|ES|EC)\b\D{0,8}(\d{3,5})\b/i.exec(l||"");return m?m[2]:null};
-const rowMode=r=>r.mode==="other"?(PLANE.test(r.label||"")?"plane":"other"):r.mode;
+const rowMode=r=>r.mode==="other"&&PLANE.test(r.label||"")?"plane":r.mode;   // a mode is never guessed from speed: a seller that does not say stays "other" (shown under All only)
 const RANK={train:5,plane:4,carpool:3,bus:2,other:0};
+/* stations: words of a station name without the generic ones ("gare", "bus stop", "airport"...) and without the words of the city searched on that side */
+const GEN=new Set("gare station train bus stop arret aeroport airport terminal central centre center centrale tgv sncf the des les par".split(" "));
+const words=n=>(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z]+/).filter(w=>w.length>2&&!GEN.has(w));
+const share=(a,b)=>!a.size||!b.size||[...a].some(w=>b.has(w));
 const fits=(c,x)=>{if(c.m!==x.m&&c.m!=="other"&&x.m!=="other")return null;
+ if(c.m!=="plane"&&x.m!=="plane"&&(!share(c.ft,x.ft)||!share(c.tt,x.tt)))return null;   // clearly different stations (Part-Dieu / Perrache) are different trips; airports are named too differently (code or name) to compare
  const dd=Math.abs(c.d-x.d),da=Math.abs(c.a-x.a);
  if(c.no&&x.no)return c.no===x.no&&dd<=10&&da<=15?dd+da:null;      // same train number: the minutes may differ between sellers
  return dd<=2&&da<=3?dd+da:null};                                       // else only a 2 min / 3 min difference counts as the same trip
-function clusterRows(rows){const xs=[];for(const r of rows){if(!(r.price>0)||!r.depart||!r.arrive)continue;xs.push({r,d:tmin(T16(r.depart)),a:tmin(T16(r.arrive)),m:rowMode(r),no:vehNo(r.label)})}
+function clusterRows(rows,fromCity,toCity){const ok=rows.filter(r=>r.price>0&&r.depart&&r.arrive),cf=new Set(words(fromCity)),ct=new Set(words(toCity)),xs=[];
+ for(const r of ok){const ft=new Set(words(r.from).filter(w=>!cf.has(w))),tt=new Set(words(r.to).filter(w=>!ct.has(w)));xs.push({r,d:tmin(T16(r.depart)),a:tmin(T16(r.arrive)),m:rowMode(r),no:vehNo(r.label),ft,tt})}
  xs.sort((x,y)=>x.d-y.d||x.a-y.a);const cl=[];
  for(const x of xs){let hit=null,bs=1e9;for(let i=cl.length-1;i>=0;i--){const c=cl[i];if(x.d-c.d>10)break;const f=fits(c,x);if(f!=null&&f<bs){bs=f;hit=c}}
-  if(hit){hit.xs.push(x);if(!hit.no&&x.no)hit.no=x.no;if((RANK[x.m]||0)>(RANK[hit.m]||0))hit.m=x.m}else cl.push({d:x.d,a:x.a,m:x.m,no:x.no,xs:[x]})}
+  if(hit){hit.xs.push(x);if(!hit.no&&x.no)hit.no=x.no;if((RANK[x.m]||0)>(RANK[hit.m]||0))hit.m=x.m;for(const w of x.ft)hit.ft.add(w);for(const w of x.tt)hit.tt.add(w)}
+  else cl.push({d:x.d,a:x.a,m:x.m,no:x.no,xs:[x],ft:new Set(x.ft),tt:new Set(x.tt)})}
  return cl}
-function tripsOf(rows,brandOf){const cl=clusterRows(rows),TR=cl.filter(c=>c.m==="train").flatMap(c=>c.xs.map(x=>x.r.minutes)).filter(v=>v>0),fastTrain=TR.length?Math.min(...TR):0;
- return cl.map(c=>{const f=c.xs[0].r,mins=c.xs.map(x=>x.r.minutes).filter(v=>v>0).sort((a,b)=>a-b),p={},links={},br=[];let mode=c.m;
-  if(mode==="other")mode=fastTrain&&mins.length&&mins[0]<=fastTrain*1.4?"train":"bus";   // a seller that does not say what it is: as fast as the trains = a train
+const stn=n=>(n||"").replace(/\s*\b(train|bus)\s+(station|stop)\b\s*/i,"").replace(/^arr[eê�]t de bus\s+/i,"").replace(/^gare (de |d')/i,"").trim();
+const commonName=(a)=>{const c={};for(const n of a.map(stn).filter(Boolean))c[n]=(c[n]||0)+1;return Object.keys(c).sort((x,y)=>c[y]-c[x]||x.length-y.length)[0]||""};
+function tripsOf(rows,brandOf,fromCity,toCity){return clusterRows(rows,fromCity,toCity).map(c=>{const f=c.xs[0].r,mins=c.xs.map(x=>x.r.minutes).filter(v=>v>0).sort((a,b)=>a-b),p={},links={},br=[];
   for(const {r} of c.xs){if(p[r.seller]==null||r.price<p[r.seller]){p[r.seller]=r.price;links[r.seller]=r.link}for(const b of brandOf(r))if(!br.includes(b))br.push(b)}
-  return {dep:T16(f.depart).slice(11),arr:T16(f.arrive).slice(11),plus:T16(f.arrive).slice(0,10)>T16(f.depart).slice(0,10),min:mins.length?mins[mins.length>>1]:f.minutes,mode,ch:Math.max(...c.xs.map(x=>x.r.changes||0)),br,p,links}})}
+  return {dep:T16(f.depart).slice(11),arr:T16(f.arrive).slice(11),plus:T16(f.arrive).slice(0,10)>T16(f.depart).slice(0,10),min:mins.length?mins[mins.length>>1]:f.minutes,mode:c.m,ch:Math.max(...c.xs.map(x=>x.r.changes||0)),br,p,links,
+   from:commonName(c.xs.map(x=>x.r.from)),to:commonName(c.xs.map(x=>x.r.to)),n:Object.keys(p).length}})}
 /* DEDUP END */
-function trips(rows){return tripsOf(rows,brandOf).sort((a,b)=>best(a)-best(b)||a.min-b.min)}
+function trips(rows,fromCity,toCity){return tripsOf(rows,brandOf,fromCity,toCity).sort((a,b)=>best(a)-best(b)||a.min-b.min)}
 const best=t=>Math.min(...Object.values(t.p));
 const brands=a=>a.map(x=>`<span class="bd">${BRL[x]?logo(BRL[x]):""}${x}</span>`).join("");
 const clock=t=>`<b>${t.dep}</b><i>→</i><b>${t.arr}</b>${t.plus?"<u>+1</u>":""}`;
-const legHtml=(tag,day,t)=>`<span class="leg"><span class="dt">${tag} <b>${dl(day)}</b></span><span class="tm">${clock(t)}</span><span class="meta"><span class="du">${dur(t.min)}</span>${brands(t.br)}<span>${t.ch?t.ch+" change"+(t.ch>1?"s":""):"direct"}</span></span></span>`;
+const legHtml=(tag,day,t)=>`<span class="leg"><span class="dt">${tag} <b>${dl(day)}</b></span><span class="tm">${clock(t)}</span><span class="meta"><span class="du">${dur(t.min)}</span>${brands(t.br)}<span>${t.ch?t.ch+" change"+(t.ch>1?"s":""):"direct"}</span>${t.n>1?`<span class="nsel">${t.n} sellers</span>`:""}</span>${t.from||t.to?`<span class="stn">${t.from||"?"} → ${t.to||"?"}</span>`:""}</span>`;
 function matrix(title,sub,ts){if(!ts.length)return"";const cols=[...new Set(ts.flatMap(t=>Object.keys(t.p)))];
- return `<div class="mx"><h3>${title} <span>${sub}</span></h3><div class="scroll"><table><thead><tr><th>Trip</th>${cols.map(c=>`<th scope="col"><span class="sl">${logo(SELL[c][1])}<span>${SELL[c][0]}</span></span></th>`).join("")}</tr></thead><tbody>${ts.slice(0,12).map(t=>{const b=best(t);return `<tr><th scope="row" style="text-align:left;font-weight:400"><span class="tm"><b style="font-size:18px">${t.dep}</b><i>→</i><b style="font-size:18px">${t.arr}</b>${t.plus?"<u>+1</u>":""}</span><span class="meta" style="margin-top:3px"><span class="du">${dur(t.min)}</span>${brands(t.br)}</span></th>${cols.map(c=>t.p[c]==null?`<td class="none">–</td>`:`<td class="${t.p[c]===b?"low":""}"><a href="${t.links[c]||"#"}" target="_blank" rel="noopener" title="Opens ${SELL[c][0]} to book">${eur(t.p[c])}</a></td>`).join("")}</tr>`}).join("")}</tbody></table></div></div>`}
+ return `<div class="mx"><h3>${title} <span>${sub}</span></h3><div class="scroll"><table><thead><tr><th>Trip</th>${cols.map(c=>`<th scope="col"><span class="sl">${logo(SELL[c][1])}<span>${SELL[c][0]}</span></span></th>`).join("")}</tr></thead><tbody>${ts.slice(0,12).map(t=>{const b=best(t);return `<tr><th scope="row" style="text-align:left;font-weight:400"><span class="tm"><b style="font-size:18px">${t.dep}</b><i>→</i><b style="font-size:18px">${t.arr}</b>${t.plus?"<u>+1</u>":""}</span><span class="meta" style="margin-top:3px"><span class="du">${dur(t.min)}</span>${brands(t.br)}${t.n>1?`<span class="nsel">${t.n} sellers</span>`:""}</span>${t.from||t.to?`<span class="stn">${t.from||"?"} → ${t.to||"?"}</span>`:""}</th>${cols.map(c=>t.p[c]==null?`<td class="none">–</td>`:`<td class="${t.p[c]===b?"low":""}"><a href="${t.links[c]||"#"}" target="_blank" rel="noopener" title="Opens ${SELL[c][0]} to book">${eur(t.p[c])}</a></td>`).join("")}</tr>`}).join("")}</tbody></table></div></div>`}
 /* ---- pairs, tiles, board ---- */
-function model(){const L=SNAP.legs,by={out:{},ret:{}};for(const k in L){const [d,day]=k.split("|");by[d][day]=trips(L[k]).filter(t=>mode==="all"||t.mode===mode)}
+function model(){const L=SNAP.legs,by={out:{},ret:{}};for(const k in L){const [d,day]=k.split("|");by[d][day]=trips(L[k],d==="out"?$("#from").value:$("#to").value,d==="out"?$("#to").value:$("#from").value).filter(t=>mode==="all"||t.mode===mode)}
  const o=Object.keys(by.out).filter(d=>by.out[d].length),r=Object.keys(by.ret).filter(d=>by.ret[d].length),two=ST.t==="ret",pairs=[];
  for(const a of o){if(!two)pairs.push({o:a,O:by.out[a],tot:best(by.out[a][0])});else for(const b of r)pairs.push({o:a,r:b,O:by.out[a],R:by.ret[b],tot:best(by.out[a][0])+best(by.ret[b][0])})}
  return pairs.sort((a,b)=>a.tot-b.tot)}

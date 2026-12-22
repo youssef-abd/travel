@@ -84,5 +84,6 @@ def parse(text, date, link):
         n = re.search(r"(\d+) correspondance", ch)
         mins = int(h) * 60 + int(mi)
         rows.append({"source": "SNCF Connect", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
-                     "price": float(pm.group(1).replace(",", ".")), "changes": int(n.group(1)) if n else 0, "label": "SNCF · " + op.strip().title().replace("Inoui", "INOUI"), "link": "https://www.sncf-connect.com/"})
+                     "price": float(pm.group(1).replace(",", ".")), "changes": int(n.group(1)) if n else 0, "label": "SNCF · " + op.strip().title().replace("Inoui", "INOUI"), "link": "https://www.sncf-connect.com/",
+                     "from": o.strip(), "to": dest.strip()})
     return rows

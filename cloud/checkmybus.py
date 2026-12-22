@@ -5,6 +5,7 @@ from curl_cffi import requests as C
 from base import consent, fetch
 
 BASE = "https://www.checkmybus.fr"
+MEDIUM = {0: "bus", 1: "train", 5: "plane"}  # CheckMyBus transportMedium: seen 0 = bus stop, 1 = train station, 5 = airport; anything else stays "other"
 EPOCH_TICKS = 621355968000000000  # .NET ticks at 1970-01-01
 
 
@@ -30,7 +31,8 @@ def _rows(batches, link):
                 if it["id"] in seen or not it.get("price"):
                     continue
                 seen.add(it["id"])
-                rows.append({"source": "CheckMyBus", "mode": "bus" if it.get("transportMedium") == 0 else "other",
+                rows.append({"source": "CheckMyBus", "mode": MEDIUM.get(it.get("transportMedium"), "other"), "from": it.get("neutralOriginStationName") or it.get("originStationName") or "",
+                             "to": it.get("neutralDestinationStationName") or it.get("destinationStationName") or "",
                              "depart": it["departureDateTime"][:16], "arrive": _iso(it["arrivalTicks"]),
                              "minutes": int(it["durationTicks"] / 6e8), "price": it["price"]["value"], "changes": it.get("stopover") or 0,
                              "label": it.get("companyName") or "", "link": link})
