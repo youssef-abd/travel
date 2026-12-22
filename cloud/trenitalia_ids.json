@@ -1,0 +1,154 @@
+{
+"aix-en-provence": {
+"code": "urn:uic:stn:8731901",
+"name": "Aix-en-Provence-TGV"
+},
+"avignon": {
+"code": "urn:uic:stn:8731896",
+"name": "Avignon-TGV"
+},
+"bologna": {
+"code": "urn:uic:stn:8305043",
+"name": "Bologna C. Le"
+},
+"bologne": {
+"code": "urn:uic:stn:8305043",
+"name": "Bologna C. Le"
+},
+"brescia": {
+"code": "urn:uic:stn:8301717",
+"name": "Brescia"
+},
+"chambery": {
+"code": "urn:uic:stn:8774100",
+"name": "Chambéry"
+},
+"firenze": {
+"code": "urn:uic:stn:8306421",
+"name": "Firenze S. Maria Novella"
+},
+"florence": {
+"code": "urn:uic:stn:8306421",
+"name": "Firenze S. Maria Novella"
+},
+"genes": {
+"code": "urn:uic:stn:8304700",
+"name": "Genova Piazza Principe"
+},
+"genoa": {
+"code": "urn:uic:stn:8304700",
+"name": "Genova Piazza Principe"
+},
+"genova": {
+"code": "urn:uic:stn:8304700",
+"name": "Genova Piazza Principe"
+},
+"lyon": {
+"code": "urn:uic:stn:8772319",
+"name": "Lyon-Part-Dieu"
+},
+"lyon part-dieu": {
+"code": "urn:uic:stn:8772319",
+"name": "Lyon-Part-Dieu"
+},
+"lyon perrache": {
+"code": "urn:uic:stn:8772202",
+"name": "Lyon-Perrache"
+},
+"marseille": {
+"code": "urn:uic:stn:8775100",
+"name": "Marseille-St-Charles"
+},
+"milan": {
+"code": "urn:uic:stn:8301700",
+"name": "Milano Centrale"
+},
+"milano": {
+"code": "urn:uic:stn:8301700",
+"name": "Milano Centrale"
+},
+"modane": {
+"code": "urn:uic:stn:8774200",
+"name": "Modane"
+},
+"naples": {
+"code": "urn:uic:stn:8309218",
+"name": "Napoli Centrale"
+},
+"napoli": {
+"code": "urn:uic:stn:8309218",
+"name": "Napoli Centrale"
+},
+"padoue": {
+"code": "urn:uic:stn:8302581",
+"name": "Padova"
+},
+"padova": {
+"code": "urn:uic:stn:8302581",
+"name": "Padova"
+},
+"paris": {
+"code": "urn:uic:stn:8768600",
+"name": "Paris-Gare-de-Lyon"
+},
+"pisa": {
+"code": "urn:uic:stn:8306500",
+"name": "Pisa Centrale"
+},
+"pise": {
+"code": "urn:uic:stn:8306500",
+"name": "Pisa Centrale"
+},
+"roma": {
+"code": "urn:uic:stn:8308409",
+"name": "Roma Termini"
+},
+"rome": {
+"code": "urn:uic:stn:8308409",
+"name": "Roma Termini"
+},
+"salerne": {
+"code": "urn:uic:stn:8309818",
+"name": "Salerno"
+},
+"salerno": {
+"code": "urn:uic:stn:8309818",
+"name": "Salerno"
+},
+"torino": {
+"code": "urn:uic:stn:8300219",
+"name": "Torino Porta Nuova"
+},
+"turin": {
+"code": "urn:uic:stn:8300219",
+"name": "Torino Porta Nuova"
+},
+"venezia": {
+"code": "urn:uic:stn:8302593",
+"name": "Venezia S. Lucia"
+},
+"venice": {
+"code": "urn:uic:stn:8302593",
+"name": "Venezia S. Lucia"
+},
+"venise": {
+"code": "urn:uic:stn:8302593",
+"name": "Venezia S. Lucia"
+},
+"ventimiglia": {
+"code": "urn:uic:stn:8304501",
+"name": "Ventimiglia"
+},
+"verona": {
+"code": "urn:uic:stn:8302430",
+"name": "Verona Porta Nuova"
+},
+"verone": {
+"code": "urn:uic:stn:8302430",
+"name": "Verona Porta Nuova"
+},
+"vintimille": {
+"code": "urn:uic:stn:8304501",
+"name": "Ventimiglia"
+}
+}
