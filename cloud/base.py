@@ -5,7 +5,7 @@ from scrapling.fetchers import StealthyFetcher
 CONSENT = ("Accepter et fermer", "Tout accepter", "Accepter", "Agree and close", "Accept all", "OK")
 
 
-def fetch(url, action, timeout=230000):
+def fetch(url, action, timeout=230000, solve_cf=True):
     """Scrapling swallows exceptions raised inside page_action, so catch them here and re-raise after the fetch."""
     err = []
 
@@ -19,7 +19,7 @@ def fetch(url, action, timeout=230000):
             try: page.screenshot(path="res_error.png", timeout=8000)
             except Exception: pass
 
-    r = StealthyFetcher.fetch(url, headless=False, solve_cloudflare=True, network_idle=False, timeout=timeout, page_action=safe)
+    r = StealthyFetcher.fetch(url, headless=False, solve_cloudflare=solve_cf, network_idle=False, timeout=timeout, page_action=safe)
     if err:
         raise RuntimeError(err[0])
     return r
