@@ -117,6 +117,15 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .alf{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px}.alf input{width:130px}.alf input.n{width:64px}.alf input.m{width:96px}.alf .go{margin-left:0}.alf .dash{align-self:center;color:var(--mut);padding-top:16px}
 .al .wc .wp b{font:inherit}.dl a{color:var(--amber);text-decoration:none;border:1px solid #3a3d46;border-radius:99px;padding:6px 14px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}.dl a:hover{border-color:var(--amber)}
 .dl .wc{border-color:#2f4a3a}.dl .wp{color:var(--grn)}
+.mp .mpw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:12px;align-items:start}.mp .mps{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mp svg{display:block;width:100%;height:auto;aspect-ratio:var(--ar);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.mp svg.dg{cursor:grabbing}
+.mp .lo{fill:#1a1c21;stroke:#2c2f37;stroke-width:.8}.mp .lf{fill:#23262d;stroke:#3a3d46;stroke-width:.8}.mp .dot{fill:#4a4d57}.mp .bb{fill:#2a2412;stroke:var(--amber);stroke-width:1.6;cursor:pointer}.mp .bb.dl{fill:#12301f;stroke:var(--grn)}.mp .bb.sel{stroke:#fff;stroke-width:2.4}
+.mp .bt{fill:var(--ink);font:700 11px ui-monospace,Consolas,monospace;text-anchor:middle;dominant-baseline:central;pointer-events:none}.mp .bn{fill:var(--mut);font:600 11px system-ui;pointer-events:none}.mp .home{fill:none;stroke:#fff;stroke-width:2}.mp .rt{fill:none;stroke:var(--amber);stroke-width:2;stroke-dasharray:6 5;opacity:.9}
+.mp .mc{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;background:rgba(24,26,32,.85);border:1px solid var(--line);border-radius:10px;overflow:hidden}.mp .mc button{width:36px;height:36px;border:0;background:none;color:var(--ink);font:500 18px/1 system-ui;cursor:pointer}.mp .mc button+button{border-top:1px solid var(--line)}.mp .mc button:disabled{color:var(--mut);cursor:default}
+.mp .mpp{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}.mp .mpp .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}.mp .mpp .it:last-child{border-bottom:0}.mp .mpp .it:hover{background:#1d2026}
+.mp .mpp b{font-size:15px}.mp .mpp .pr{font:700 16px ui-monospace,Consolas,monospace;color:var(--amber);text-align:right}.mp .mpp .it.dl .pr{color:var(--grn)}.mp .mpp small{color:var(--mut);font-size:12.5px}
+.mp .cd{padding:14px}.mp .cd h4{font:700 17px system-ui;margin:0 0 8px}.mp .cd .md{border-top:1px solid var(--line);padding:9px 0}.mp .cd .md b{font-size:14px}.mp .cd .md div{font-size:13px;color:var(--mut)}.mp .cd .md .big{font:700 18px ui-monospace,Consolas,monospace;color:var(--amber)}.mp .cd .md.off b{color:var(--mut);font-weight:500}.mp .cd .back{background:none;border:0;color:var(--amber);cursor:pointer;padding:0 0 8px;font:inherit;font-size:13px}
+@media (max-width:720px){.mp .mpw{grid-template-columns:1fr}.mp .mpp{max-height:none}}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .k{border-radius:18px;padding:14px 16px}.k small{color:var(--mut);font-size:13px}.k b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}
 .tools{display:flex;gap:8px;margin-bottom:10px}
@@ -179,6 +188,7 @@ td.none{color:#4a4d57}
 </div>
 <section class="watch" id="watch" hidden aria-label="Watched trips"></section>
 <section class="al" id="alerts" hidden aria-label="Cheap-trip alerts"></section>
+<section class="al mp" id="mapsec" hidden aria-label="Map of routes"></section>
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
 <div id="kp" class="kp"></div>
@@ -368,6 +378,61 @@ $("#alerts").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)
   const r=await fetch("/api/alerts",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json()).catch(x=>({error:String(x)}));
   $("#stat").textContent=r.error?r.error:"Alert added. The first scan runs within a few hours, then every three hours.";loadAlerts()}};
 if(HOSTED&&"serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+/* ---- Europe map of routes (hosted only): what the scouts have seen, per city and mode. Same idea as the stage desk map: outlines in /map.json (scripts/build_eumap.py), a bubble per city ---- */
+const MP={m:null,routes:[],deals:[],origin:"",sel:null,view:null,svg:null,pts:new Map(),on:false,moved:0};
+const cityKey=n=>String(n||"").split(",")[0].replace(/’/g," ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\(.*?\)/g," ").replace(/\bst\b\.?-?/g,"saint ").replace(/[^a-z]+/g," ").replace(/\s+/g," ").trim();
+const mkey=n=>{const k=cityKey(n);return (MP.m.alias[k]||k)};
+const sv=(t,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);return e};
+function mapIntro(){const el=$("#mapsec");if(!HOSTED){el.hidden=true;return}el.hidden=false;if(MP.on)return;
+ el.innerHTML=`<h3>Map of routes</h3><p class="wm">What the cloud has seen so far: where you can go from your city, what a return usually costs by bus and by flight, how long it takes and whether it is direct. It fills in as the scans run.</p><div class="wa" style="margin:0"><button data-a="map">Open the map</button></div>`}
+async function mapOpen(){const el=$("#mapsec");el.querySelector("button").disabled=true;
+ try{if(!MP.m)MP.m=await fetch("/map.json").then(r=>r.json());const d=await fetch("/api/map",{headers:kh()}).then(r=>r.json());MP.routes=d.routes||[];MP.deals=d.deals||[]}catch(e){el.querySelector("p").textContent="The map could not be loaded.";return}
+ MP.on=true;const o={};MP.routes.forEach(r=>o[r.origin]=(o[r.origin]||0)+1);MP.origin=Object.keys(o).sort((a,b)=>o[b]-o[a])[0]||(AL.alerts[0]&&AL.alerts[0].origin)||"Lyon";
+ const m=MP.m;el.innerHTML=`<h3>Map of routes from ${MP.origin}</h3><div class="mpw"><div class="mps"><svg role="group" aria-label="Map of routes" style="--ar:${m.w/m.h}"></svg><div class="mc"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="all" aria-label="Whole map">⌂</button></div></div><div class="mpp" id="mpp"></div></div><p class="wm" style="margin-top:8px">Number = typical return price of the cheapest mode · green = a deal right now · drag to move, Ctrl + scroll, pinch or + / − to zoom.</p>`;
+ MP.svg=el.querySelector("svg");MP.view={x:0,y:0,w:m.w,h:m.h};MP.sel=null;mapView(mapFit());mapPointers();mapDraw();mapPanel();
+ new ResizeObserver(()=>mapDraw()).observe(MP.svg)}
+function mapData(){const m=MP.m,by={};
+ for(const r of MP.routes){if(r.origin!==MP.origin)continue;const k=mkey(r.dest);if(!m.cities[k])continue;(by[k]||(by[k]={k,name:m.cities[k].name}))[r.mode]=r}
+ for(const d of MP.deals){if(d.origin!==MP.origin)continue;const k=mkey(d.dest);if(by[k])by[k].deal=Math.min(by[k].deal||1e9,d.total)}
+ for(const k in by){const p=[by[k].bus,by[k].flight].filter(Boolean).map(x=>x.typ);by[k].price=Math.min(...p)}return by}
+function mapView(v){const m=MP.m,w=Math.max(m.w/14,Math.min(m.w,v.w)),h=w*m.h/m.w;MP.view={x:Math.max(0,Math.min(m.w-w,v.x)),y:Math.max(0,Math.min(m.h-h,v.y)),w,h};const b=MP.view;MP.svg.setAttribute("viewBox",`${b.x} ${b.y} ${b.w} ${b.h}`);
+ const z=document.querySelectorAll("#mapsec [data-z]");if(z.length){z[0].disabled=b.w<=m.w/14+.5;z[1].disabled=b.w>=m.w-.5}}
+function mapDraw(){if(!MP.svg)return;const m=MP.m,svg=MP.svg,px=svg.getBoundingClientRect().width||600,u=MP.view.w/px;svg.replaceChildren();
+ svg.append(sv("path",{d:m.paths.o,class:"lo"}),sv("path",{d:m.paths.fr,class:"lf"}));const by=mapData(),home=m.cities[mkey(MP.origin)];
+ const sel=MP.sel&&by[MP.sel];if(sel&&home){svg.append(sv("line",{x1:home.x,y1:home.y,x2:m.cities[sel.k].x,y2:m.cities[sel.k].y,class:"rt","stroke-width":2*u}))}
+ for(const k in m.cities){if(by[k]||k===mkey(MP.origin))continue;svg.append(sv("circle",{cx:m.cities[k].x,cy:m.cities[k].y,r:3*u,class:"dot"}))}
+ if(home)svg.append(sv("circle",{cx:home.x,cy:home.y,r:9*u,class:"home","stroke-width":2*u}));
+ Object.values(by).sort((a,b)=>b.price-a.price).forEach(c=>{const p=m.cities[c.k],g=sv("g",{"data-k":c.k,style:"cursor:pointer"}),r=15*u;
+  g.append(sv("circle",{cx:p.x,cy:p.y,r,class:"bb"+(c.deal?" dl":"")+(MP.sel===c.k?" sel":""),"stroke-width":1.6*u}));
+  const t=sv("text",{x:p.x,y:p.y,class:"bt","font-size":11*u});t.textContent=Math.round(c.price);g.append(t);
+  if(MP.view.w<m.w*.75){const n=sv("text",{x:p.x,y:p.y+r+10*u,class:"bn","font-size":11*u,"text-anchor":"middle"});n.textContent=c.name;g.append(n)}svg.append(g)})}
+const mdur=x=>x.mins?Math.floor(x.mins/60)+"h"+String(x.mins%60).padStart(2,"0"):"";
+const mchg=x=>x.chg==null?"":x.chg===0?"direct":x.chg+" change"+(x.chg>1?"s":"");
+function mapPanel(){const el=$("#mpp"),by=mapData(),list=Object.values(by);if(!el)return;
+ if(MP.sel&&by[MP.sel]){const c=by[MP.sel],md=(l,x,ex)=>x?`<div class="md"><b>${l}</b><div class="big">${eur(x.typ)}<span style="font:12px system-ui;color:var(--mut)"> usually, return</span></div><div>${x.lo!=null?"cheapest seen "+eur(x.lo)+" · ":""}${[mdur(x)?"about "+mdur(x)+" one way":"",mchg(x)].filter(Boolean).join(" · ")}</div><div>${x.n} scan${x.n>1?"s":""}, last ${ago(x.last)}</div></div>`:`<div class="md off"><b>${l}: ${ex}</b></div>`;
+  el.innerHTML=`<div class="cd"><button class="back" data-a="mapback">‹ All destinations</button><h4>${MP.origin} → ${c.name}</h4>${c.deal?`<div class="md"><b style="color:var(--grn)">Deal right now: ${eur(c.deal)} return</b><div>See it under Deals right now above.</div></div>`:""}${md("Bus (Flixbus)",c.bus,"not seen yet")}${md("Flight (eDreams)",c.flight,"not seen yet")}<div class="md off"><b>Train: not scanned yet</b></div></div>`;return}
+ list.sort((a,b)=>a.price-b.price);
+ el.innerHTML=list.length?list.map(c=>`<div class="it${c.deal?" dl":""}" data-k="${c.k}"><b>${c.name}</b><span class="pr">${eur(c.price)}</span><small>${[c.bus?"bus":"",c.flight?"flight":""].filter(Boolean).join(" + ")}${[c.bus,c.flight].filter(Boolean).some(x=>x.chg===0)?" · direct possible":""}</small><small style="text-align:right">${c.deal?"deal now":"usually"}</small></div>`).join(""):`<div class="cd"><small style="color:var(--mut)">No prices yet. The scans fill this in over the first hours and days.</small></div>`}
+function mapFit(){const m=MP.m,by=mapData(),ps=Object.keys(by).map(k=>m.cities[k]),h=m.cities[mkey(MP.origin)];if(h)ps.push(h);if(!ps.length)return{x:0,y:0,w:m.w};
+ const x0=Math.min(...ps.map(p=>p.x)),x1=Math.max(...ps.map(p=>p.x)),y0=Math.min(...ps.map(p=>p.y)),y1=Math.max(...ps.map(p=>p.y)),pad=60,r=m.h/m.w;
+ const w=Math.max(m.w/3,x1-x0+2*pad,(y1-y0+2*pad)/r),cx=(x0+x1)/2,cy=(y0+y1)/2;return{x:cx-w/2,y:cy-w*r/2,w}}
+function mapSelect(k){MP.sel=k;const c=MP.m.cities[k];if(c){const w=MP.m.w/3;mapView({x:c.x-w/2,y:c.y-w*MP.m.h/MP.m.w/2,w})}mapDraw();mapPanel()}
+function mapZoom(f,cx,cy){const b=MP.view,w=b.w/f,h=w*MP.m.h/MP.m.w,fx=cx==null?.5:cx,fy=cy==null?.5:cy;mapView({x:b.x+b.w*fx-w*fx,y:b.y+b.h*fy-h*fy,w});mapDraw()}
+function mapPointers(){const svg=MP.svg,pts=MP.pts;let drag=null,pinch=null;pts.clear();
+ const rel=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ svg.addEventListener("pointerdown",e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);MP.moved=0;if(pts.size===1)drag={x:e.clientX,y:e.clientY,v:{...MP.view}};if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])};drag=null}});
+ addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>0&&pinch.d>0){mapZoom(d/pinch.d,.5,.5);pinch.d=d;MP.moved=9}return}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;MP.moved=Math.max(MP.moved,Math.hypot(dx,dy));if(MP.moved>5){svg.classList.add("dg");const sc=drag.v.w/svg.getBoundingClientRect().width;mapView({x:drag.v.x-dx*sc,y:drag.v.y-dy*sc,w:drag.v.w})}}});
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(pts.size===0){svg.classList.remove("dg");if(drag&&MP.moved>5)mapDraw();drag=null}};
+ addEventListener("pointerup",up);addEventListener("pointercancel",up);
+ svg.addEventListener("click",e=>{if(MP.moved>5)return;const g=e.target.closest("[data-k]");if(g)mapSelect(g.dataset.k);else if(MP.sel){MP.sel=null;mapDraw();mapPanel()}});
+ svg.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const [fx,fy]=rel(e);mapZoom(e.deltaY<0?1.25:1/1.25,fx,fy)},{passive:false})}
+$("#mapsec").onclick=e=>{const b=e.target.closest("button");const it=e.target.closest(".it[data-k]");if(it)return mapSelect(it.dataset.k);if(!b)return;
+ if(b.dataset.a==="map")mapOpen();if(b.dataset.a==="mapback"){MP.sel=null;mapView(mapFit());mapDraw();mapPanel()}
+ if(b.dataset.z==="in")mapZoom(1.6);if(b.dataset.z==="out")mapZoom(1/1.6);if(b.dataset.z==="all"){mapView(mapFit());mapDraw()}};
+mapIntro();
 loadAlerts();setInterval(loadAlerts,300000);addEventListener("hashchange",()=>{if(location.hash==="#deals")loadAlerts()});
 
 </script></body></html>

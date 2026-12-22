@@ -51,7 +51,7 @@ def day_fare(oid, did, day):
             p = v["price"]["total"]
             if best is None or p < best["price"]:
                 du = v["duration"]
-                best = {"day": day, "price": p, "minutes": du["hours"] * 60 + du["minutes"], "dep": v["departure"]["date"], "arr": v["arrival"]["date"]}
+                best = {"day": day, "price": p, "minutes": du["hours"] * 60 + du["minutes"], "dep": v["departure"]["date"], "arr": v["arrival"]["date"], "changes": max(len(v.get("legs", [])) - 1, 0)}
     if best:
         best["link"] = f"https://shop.global.flixbus.com/search?departureCity={oid}&arrivalCity={did}&rideDate={d.strftime('%d.%m.%Y')}&adult=1&_locale=fr"
     return best
