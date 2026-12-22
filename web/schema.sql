@@ -11,3 +11,4 @@ CREATE TABLE IF NOT EXISTS usual (alert TEXT NOT NULL, dest TEXT NOT NULL, t INT
 -- existing installs: ALTER TABLE usual ADD COLUMN lo REAL; ... mins INTEGER; ... chg INTEGER;  (done 2026-12-22)
 CREATE TABLE IF NOT EXISTS deals (alert TEXT NOT NULL, dest TEXT NOT NULL, out_day TEXT NOT NULL, ret_day TEXT NOT NULL, total REAL NOT NULL, why TEXT, usual REAL, out_dep TEXT, out_arr TEXT, ret_dep TEXT, ret_arr TEXT, out_link TEXT, ret_link TEXT, seen_t INTEGER NOT NULL, notified_t INTEGER, PRIMARY KEY (alert, dest, out_day, ret_day));
 CREATE TABLE IF NOT EXISTS subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, t INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS health (src TEXT PRIMARY KEY, state TEXT NOT NULL DEFAULT 'closed', kind TEXT, fails INTEGER NOT NULL DEFAULT 0, step INTEGER NOT NULL DEFAULT 0, oks INTEGER NOT NULL DEFAULT 0, cool_until INTEGER NOT NULL DEFAULT 0, last_ok INTEGER, last_fail INTEGER, last_error TEXT);

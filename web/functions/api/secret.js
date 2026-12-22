@@ -8,6 +8,7 @@ export async function onRequest({ request, env }) {
     const body = await request.text();
     if (body.length > 60000) return J({ error: "too big" }, 413);
     await env.DB.prepare("INSERT INTO secrets (name, value, t) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value, t = excluded.t").bind(name, body, Math.floor(Date.now() / 1000)).run();
+    if (name === "bbc") await env.DB.prepare("DELETE FROM health WHERE src = 'blablacar'").run();  // a fresh session capture clears "needs you"
     return J({ ok: true });
   }
   const row = await env.DB.prepare("SELECT value, t FROM secrets WHERE name = ?").bind(name).first();

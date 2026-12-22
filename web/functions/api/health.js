@@ -1,0 +1,26 @@
+import { J, okKey, okRunner } from "./_lib.js";
+import { report, gate, fresh } from "./_health.js";
+
+// GET (x-key or x-runner) -> {now, sources: {src: {mode, state, step, fails, until, kind, reason, last_ok, last_fail}}}   (only sources that have a row)
+// POST (x-runner) {src, ok, error} -> report one outcome to that source's circuit breaker.   DELETE ?src= (x-key) -> reset it by hand.
+export async function onRequest({ request, env }) {
+  const now = Math.floor(Date.now() / 1000), url = new URL(request.url);
+  const runner = okRunner(request, env), owner = okKey(request, env);
+  if (!runner && !owner) return J({ error: "no" }, 401);
+  if (request.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT * FROM health").all();
+    const sources = {};
+    for (const r of results) { const g = gate(r, now); sources[r.src] = { ...g, state: r.state, step: r.step, fails: r.fails, last_ok: r.last_ok, last_fail: r.last_fail, kind: r.kind, reason: r.last_error }; }
+    return J({ now, sources });
+  }
+  if (request.method === "DELETE" && owner) { await env.DB.prepare("DELETE FROM health WHERE src = ?").bind(url.searchParams.get("src") || "").run(); return J({ ok: true }); }
+  if (request.method !== "POST" || !runner) return J({ error: "method" }, 405);
+  const b = await request.json(), src = String(b.src || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 24);
+  if (!src) return J({ error: "src" }, 400);
+  const row = (await env.DB.prepare("SELECT * FROM health WHERE src = ?").bind(src).first()) || fresh();
+  const n = report(row, !!b.ok, b.error, now);
+  await env.DB.prepare(`INSERT INTO health (src, state, kind, fails, step, oks, cool_until, last_ok, last_fail, last_error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(src) DO UPDATE SET state = excluded.state, kind = excluded.kind, fails = excluded.fails, step = excluded.step, oks = excluded.oks, cool_until = excluded.cool_until, last_ok = excluded.last_ok, last_fail = excluded.last_fail, last_error = excluded.last_error`)
+    .bind(src, n.state, n.kind, n.fails, n.step, n.oks, n.cool_until, n.last_ok, n.last_fail, n.last_error).run();
+  return J({ ok: true, state: n.state, until: n.state === "open" ? n.cool_until : null });
+}

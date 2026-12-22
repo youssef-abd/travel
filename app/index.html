@@ -126,6 +126,7 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .mp .mpp b{font-size:15px}.mp .mpp .pr{font:700 16px ui-monospace,Consolas,monospace;color:var(--amber);text-align:right}.mp .mpp .it.dl .pr{color:var(--grn)}.mp .mpp small{color:var(--mut);font-size:12.5px}
 .mp .cd{padding:14px}.mp .cd h4{font:700 17px system-ui;margin:0 0 8px}.mp .cd .md{border-top:1px solid var(--line);padding:9px 0}.mp .cd .md b{font-size:14px}.mp .cd .md div{font-size:13px;color:var(--mut)}.mp .cd .md .big{font:700 18px ui-monospace,Consolas,monospace;color:var(--amber)}.mp .cd .md.off b{color:var(--mut);font-weight:500}.mp .cd .back{background:none;border:0;color:var(--amber);cursor:pointer;padding:0 0 8px;font:inherit;font-size:13px}
 @media (max-width:720px){.mp .mpw{grid-template-columns:1fr}.mp .mpp{max-height:none}}
+.hs{margin:0 2px 10px;font-size:13px;color:var(--mut);display:flex;gap:6px 14px;flex-wrap:wrap}.hs b{color:var(--amber);font-weight:600}.hs button{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .k{border-radius:18px;padding:14px 16px}.k small{color:var(--mut);font-size:13px}.k b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}
 .tools{display:flex;gap:8px;margin-bottom:10px}
@@ -191,6 +192,7 @@ td.none{color:#4a4d57}
 <section class="al mp" id="mapsec" hidden aria-label="Map of routes"></section>
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
+<div class="hs" id="srcs" hidden aria-live="polite"></div>
 <div id="kp" class="kp"></div>
 <div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button><button aria-pressed="false" data-m="plane">Flights</button></div>
 <div id="live" class="live" aria-live="off"></div>
@@ -433,6 +435,12 @@ $("#mapsec").onclick=e=>{const b=e.target.closest("button");const it=e.target.cl
  if(b.dataset.a==="map")mapOpen();if(b.dataset.a==="mapback"){MP.sel=null;mapView(mapFit());mapDraw();mapPanel()}
  if(b.dataset.z==="in")mapZoom(1.6);if(b.dataset.z==="out")mapZoom(1/1.6);if(b.dataset.z==="all"){mapView(mapFit());mapDraw()}};
 mapIntro();
+async function loadHealth(){const el=$("#srcs");if(!HOSTED||!localStorage.getItem("tkey"))return;let d;try{d=await fetch("/api/health",{headers:kh()}).then(r=>r.json())}catch(e){return}
+ const rows=Object.entries(d.sources||{}).filter(([k,v])=>v.mode&&v.mode!=="ok");el.hidden=!rows.length;if(!rows.length)return;
+ const nm=k=>(SELL[k]&&SELL[k][0])||k,left=u=>{const m=Math.max(1,Math.round((u-d.now)/60));return m<90?m+" min":Math.round(m/60)+" h"};
+ el.innerHTML=rows.map(([k,v])=>`<span><b>${nm(k)}</b> ${v.kind==="needs_you"?"needs you: "+(v.reason||"action needed"):v.mode==="probe"?"is being re-tested with one search":"paused "+(v.kind==="blocked"?"(blocked) ":"(errors) ")+"for another "+left(v.until)+" · step "+v.step} <button data-reset="${k}">reset</button></span>`).join("")}
+$("#srcs").onclick=async e=>{const b=e.target.closest("[data-reset]");if(!b)return;await fetch("/api/health?src="+b.dataset.reset,{method:"DELETE",headers:kh()});loadHealth()};
+loadHealth();setInterval(loadHealth,300000);
 loadAlerts();setInterval(loadAlerts,300000);addEventListener("hashchange",()=>{if(location.hash==="#deals")loadAlerts()});
 
 </script></body></html>

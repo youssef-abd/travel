@@ -70,7 +70,7 @@ def scan(origin, dest, nmin, nmax, horizon, pool):
         try: res.append(j.result())
         except Exception: res.append(None); bad += 1
     if bad > len(jobs) // 3:  # Flixbus was refusing us: do not report a half-empty scan as "no trips"
-        return None
+        raise RuntimeError("Flixbus refused too many requests")
     n = len(out_days)
     return [r for r in res[:n] if r], [r for r in res[n:] if r]
 
@@ -96,16 +96,26 @@ def main():
         return
     url, key = os.environ["HOSTED_URL"].rstrip("/"), os.environ["RUNNER_SECRET"]
     h = {"x-runner": key}
+    import health
+    g = health.status().get("flixbus", {"mode": "ok"})
+    if g["mode"] == "paused":
+        return                      # circuit breaker open: do not touch Flixbus until its cooldown ends
+    probe, ok_any, bad = g["mode"] == "probe", False, None
     plan = C.get(url + "/api/scout", headers=h, timeout=30).json()
     with ThreadPoolExecutor(THREADS) as pool:
         for a in plan["alerts"]:
             for dest in pick_dests(a, plan["scanned"]):
                 try:
                     r = scan(a["origin"], dest, a["nmin"], a["nmax"], a["horizon"], pool)
-                except Exception:
-                    r = None
+                except Exception as e:
+                    bad = str(e); r = None
+                    if probe: break
                 if r is None: continue
                 C.post(url + "/api/scout", headers=h, json={"alert": a["id"], "dest": dest, "out": r[0], "ret": r[1]}, timeout=60)
+                ok_any = True
+                if probe: break     # half-open: one destination is enough to know
+    if ok_any: health.report("flixbus", True)
+    elif bad: health.report("flixbus", False, bad)
 
 
 if __name__ == "__main__":
