@@ -36,7 +36,10 @@ def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every s
                 box["prices"].append(None); continue
             try:
                 page.locator("button:has-text('Weiter')").nth(i).click(timeout=6000); time.sleep(9)
-                found = [num(x) for x in re.findall(r"(\d+,\d\d)\s*€", page.inner_text("body"))]
+                body = page.inner_text("body")
+                if i < 2:
+                    box.setdefault("detail", []).append(body[:3500])  # kept in the result text so the price rules can be checked against a real page
+                found = [num(x) for x in re.findall(r"(\d+,\d\d)\s*€", body)]
                 box["prices"].append(min(found) if found else None)
                 page.go_back(wait_until="domcontentloaded"); time.sleep(9)
                 if not page.locator("button:has-text('Weiter')").count():
@@ -49,7 +52,7 @@ def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every s
     fetch("https://www.bahn.de/", act)
     if "error" in box:
         raise LookupError(box["error"])
-    return parse(box["text"], date, box["link"], box.get("prices", [])), "URL " + box["link"] + "\nPRICES " + str(box.get("prices")) + "\n" + box["text"]
+    return parse(box["text"], date, box["link"], box.get("prices", [])), "URL " + box["link"] + "\nPRICES " + str(box.get("prices")) + "\n" + box["text"] + "\nDETAIL " + "\n--DETAIL--\n".join(box.get("detail", []))
 
 
 CARD = re.compile(r"(\d\d:\d\d) \| – \| (\d\d:\d\d) \| Dauer: \| [^|]*\| (\d+h(?: \d+min)?)(.*?)(?=\d\d:\d\d \| – \| \d\d:\d\d \| Dauer|Spätere Verbindungen|$)", re.S)
