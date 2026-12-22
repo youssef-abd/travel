@@ -30,4 +30,18 @@ let f = report(c, false, "blocked", c.last_ok + 5 * BURST, mid); ok(f.step === c
 let n = report(fresh(), false, "no saved session yet", T0); ok(gate(n, T0 + 10 * 86400).mode === "paused", "needs_you stays paused for days");
 // benign changes nothing
 ok(report(fresh(), false, "LookupError no airport code for X", T0).state === "closed", "benign errors are ignored");
+
+// push texts on state changes
+{
+  const { healthNote } = await import("../functions/api/health.js");
+  const base = { state: "closed", step: 0, kind: null, cool_until: 0, last_error: null };
+  const open1 = { state: "open", step: 1, kind: "blocked", cool_until: 3600, last_error: "BLOCKED: Cloudflare" };
+  const t = (n, c) => ok(c, n);
+  t("pause note", /paused: blocked/.test(healthNote("omio", base, open1, 0).title));
+  t("still failing note", /still failing/.test(healthNote("omio", open1, { ...open1, step: 2, cool_until: 7200 }, 0).title));
+  t("back note", /is back/.test(healthNote("omio", open1, base, 0).title));
+  t("needs you note", /needs you/.test(healthNote("blablacar", base, { ...base, state: "needs_you", last_error: "session expired" }, 0).title));
+  t("nothing when still closed", healthNote("omio", base, base, 0) === null);
+}
+
 process.exit(bad ? 1 : 0);
