@@ -25,16 +25,33 @@ def _place(s, text):
     raise LookupError(f"BlaBlaCar: no place found for '{text}'")
 
 
+MAXPAGES = 5
+
+
 def search(origin, dest, date):
     s = _secret()
     p = dict(s["trip_params"])
     p.update({"from_place_id": _place(s, origin), "to_place_id": _place(s, dest), "departure_date": date})
-    r = C.get(s["trip_url"], params=p, headers=s["headers"], cookies=s["cookies"], impersonate="chrome", timeout=40)
-    if r.status_code in (401, 403) or "captcha" in r.text[:400].lower():
-        raise LookupError("BlaBlaCar session expired. Run bbc_session.cmd on your PC")
-    r.raise_for_status()
     link = "https://www.blablacar.fr/search?" + U.urlencode({"fn": origin, "tn": dest, "db": date, "transport_type": "BUS"})
-    return parse(r.json(), date, link), ""
+    rows, cur = [], None
+    for _ in range(MAXPAGES):  # a page holds about 10 trips; the answer names the next one in pagination.next_cursor
+        q = dict(p)
+        if cur:
+            q["from_cursor"] = cur
+        r = C.get(s["trip_url"], params=q, headers=s["headers"], cookies=s["cookies"], impersonate="chrome", timeout=40)
+        if r.status_code in (401, 403) or "captcha" in r.text[:400].lower():
+            if rows:
+                break  # keep what the earlier pages gave
+            raise LookupError("BlaBlaCar session expired. Run bbc_session.cmd on your PC")
+        r.raise_for_status()
+        j = r.json()
+        page = parse(j, date, link)
+        rows += page
+        nxt = ((j.get("results_content") or {}).get("results") or {}).get("pagination", {}).get("next_cursor")
+        if not page or not nxt or nxt == cur:
+            break
+        cur = nxt
+    return rows, ""
 
 
 def parse(j, date, link):
