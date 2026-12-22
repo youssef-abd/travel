@@ -16,6 +16,8 @@ body::after{content:"";position:fixed;right:-10%;bottom:-20%;width:60vw;height:5
 .sum{display:none;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:8px 4px;min-height:44px;cursor:pointer;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .sum b{color:var(--amber);font-weight:600}
 @media (max-width:820px){
+ .w{padding-bottom:96px}nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;gap:0;justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(16,17,20,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+ nav.tabs button{flex:1;flex-direction:column;gap:2px;min-height:52px;padding:4px 6px;border:0;border-radius:12px;background:transparent;font:600 11px system-ui}nav.tabs button[aria-current=page]{background:transparent;color:var(--amber);border:0}nav.tabs .dot{top:6px;right:calc(50% - 20px)}
  .dock{position:static}.dock.st{position:sticky}
  .row1{flex-wrap:nowrap;gap:6px}.seg button{padding:6px 9px;font-size:13px}
  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row2 label{min-width:0}.row2 input,.row2 .rng{width:100%;min-width:0}
@@ -128,6 +130,16 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .mp .cd{padding:14px}.mp .cd h4{font:700 17px system-ui;margin:0 0 8px}.mp .cd .md{border-top:1px solid var(--line);padding:9px 0}.mp .cd .md b{font-size:14px}.mp .cd .md div{font-size:13px;color:var(--mut)}.mp .cd .md .big{font:700 18px ui-monospace,Consolas,monospace;color:var(--amber)}.mp .cd .md.off b{color:var(--mut);font-weight:500}.mp .cd .back{background:none;border:0;color:var(--amber);cursor:pointer;padding:0 0 8px;font:inherit;font-size:13px}
 @media (max-width:720px){.mp .mpw{grid-template-columns:1fr}.mp .mpp{max-height:none}}
 .hs{margin:0 2px 10px;font-size:13px;color:var(--mut);display:flex;gap:6px 14px;flex-wrap:wrap}.hs b{color:var(--amber);font-weight:600}.hs button{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.top{display:flex;align-items:center;justify-content:space-between}.top .brand{margin-bottom:14px}
+.gear{position:relative;width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}.gear:hover,.gear[aria-current=page]{color:var(--ink);background:rgba(255,255,255,.06)}
+.dot{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px var(--bg)}.gear .dot{top:9px;right:9px}
+.tabs{display:flex;gap:6px;margin:0 0 14px}.tabs button{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mut);font:600 14px system-ui;cursor:pointer}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-current=page]{background:var(--ink);color:#16130a;border-color:var(--ink)}.tabs .dot{top:8px;right:10px}
+.tabs button svg{flex:none}.view[hidden]{display:none}
+.al .hs{display:block}.sr b{color:var(--ink);font-weight:600}.sr{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}.sr .ok{color:var(--grn)}.sr .bd{color:var(--amber)}.sr button{background:none;border:0;color:var(--mut);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.need{margin:0 0 10px;padding:10px 14px;border-radius:14px;border:1px solid #6b5316;background:#2a2210;font-size:14px}.need a{color:var(--amber);cursor:pointer;text-decoration:underline;margin-left:6px}
+.tools .wtb{margin-left:auto;border-color:var(--amber);color:var(--amber)}.tools .wtb:hover{background:#ffb81c1f}
+.alf-d{margin:6px 0 12px}.alf-d>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;font-size:14px;font-weight:600}.alf-d>summary::-webkit-details-marker{display:none}.alf-d[open]>summary{border-color:var(--amber);color:var(--amber)}.alf-d .alf{margin-top:10px}
 .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .k{border-radius:18px;padding:14px 16px}.k small{color:var(--mut);font-size:13px}.k b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.k span{color:var(--mut);font-size:13px}
 .tools{display:flex;gap:8px;margin-bottom:10px}
@@ -167,7 +179,14 @@ td.none{color:#4a4d57}
 @media (max-width:820px){.kp{grid-template-columns:repeat(3,1fr);gap:8px}.k{padding:10px 10px;border-radius:14px}.k small,.k span{font-size:11px;line-height:1.25}.k b{font-size:19px}.tm b{font-size:20px}.f{font-size:17px}.tot{gap:2px}summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:10px;padding:12px 12px}.leg{grid-column:1/2}.tot{grid-column:2;grid-row:1/3;align-self:start}.chev{grid-column:3;grid-row:1}.cal{width:calc(100% - 28px)}.rng{width:100%}label{flex:1 1 140px}input{width:100%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><div class="w">
-<div class="brand"><img src="/logo.svg" alt="" width="34" height="34"><span>Travel<i>.</i></span></div>
+<header class="top"><div class="brand"><img src="/logo.svg" alt="" width="34" height="34"><span>Travel<i>.</i></span></div>
+<button class="gear" id="gear" type="button" aria-label="Settings" title="Settings" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i class="dot" id="gdot" hidden></i></button></header>
+<nav class="tabs" id="tabs" aria-label="Sections" hidden>
+ <button type="button" data-v="search" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span></button>
+ <button type="button" data-v="watch"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span>Watching</span><i class="dot" id="wdot" hidden></i></button>
+ <button type="button" data-v="map"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Map</span></button>
+</nav>
+<main class="view" id="v-search">
 <div class="dock">
 <form class="search glass" onsubmit="return false" aria-label="Search">
  <button type="button" class="sum" id="sum" aria-label="Edit search"></button>
@@ -181,24 +200,31 @@ td.none{color:#4a4d57}
   <label><span id="l1"></span><button type="button" class="rng" id="b1" aria-expanded="false"></button></label>
   <label id="w2"><span id="l2"></span><button type="button" class="rng" id="b2" aria-expanded="false"></button></label>
   <div class="acts">
-  <button class="go ghost" id="wt" type="button" hidden title="Save this trip: it is searched every hour and the price history is kept">Save trip</button>
   <button class="go" id="go">Search</button>
   </div>
  </div>
 </form>
 <div class="cal glass" id="cal"><h2><button id="pm" aria-label="Previous month">‹</button><span id="ct"></span><button id="nm" aria-label="Next month">›</button></h2><div class="g" id="cg"></div><p class="hint" id="ch"></p></div>
 </div>
-<section class="watch" id="watch" hidden aria-label="Watched trips"></section>
-<section class="al" id="alerts" hidden aria-label="Cheap-trip alerts"></section>
-<section class="al mp" id="mapsec" hidden aria-label="Map of routes"></section>
+<div class="need" id="need" hidden></div>
 <div class="stat" id="stat" aria-live="polite">Type a destination, pick your dates and press Search. Nothing shows until you do: a search takes about 5 minutes, and trips appear as each seller answers.</div>
 <div class="chk" id="chk"></div>
-<div class="hs" id="srcs" hidden aria-live="polite"></div>
 <div id="kp" class="kp"></div>
-<div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button><button aria-pressed="false" data-m="plane">Flights</button></div>
+<div class="tools" id="tools" hidden><button aria-pressed="true" data-m="all">All</button><button aria-pressed="false" data-m="train">Trains</button><button aria-pressed="false" data-m="bus">Buses</button><button aria-pressed="false" data-m="plane">Flights</button><button type="button" class="wtb" id="wt" title="Search this trip every hour and keep the price history; see it under Watching">Watch this trip</button></div>
 <div id="live" class="live" aria-live="off"></div>
 <div class="board" id="board"></div>
 <p class="note" id="note"></p>
+</main>
+<section class="view" id="v-watch" hidden aria-label="Watching">
+ <div class="al" id="dealsec"></div>
+ <section class="watch" id="watch" hidden aria-label="Watched trips"></section>
+ <section class="al" id="alerts" hidden aria-label="Cheap-trip alerts"></section>
+</section>
+<section class="view" id="v-map" hidden aria-label="Map of routes"><section class="al mp" id="mapsec" hidden aria-label="Map of routes"></section></section>
+<section class="view" id="v-set" hidden aria-label="Settings">
+ <div class="al"><h3>Notifications</h3><div id="notif"></div></div>
+ <div class="al"><h3>Sources</h3><div class="hs" id="srcs" aria-live="polite"></div></div>
+</section>
 </div>
 <script>
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],MONS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],MONF=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -257,7 +283,7 @@ function board(){const pairs=model().slice(0,8);tiles(model());
  $("#board").innerHTML=pairs.map((p,i)=>{const a=p.O[0],b=p.R&&p.R[0],k=p.o+"|"+(p.r||"");return `<details data-k="${k}" class="${i===0?"best":""}" ${OPEN.has(k)?"open":""}><summary>${legHtml("OUT",p.o,a)}${b?legHtml("BACK",p.r,b):'<span class="leg"></span>'}<span class="tot" data-t="${eur(p.tot).replace(" €","€")}" data-k="${k}" aria-label="${eur(p.tot)}"></span><span class="chev">›</span></summary><div class="body">${matrix("Outbound",dl(p.o)+" · "+$("#from").value+" to "+$("#to").value,p.O)}${p.R?matrix("Return",dl(p.r)+" · "+$("#to").value+" to "+$("#from").value,p.R):""}</div></details>`}).join("");
  document.querySelectorAll(".tot").forEach((el,i)=>{const t=el.dataset.t;if(TOTS[el.dataset.k]===t){el.innerHTML=[...t].map(c=>`<span class="f">${c}</span>`).join("")}else{flap(el,t,i*80);TOTS[el.dataset.k]=t}});
  $("#tools").hidden=!pairs.length}
-$("#tools").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.m;document.querySelectorAll("#tools button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(SNAP)board()};
+$("#tools").onclick=e=>{const b=e.target.closest("button[data-m]");if(!b)return;mode=b.dataset.m;document.querySelectorAll("#tools button[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));if(SNAP)board()};
 /* ---- run ---- */
 function chipsCompact(){const P=SNAP?SNAP.progress:{},names=SNAP?SNAP.sellers:Object.keys(SELL);
  $("#chk").innerHTML=names.filter(n=>SELL[n]).map(n=>{const p=P[n];let c="";if(p){if(p.done>=p.total&&p.total)c=!p.rows?"err":(p.fail&&p.fail.length?"part":"on");else if(p.done||SNAP.stage==="search")c="run"}return `<span class="c ${c}" ${p&&p.error?`title="${p.error.replace(/"/g,"'")}"`:""}>${logo(SELL[n][1])}${SELL[n][0]}</span>`}).join("")+`<span class="c pc" title="Needs your PC and a human check; not connected yet">${logo("tl")}Trainline · PC</span>`}
@@ -298,7 +324,7 @@ function liveSync(){const box=$("#live");if(!box)return;const want=runningSet(),
 let BUSY=false;
 function chips(){chipsCompact();liveSync()}
 function status(){if(!SNAP)return;const nd=(SNAP.deep.out||[]).length+(SNAP.deep.ret||[]).length,n=Object.keys(SELL).length,s=SNAP.elapsed;
- $("#stat").textContent=SNAP.stage==="scan"?`Scanning prices for every day in your range… ${s}s`:SNAP.stage==="search"?`Searching the ${nd} cheapest day${nd>1?"s":""} on ${n} sellers… ${s}s`:SNAP.stage==="done"?`Done in ${s}s. ${nd} day${nd>1?"s":""} searched on ${n} sellers.`:"Starting…"}
+ $("#stat").textContent=SNAP.stage==="scan"?`Scanning prices for every day in your range… ${s}s`:SNAP.stage==="search"?`Searching the ${nd} cheapest day${nd>1?"s":""} on ${n} sellers… ${s}s`:SNAP.stage==="done"?`Done${s==null?"":" in "+(s>=90?Math.round(s/60)+" min":s+"s")}. ${nd} day${nd>1?"s":""} searched on ${n} sellers.`:"Starting…"}
 async function poll(id){try{const r=await fetch("/api/job?id="+id),j=await r.json();if(j.error&&!j.stage){BUSY=false;$("#go").disabled=false;$("#stat").textContent="That run is no longer stored. Press refresh on the watched trip, or search again.";chips();return}SNAP=j;SNAPAT=Date.now();BUSY=!j.done;status();chips();if(j.stage==="search"||j.stage==="done")board();
   if(j.done){$("#go").disabled=false;timer=null;const part=Object.entries(j.progress).filter(([k,p])=>p.rows&&p.fail&&p.fail.length).map(([k,p])=>`${SELL[k]?SELL[k][0]:k} missed ${p.fail.length} of ${p.total} days`);const errs=Object.entries(j.progress).filter(([k,p])=>p.error&&!p.rows).map(([k,p])=>`${SELL[k]?SELL[k][0]:k}: ${p.error}`);
    $("#note").innerHTML=`Every price is a link to that seller, to book there.`+(errs.length?` <span class="err">No result from: ${errs.join(" · ")}</span>`:"")+(part.length?` <span class="err">Partial: ${part.join(" · ")}</span>`:"");return}}catch(e){$("#stat").textContent="Lost the connection to the app. Is start.cmd still running?";$("#go").disabled=false;return}
@@ -330,7 +356,7 @@ function renderWatches(){const el=$("#watch");if(!HOSTED){el.hidden=true;return}
   return `<div class="wc ${w.running?"chk2":""}" data-w="${w.id}"><div><b>${w.label}</b><div class="wm">${when} · updated ${ago(w.last_t)}</div>${spark(h)}</div>
    <div class="wp">${last!=null?eur(last):"…"}<small>${d==null?"cheapest total":(d===0?"no change":(d<0?"▼ ":"▲ ")+eur(Math.abs(d))+" since first check")}</small></div>
    <div class="wa"><button data-a="open">Open latest</button><button data-a="now">Refresh now</button><button data-a="rm" class="rm">Stop watching</button></div></div>`}).join("")+"</div>"}
-async function loadWatches(){if(!HOSTED)return;$("#wt").hidden=false;if(!localStorage.getItem("tkey")){renderWatches();return}try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches();$("#wt").hidden=false}catch(e){}}
+async function loadWatches(){if(!HOSTED)return;if(!localStorage.getItem("tkey")){renderWatches();return}try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches()}catch(e){}}
 function openWatch(w){const p=w.params;$("#from").value=p.from;$("#to").value=p.to;ST.t=p.ret_a?"ret":"one";ST.f=(p.out_a===p.out_b&&(!p.ret_a||p.ret_a===p.ret_b))?"exact":"flex";dep={a:p.out_a,b:p.out_b};ret={a:p.ret_a||plus(24),b:p.ret_b||plus(29)};modes();
  clearTimeout(timer);SNAP=null;liveSync();TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";if(!w.last_job){$("#stat").textContent="No run stored yet.";return}BUSY=true;chips();$("#stat").textContent="Loading the latest check…";scrollTo({top:0,behavior:"smooth"});poll(w.last_job)}
 $("#watch").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const w=WL.find(x=>x.id===b.closest("[data-w]").dataset.w);if(!w)return;
@@ -341,7 +367,7 @@ $("#wt").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.
  if(!localStorage.getItem("tkey")){const k=prompt("Access key");if(!k)return;localStorage.setItem("tkey",k)}
  const params={from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b};if(ST.t==="ret"){params.ret_a=ret.a;params.ret_b=ST.f==="exact"?ret.a:ret.b}
  const r=await fetch("/api/watch",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify({params})}).then(r=>r.json()).catch(e=>({error:String(e)}));
- $("#stat").textContent=r.error?r.error:"Saved under Saved trips below. The first check is running now, then every hour.";await loadWatches()};
+ $("#stat").textContent=r.error?r.error:"Saved. The first check is running now, then every hour: see it under Watching.";await loadWatches()};
 loadWatches();setInterval(()=>{if(WL.length)renderWatches()},60000);setInterval(loadWatches,180000);
 /* ---- cheap-trip alerts (hosted only): no dates, the cloud looks at the next 45 days and pushes a notification when a return trip is cheap ---- */
 let AL={alerts:[],deals:[],subs:0},PUSHON=false;
@@ -357,21 +383,23 @@ function renderAlerts(){const el=$("#alerts");if(!HOSTED){el.hidden=true;return}
   const lrn=a.learning?"":" · still learning usual prices";
   return `<div class="wc" data-al="${a.id}"><div><b>${left}</b><div class="wm">${a.nmin}–${a.nmax} nights · next ${a.horizon} days${a.max_price?" · under "+eur(a.max_price):""}</div><div class="wm">${st}${a.kind==="route"&&!a.max_price?lrn:""}</div></div><div class="wa" style="grid-column:auto"><button data-a="rm" class="rm">Remove</button></div></div>`}).join("");
  const dl=AL.deals.map(d=>`<div class="wc" id="${d.alert}-${d.dest}"><div><b>${d.origin} → ${d.dest}</b><div class="wm">${dd(d.out_day)} ${hm(d.out_dep)} → back ${dd(d.ret_day)} ${hm(d.ret_dep)}${d.why?" · "+d.why:""}</div></div><div class="wp">${eur(d.total)}<small>return, ${/\(flight\)$/.test(d.dest)?"eDreams":"Flixbus"}</small></div><div class="wa">${/\(flight\)$/.test(d.dest)?(d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener">See flights on eDreams</a>`:""):(d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener">Outbound</a>`:"")+(d.ret_link?`<a href="${d.ret_link}" target="_blank" rel="noopener">Return</a>`:"")}</div></div>`).join("");
- el.innerHTML=`<h3>Cheap-trip alerts · no dates needed</h3><p class="wm">Leave the destination empty to see good deals from anywhere. The cloud checks buses every few hours (next 45 days) and flights a few times a day (Fridays 2, 4 and 6 weeks ahead, back after 3 nights), and sends a notification when a round trip is well below its usual price.</p>${pb}
- <form class="alf" onsubmit="return false"><label>From<input id="af" value="Lyon"></label><label>To (optional)<input id="at" placeholder="anywhere"></label><label>Nights<span style="display:flex;gap:6px"><input class="n" id="an" type="number" min="1" max="14" value="2"><span class="dash">–</span><input class="n" id="ax" type="number" min="1" max="14" value="4"></span></label><label>Max €<input class="m" id="am" type="number" min="1" placeholder="auto"></label><button class="go ghost" id="aadd" type="button">Add alert</button></form>
+ const wasOpen=!!(el.querySelector("details")&&el.querySelector("details").open);
+ $("#notif").innerHTML=pb;$("#wdot").hidden=!AL.deals.length;
+ $("#dealsec").innerHTML=`<h3 id="deals">Deals right now</h3>`+(dl?`<div class="wl dl">${dl}</div>`:`<p class="wm">Nothing cheap enough at the moment. Deals show up here and on your phone as the scans come in.</p>`);
+ el.innerHTML=`<h3>Alerts · no dates needed</h3><p class="wm">Pick a route, or leave To empty to watch good deals from anywhere. You get a notification when a round trip is well below its usual price.</p>
  <div class="wl">${al||`<p class="wm">No alerts yet.</p>`}</div>
- ${dl?`<h3 id="deals" style="margin-top:16px">Deals right now</h3><div class="wl dl">${dl}</div>`:`<h3 id="deals" style="margin-top:16px">Deals right now</h3><p class="wm">Nothing cheap enough at the moment. Deals show up here and on your phone as the scans come in.</p>`}`;for(const id in keep){const i=el.querySelector("#"+id);if(i)i.value=keep[id]}}
+ <details class="alf-d"${wasOpen?" open":""}><summary>New alert</summary><form class="alf" onsubmit="return false"><label>From<input id="af" value="Lyon"></label><label>To (optional)<input id="at" placeholder="anywhere"></label><label>Nights<span style="display:flex;gap:6px"><input class="n" id="an" type="number" min="1" max="14" value="2"><span class="dash">–</span><input class="n" id="ax" type="number" min="1" max="14" value="4"></span></label><label>Max €<input class="m" id="am" type="number" min="1" placeholder="auto"></label><button class="go ghost" id="aadd" type="button">Add alert</button></form></details>`;for(const id in keep){const i=el.querySelector("#"+id);if(i)i.value=keep[id]}}
 async function loadAlerts(){if(!HOSTED||!localStorage.getItem("tkey")){renderAlerts();return}
  try{const r=await fetch("/api/alerts",{headers:kh()});if(r.ok)AL=await r.json()}catch(e){}
  try{if("serviceWorker" in navigator&&"PushManager" in window){const reg=await navigator.serviceWorker.getRegistration();PUSHON=!!(reg&&await reg.pushManager.getSubscription())}}catch(e){}
- renderAlerts();if(location.hash==="#deals")$("#deals")&&$("#deals").scrollIntoView()}
+ renderAlerts()}
 async function pushOn(){try{const reg=await navigator.serviceWorker.register("/sw.js");await navigator.serviceWorker.ready;
  if(await Notification.requestPermission()!=="granted"){$("#stat").textContent="Notifications are blocked for this site: allow them in the browser or phone settings.";return}
  const k=await fetch("/api/sub",{headers:kh()}).then(r=>r.json());if(!k.key)throw new Error(k.error||"push is not set up");
  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)});
  const r=await fetch("/api/sub",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify(sub)}).then(r=>r.json());if(!r.ok)throw new Error(r.error||"could not save");
  PUSHON=true;$("#stat").textContent="Notifications are on for this device. Press Send a test notification to check.";renderAlerts()}catch(e){$("#stat").textContent="Could not turn notifications on: "+(e.message||e)}}
-$("#alerts").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;
+const alClick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;
  if(b.dataset.a==="on")return pushOn();
  if(b.dataset.a==="test"){b.disabled=true;const r=await fetch("/api/sub?test=1",{method:"POST",headers:kh()}).then(r=>r.json()).catch(x=>({error:String(x)}));$("#stat").textContent=r.ok?"Test sent: it should arrive on this device in a few seconds.":"The test did not go through"+(r.error?": "+r.error:"")+(r.gone?" (this device's subscription had expired: turn notifications on again)":"");b.disabled=false;return}
  if(b.dataset.a==="off"){const reg=await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub){await fetch("/api/sub?endpoint="+encodeURIComponent(sub.endpoint),{method:"DELETE",headers:kh()});await sub.unsubscribe()}PUSHON=false;renderAlerts();return}
@@ -380,6 +408,7 @@ $("#alerts").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)
   const body={origin:$("#af").value,dest:$("#at").value,nmin:$("#an").value,nmax:$("#ax").value,max_price:$("#am").value};
   const r=await fetch("/api/alerts",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json()).catch(x=>({error:String(x)}));
   $("#stat").textContent=r.error?r.error:"Alert added. The first scan runs within a few hours, then every three hours.";loadAlerts()}};
+$("#alerts").onclick=alClick;$("#notif").onclick=alClick;
 if(HOSTED&&"serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 
 /* ---- Europe map of routes (hosted only): what the scouts have seen, per city and mode. Same idea as the stage desk map: outlines in /map.json (scripts/build_eumap.py), a bubble per city ---- */
@@ -441,12 +470,31 @@ $("#mapsec").onclick=e=>{const b=e.target.closest("button");const it=e.target.cl
  if(b.dataset.a==="map")mapOpen();if(b.dataset.a==="mapback"){MP.sel=null;mapView(mapFit());mapDraw();mapPanel()}
  if(b.dataset.z==="in")mapZoom(1.6);if(b.dataset.z==="out")mapZoom(1/1.6);if(b.dataset.z==="all"){mapView(mapFit());mapDraw()}};
 mapIntro();
-async function loadHealth(){const el=$("#srcs");if(!HOSTED||!localStorage.getItem("tkey"))return;let d;try{d=await fetch("/api/health",{headers:kh()}).then(r=>r.json())}catch(e){return}
- const rows=Object.entries(d.sources||{}).filter(([k,v])=>v.mode&&v.mode!=="ok");el.hidden=!rows.length;if(!rows.length)return;
- const nm=k=>(SELL[k]&&SELL[k][0])||k,left=u=>{const m=Math.max(1,Math.round((u-d.now)/60));return m<90?m+" min":Math.round(m/60)+" h"};
- el.innerHTML=rows.map(([k,v])=>`<span><b>${nm(k)}</b> ${v.kind==="needs_you"?"needs you: "+(v.reason||"action needed"):v.mode==="probe"?"is being re-tested with one search":"paused "+(v.kind==="blocked"?"(blocked) ":"(errors) ")+"for another "+left(v.until)+" · step "+v.step} <button data-reset="${k}">reset</button></span>`).join("")}
+async function loadHealth(){const el=$("#srcs");if(!HOSTED||!localStorage.getItem("tkey")){el.textContent="Add your access key by searching once.";return}let d;try{d=await fetch("/api/health",{headers:kh()}).then(r=>r.json())}catch(e){return}
+ const S=d.sources||{},nm=k=>(SELL[k]&&SELL[k][0])||k,left=u=>{const m=Math.max(1,Math.round((u-d.now)/60));return m<90?m+" min":Math.round(m/60)+" h"};
+ const bad=Object.entries(S).filter(([k,v])=>v.mode&&v.mode!=="ok"),need=bad.filter(([k,v])=>v.kind==="needs_you");
+ const state=(k,v)=>!v||v.mode==="ok"?`<span class="ok">working</span>`:v.kind==="needs_you"?`<span class="bd">needs you: ${v.reason||"action needed"}</span>`:v.mode==="probe"?`<span class="bd">re-testing with one search</span>`:`<span class="bd">paused (${v.kind==="blocked"?"blocked":"errors"}) for another ${left(v.until)} · step ${v.step}</span> <button data-reset="${k}">reset</button>`;
+ el.innerHTML=Object.keys(SELL).filter(k=>k!=="trainline").map(k=>`<div class="sr"><b>${nm(k)}</b>${state(k,S[k])}</div>`).join("");
+ $("#gdot").hidden=!bad.length;
+ const nb=$("#need");nb.hidden=!need.length;nb.innerHTML=need.map(([k,v])=>`<div><b>${nm(k)}</b> needs you: ${v.reason||"action needed"} <a data-go="settings">Details</a></div>`).join("")}
 $("#srcs").onclick=async e=>{const b=e.target.closest("[data-reset]");if(!b)return;await fetch("/api/health?src="+b.dataset.reset,{method:"DELETE",headers:kh()});loadHealth()};
+$("#need").onclick=e=>{if(e.target.closest("[data-go]"))go("settings")};
 loadHealth();setInterval(loadHealth,300000);
-loadAlerts();setInterval(loadAlerts,300000);addEventListener("hashchange",()=>{if(location.hash==="#deals")loadAlerts()});
+/* ---- sections: Search (home), Watching (deals, saved trips, alerts), Map, Settings. The URL hash keeps them linkable: #watch #deals #map #settings ---- */
+const VIEWS={search:"v-search",watch:"v-watch",map:"v-map",settings:"v-set"},HASH={deals:"watch",alerts:"watch",srcs:"settings",watch:"watch",map:"map",settings:"settings",search:"search"};
+function go(v,fromHash){if(!VIEWS[v])v="search";if(!HOSTED&&v!=="search")v="search";
+ for(const k in VIEWS)$("#"+VIEWS[k]).hidden=k!==v;
+ document.querySelectorAll("#tabs [data-v]").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ if(v==="settings")$("#gear").setAttribute("aria-current","page");else $("#gear").removeAttribute("aria-current");
+ if(!fromHash){const h=v==="search"?"":"#"+v;if(location.hash!==h)history.replaceState(null,"",location.pathname+location.search+h)}
+ scrollTo(0,0);dockMode();
+ if(v==="watch"){loadAlerts();loadWatches()}if(v==="settings")loadHealth();
+ if(v==="map"&&HOSTED&&!MP.on&&MP.m===null){const b=$("#mapsec button[data-a=map]");if(b)b.click()}}
+$("#tabs").onclick=e=>{const b=e.target.closest("[data-v]");if(b)go(b.dataset.v)};$("#gear").onclick=()=>go("settings");
+const route=()=>{const h=location.hash.slice(1);go(HASH[h]||"search",true);if(h==="deals"){const d=$("#deals");d&&d.scrollIntoView()}};
+addEventListener("hashchange",route);
+if(HOSTED){$("#tabs").hidden=false;$("#gear").hidden=false}
+route();
+loadAlerts();setInterval(loadAlerts,300000);
 
 </script></body></html>
