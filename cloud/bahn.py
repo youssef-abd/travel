@@ -37,9 +37,9 @@ def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every s
             try:
                 page.locator("button:has-text('Weiter')").nth(i).click(timeout=6000); time.sleep(9)
                 body = page.inner_text("body")
-                if i < 2:
-                    box.setdefault("detail", []).append(body[:3500])  # kept in the result text so the price rules can be checked against a real page
                 found = [num(x) for x in re.findall(r"(\d+,\d\d)\s*€", body)]
+                if found and min(found) < 30:
+                    box.setdefault("detail", []).append(body[:3500])  # a suspiciously low amount: keep the page so the price rule can be checked
                 box["prices"].append(min(found) if found else None)
                 page.go_back(wait_until="domcontentloaded"); time.sleep(9)
                 if not page.locator("button:has-text('Weiter')").count():
