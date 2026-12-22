@@ -68,6 +68,8 @@ def search(origin, dest, date):
                     box["lists"][s["solutionId"]] = s
                 if "canPageDown" in d:
                     box["more"] = d.get("canPageDown")
+                if "searchListLoadFullForWeb" in r.url and d.get("isContinue") is False:
+                    box["full_done"] = True  # the site polls this call until its list is complete
             except Exception:
                 pass
 
@@ -78,6 +80,10 @@ def search(origin, dest, date):
         except Exception: shown = False
         if shown:
             box["error"] = "BLOCKED: TrainPal shows its slider puzzle (bot check), not clicked through"; return
+        for _ in range(40):  # wait for the complete list (not only the first batch)
+            if box.get("full_done"):
+                break
+            time.sleep(1)
         idle = 0
         for _ in range(14):  # the list asks for further pages as it is scrolled; keep going while the site says there is more, stop after 3 quiet rounds
             n = len(box["lists"])
