@@ -89,7 +89,8 @@ def parse(j, date, link, carpool=False):
             else:
                 car = (t["travel_details"].get("provider", {}).get("profiles") or [{}])[0].get("carrier", {}).get("name", "BlaBlaCar Bus")
             rows.append({"source": "BlaBlaCar", "mode": "carpool" if carpool else "bus", "depart": dep, "arrive": arr, "minutes": mins, "price": float(m.group(1).replace(",", ".")),
-                         "changes": 1 if iti.get("has_connection") else 0, "label": car, "link": link})
+                         "changes": 1 if iti.get("has_connection") else 0, "label": car, "link": link,
+                         "from": iti["departure"].get("primary_location", ""), "to": iti["arrival"].get("primary_location", "")})
         except Exception:
             continue
     return rows

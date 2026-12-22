@@ -66,5 +66,6 @@ def parse(text, date, link, prices=()):
         mins = minutes(dur.replace("h", " h").replace("min", " min"))
         t = re.search(r"\| ((?:TGV|ICE|IC|EC|TER|RJ|NJ|Ouigo|OUIGO)[A-Za-z]* ?\d*) \|", rest)
         rows.append({"source": "DB", "mode": "train", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins,
-                     "price": price, "changes": int(ch.group(1)) if ch else 0, "label": "DB " + (t.group(1) if t else ""), "link": link})
+                     "price": price, "changes": int(ch.group(1)) if ch else 0, "label": "DB " + (t.group(1) if t else ""), "link": link,
+                     "from": (re.search(r"Von: ([^|]+?) \|", rest) or [None, ""])[1].strip(), "to": (re.search(r"Nach: ([^|]+?) \|", rest) or [None, ""])[1].strip()})
     return rows

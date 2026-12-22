@@ -7,7 +7,7 @@ const ctx = {}; vm.createContext(ctx); vm.runInContext(src + ";this.tripsOf=trip
 const brandOf = () => [];
 const R = (seller, mode, d, a, price, extra = {}) => ({ seller, mode, depart: "2027-01-12T" + d, arrive: "2027-01-12T" + a, minutes: 130, price, label: "", link: "#", changes: 0, ...extra });
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("FAIL", m); } };
-const T = rows => ctx.tripsOf(rows, brandOf);
+const T = rows => ctx.tripsOf(rows, brandOf, "Lyon", "Paris");
 
 let t = T([R("sncf", "train", "08:00", "10:10", 30), R("bahn", "train", "08:00", "10:10", 28), R("omio", "train", "08:01", "10:12", 31)]);
 ok(t.length === 1 && Object.keys(t[0].p).length === 3, "same trip, 0-2 min apart, 3 sellers -> 1 row");
@@ -26,11 +26,11 @@ ok(t.length === 1 && t[0].p.edreams === 80 && t[0].p.skyscanner === 85, "flights
 // time zone suffix on one side only
 t = T([{ ...R("edreams", "plane", "10:00", "11:10", 80), depart: "2027-01-12T10:00:00+01:00", arrive: "2027-01-12T11:10:00+01:00" }, R("skyscanner", "plane", "10:00", "11:10", 85)]);
 ok(t.length === 1, "an offset suffix on one seller does not stop the merge");
-// unlabelled 'other' rows from CheckMyBus: joins the train it matches, else classed by speed
+// 'other' rows: matching a train merges and takes its mode; a lone one is NOT guessed (stays other, visible under All only)
 t = T([R("bahn", "train", "08:00", "10:10", 28, { minutes: 130 }), R("checkmybus", "other", "08:01", "10:11", 30, { label: "Omio", minutes: 130 })]);
 ok(t.length === 1 && t[0].mode === "train", "'other' row matching a train merges and is a train");
-t = T([R("bahn", "train", "08:00", "10:10", 28, { minutes: 130 }), R("checkmybus", "other", "09:00", "12:10", 22, { label: "Omio", minutes: 190 }), R("checkmybus", "other", "09:30", "11:45", 40, { label: "Omio", minutes: 135 })]);
-ok(t.length === 3 && t.find(x => x.dep === "09:00").mode === "bus" && t.find(x => x.dep === "09:30").mode === "train", "lone 'other' rows: slower than 1.4x the fastest train = bus, else train");
+t = T([R("checkmybus", "other", "09:00", "12:10", 22, { label: "Omio", minutes: 190 })]);
+ok(t[0].mode === "other", "a lone unclassified row stays other (no speed guess)");
 t = T([R("checkmybus", "other", "10:00", "11:10", 90, { label: "Kiwi.com", minutes: 70 })]);
 ok(t[0].mode === "plane", "Kiwi rows are flights");
 // the same seller twice (two partners): lowest price kept
@@ -39,5 +39,21 @@ ok(t.length === 1 && t[0].p.checkmybus === 29, "one seller, two partners: cheape
 // changes: the larger count wins, and a zero price is ignored
 t = T([R("omio", "train", "08:00", "10:10", 30, { changes: 1 }), R("bahn", "train", "08:00", "10:10", 28, { changes: 0 }), R("sncf", "train", "08:00", "10:10", 0)]);
 ok(t.length === 1 && t[0].ch === 1 && !("sncf" in t[0].p), "changes = max, price 0 ignored");
+// stations: Part-Dieu and Perrache at the same minute are two trips; naming differences of one station still merge
+const S = (seller, d, a, price, from, to, extra = {}) => R(seller, "train", d, a, price, { from, to, ...extra });
+const filler = ["07:00", "07:30", "09:00", "09:30"].map((d, i) => S("sncf", d, "0" + (9 + (i > 1 ? 1 : 0)) + ":50", 30 + i, "Lyon Part-Dieu", "Paris Gare de Lyon"));
+t = T([...filler, S("sncf", "12:00", "14:00", 40, "Lyon Part-Dieu", "Paris Gare de Lyon"), S("omio", "12:00", "14:00", 38, "Lyon Perrache", "Paris Gare de Lyon")]);
+ok(t.filter(x => x.dep === "12:00").length === 2, "same minute, Part-Dieu vs Perrache = two trips");
+t = T([...filler, S("sncf", "12:00", "14:00", 40, "Lyon Part-Dieu", "Paris Gare de Lyon"), S("omio", "12:01", "14:01", 38, "Part-Dieu Train Station", "Paris-Gare de Lyon")]);
+ok(t.filter(x => x.dep === "12:00").length === 1 && t.find(x => x.dep === "12:00").n === 2, "one station named two ways still merges");
+t = T([...filler, S("sncf", "12:00", "14:00", 40, "Lyon Part-Dieu", "Paris Gare de Lyon"), S("omio", "12:00", "14:00", 38, "Lyon Part-Dieu", "Paris Gare de l'Est")]);
+ok(t.filter(x => x.dep === "12:00").length === 2, "different Paris stations stay apart");
+t = T([...filler, S("sncf", "12:00", "14:00", 40, "Lyon Part-Dieu", "Paris Gare de Lyon"), S("omio", "12:00", "14:00", 38, "", "")]);
+ok(t.filter(x => x.dep === "12:00").length === 1, "a seller with no station names merges on time alone");
+ok(T([S("sncf", "12:00", "14:00", 40, "Lyon Part-Dieu", "Paris Gare de Lyon")])[0].from === "Lyon Part-Dieu", "the station name is kept for display");
+ok(T([S("omio", "12:00", "14:00", 40, "Part-Dieu Train Station", "Sants Train Station")])[0].from === "Part-Dieu", "generic suffix removed from the display name");
+// flights: an airport code from one seller and a name from another must still merge
+t = T([{ ...R("edreams", "plane", "10:00", "11:10", 80), from: "LYS", to: "CDG" }, { ...R("checkmybus", "other", "10:00", "11:10", 90, { label: "Kiwi.com" }), from: "Lyons St. Exupery Airport", to: "Paris Charles de Gaulle Airport" }]);
+ok(t.length === 1 && t[0].mode === "plane" && t[0].n === 2, "flights merge across airport code / airport name");
 console.log(bad ? bad + " failed" : "all dedup tests ok");
 process.exit(bad ? 1 : 0);

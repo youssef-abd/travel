@@ -28,9 +28,11 @@ def parse(text, date, link):
         if not price:
             continue
         mins = minutes(dur); dep = times[0][1]
+        airports = [m.group(1) for t in block for m in [re.match(r"^([A-Z]{3}) \S", t)] if m]  # "LYS Lyon, Saint Exup..." -> LYS
         k = re.search(r"(\d+)", ch)
         rows.append({"source": "eDreams", "mode": "plane", "depart": stamp(date, dep), "arrive": stamp(date, dep, mins), "minutes": mins, "price": price,
-                     "changes": int(k.group(1)) if k and ch != "Direct" else 0, "label": air, "link": link})
+                     "changes": int(k.group(1)) if k and ch != "Direct" else 0, "label": air, "link": link,
+                     "from": (airports[0] if airports else ""), "to": (airports[1] if len(airports) > 1 else "")})
     return rows
 
 
