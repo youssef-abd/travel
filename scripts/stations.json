@@ -1,0 +1,272 @@
+{
+"lyon": [
+45.76028,
+4.859801,
+"Lyon Part Dieu"
+],
+"paris": [
+48.876976,
+2.35912,
+"Paris-Est"
+],
+"marseille": [
+43.302665999999995,
+5.380407,
+"Marseille-Saint-Charles"
+],
+"nice": [
+43.704556000000004,
+7.2619039999999995,
+"Nice-Ville"
+],
+"toulouse": [
+43.611205999999996,
+1.4536159999999998,
+"Toulouse Matabiau"
+],
+"bordeaux": [
+44.825873,
+-0.5566970000000001,
+"Bordeaux-St-Jean"
+],
+"montpellier": [
+43.60485,
+3.880491,
+"Montpellier Saint-Roch"
+],
+"grenoble": [
+45.191491,
+5.714548,
+"Grenoble"
+],
+"annecy": [
+45.901669999999996,
+6.121292,
+"Annecy - Bus Station"
+],
+"avignon": [
+43.92194,
+4.785813,
+"Avignon TGV"
+],
+"nimes": [
+43.832313000000006,
+4.3658719999999995,
+"Nîmes Centre"
+],
+"clermont ferrand": [
+45.77894500000001,
+3.100543,
+"Clermont-Ferrand"
+],
+"dijon": [
+47.323411,
+5.0272559999999995,
+"Dijon"
+],
+"strasbourg": [
+48.585102000000006,
+7.7351413,
+"Strasbourg"
+],
+"lille": [
+50.639294,
+3.0764512999999996,
+"Lille-Europe"
+],
+"nantes": [
+47.217490999999995,
+-1.5420770000000001,
+"Nantes"
+],
+"rennes": [
+48.103517000000004,
+-1.672744,
+"Rennes"
+],
+"perpignan": [
+42.696423,
+2.8803810000000003,
+"Perpignan"
+],
+"saint etienne": [
+45.443366,
+4.399722000000001,
+"Saint-Étienne"
+],
+"chambery": [
+45.5719,
+5.919645000000001,
+"Chambéry-Challes-les-Eaux"
+],
+"geneva": null,
+"lausanne": [
+46.516792,
+6.629091,
+"Lausanne"
+],
+"zurich": [
+47.37814,
+8.537462,
+"Zürich HB"
+],
+"basel": [
+47.547413,
+7.5895605,
+"Basel SBB"
+],
+"bern": [
+46.948833,
+7.439131000000001,
+"Bern"
+],
+"lugano": [
+46.005500000000005,
+8.946996,
+"Lugano"
+],
+"milan": null,
+"turin": [
+45.074118000000006,
+7.666675,
+"Turin Porta Susa"
+],
+"genoa": null,
+"florence": null,
+"rome": null,
+"venice": null,
+"naples": [
+40.852232,
+14.27291,
+"Naples - Bus Station"
+],
+"barcelona": [
+41.374719999999996,
+2.1484582,
+"Barcelona - Plaça Espanya"
+],
+"madrid": null,
+"valencia": [
+39.44081,
+-0.4106472,
+"València Sud"
+],
+"palma": null,
+"malaga": [
+36.712185000000005,
+-4.434517,
+"Malaga"
+],
+"seville": [
+37.423595000000006,
+-5.9011260000000005,
+"Seville (Airport)"
+],
+"lisbon": [
+38.76762,
+-9.101270999999997,
+"Lisbon - Oriente"
+],
+"porto": null,
+"brussels": [
+50.896973,
+4.4841723,
+"Brussels Airport-Zaventem"
+],
+"amsterdam": [
+52.37919,
+4.899431,
+"Amsterdam Centraal"
+],
+"london": [
+51.50510800000001,
+-0.08608824000000002,
+"London Bridge"
+],
+"dublin": [
+53.34325,
+-6.248048000000001,
+"Dublin Pearse"
+],
+"edinburgh": [
+55.952393,
+-3.1882277000000006,
+"Edinburgh"
+],
+"cologne": [
+51.032448,
+6.990105,
+"Cologne North - Leverkusen"
+],
+"frankfurt": [
+50.106293,
+8.661960999999998,
+"Frankfurt (M) Hbf"
+],
+"munich": [
+48.14227,
+11.550079,
+"Munich - Bus Station"
+],
+"berlin": [
+52.52498,
+13.369114000000001,
+"Berlin Hbf"
+],
+"stuttgart": [
+48.784748,
+9.183216999999999,
+"Stuttgart Hbf"
+],
+"nuremberg": [
+49.445823999999995,
+11.082138,
+"Nürnberg Hbf"
+],
+"luxembourg": [
+49.59972200000001,
+6.134722,
+"Luxembourg"
+],
+"prague": [
+50.096523000000005,
+14.401409000000001,
+"Prague (Hradčanská)"
+],
+"vienna": [
+48.185190000000006,
+16.376413,
+"Vienna Central Station"
+],
+"budapest": [
+47.463737,
+19.021215,
+"Budapest-Kelenföld"
+],
+"krakow": [
+50.06861500000001,
+19.947803,
+"Kraków G?ówny"
+],
+"copenhagen": [
+55.62950000000001,
+12.645194,
+"Copenhagen Airport"
+],
+"athens": [
+37.992670000000004,
+23.719988000000004,
+"Athens"
+],
+"marrakech": [
+31.63063,
+-8.017178999999999,
+"Marrakech"
+],
+"andorra": [
+42.52930500000001,
+1.571243,
+"Ràdio Andorra - 241"
+],
+"monaco": null
+}
