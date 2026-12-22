@@ -366,7 +366,7 @@ $("#alerts").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)
  if(b.id==="aadd"){if(!localStorage.getItem("tkey")){const k=prompt("Access key");if(!k)return;localStorage.setItem("tkey",k)}
   const body={origin:$("#af").value,dest:$("#at").value,nmin:$("#an").value,nmax:$("#ax").value,max_price:$("#am").value};
   const r=await fetch("/api/alerts",{method:"POST",headers:{...kh(),"content-type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json()).catch(x=>({error:String(x)}));
-  $("#stat").textContent=r.error?r.error:"Alert added. The first scan runs within a few hours, then every six hours.";loadAlerts()}};
+  $("#stat").textContent=r.error?r.error:"Alert added. The first scan runs within a few hours, then every three hours.";loadAlerts()}};
 if(HOSTED&&"serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 loadAlerts();setInterval(loadAlerts,300000);addEventListener("hashchange",()=>{if(location.hash==="#deals")loadAlerts()});
 

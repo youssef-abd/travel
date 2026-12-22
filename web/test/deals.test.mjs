@@ -16,7 +16,7 @@ const trap = pairs([f("2027-03-01", 5)], [f("2027-03-03", 140), f("2027-03-04", 
 ok(trap[0].total === 27 && trap[0].nights === 3, "picks the 3-night pair 5 + 22, not 5 + 140");
 // judge: explore, cold start (no history)
 const ex = { kind: "explore", max_price: 50 };
-ok(judge({ total: 27, hours: 12 }, null, ex) === "cheap for the distance", "cold: 27 EUR for 12 h = 2.25/h -> deal");
+ok(judge({ total: 16, hours: 12 }, null, ex) === "cheap for the distance", "cold: 16 EUR for 12 h = 1.3/h -> deal"); ok(judge({ total: 27, hours: 12 }, null, ex) === null, "cold: 27 EUR for 12 h = 2.25/h -> no");
 ok(judge({ total: 40, hours: 6 }, null, ex) === null, "cold: 40 EUR for 6 h = 6.7/h -> no");
 ok(judge({ total: 60, hours: 40 }, null, ex) === null, "explore cap 50 respected");
 // explore with history: needs 35 % under usual
@@ -26,6 +26,6 @@ const rt = { kind: "route", max_price: null };
 ok(judge({ total: 20, hours: 6 }, null, rt) === null, "route without price or history: silent");
 ok(judge({ total: 38, hours: 6 }, 60, rt) === "usually 60 €", "route: 38 <= 0.65*60 -> deal");
 ok(judge({ total: 55, hours: 6 }, null, { kind: "route", max_price: 60 }) === "under your price", "route: under the user's price");
-const b = best(pairs(out, ret, 2, 4), null, { kind: "explore", max_price: 25 });
+const b = best(pairs(out, ret, 2, 4), 40, { kind: "explore", max_price: 25 });
 ok(b && b.pair.total === 21, "best() returns the cheapest qualifying pair");
 process.exit(bad ? 1 : 0);
