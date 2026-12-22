@@ -63,6 +63,7 @@ def search(origin, dest, date):
         if "restapi/soa2" in r.url and "searchList" in r.url and "Recommend" not in r.url:
             try:
                 j = json.loads(r.text()); d = j.get("data") or {}
+                print("TP call", r.url.split("soa2/")[-1].split("?")[0], len(d.get("solutionList") or []), "down", d.get("canPageDown"), "post", (r.request.post_data or "")[-160:].replace("\n", " "), flush=True)
                 for s in d.get("solutionList") or []:
                     box["lists"][s["solutionId"]] = s
                 if "canPageDown" in d:
@@ -86,6 +87,7 @@ def search(origin, dest, date):
             try: page.evaluate("() => { window.scrollTo(0, document.body.scrollHeight); document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 200 && getComputedStyle(e).overflowY !== 'visible') e.scrollTop = e.scrollHeight }) }")
             except Exception: pass
             time.sleep(4)
+            print("TP round", len(box["lists"]), "more", box.get("more"), flush=True)
             idle = idle + 1 if len(box["lists"]) == n else 0
             if idle >= 3 or (idle >= 1 and box.get("more") is False):
                 break
