@@ -16,12 +16,21 @@ def main():
         try: p.close()
         except Exception: pass
     trips, sugg = [], []
+    alle = []
+    ctx.on("request", lambda r: alle.append(r.method + " " + r.url.split("?")[0]) if "blablacar" in r.url and r.resource_type in ("xhr", "fetch") else None)
     ctx.on("request", lambda r: trips.append(r) if "edge.blablacar.fr/trip/search" in r.url else sugg.append(r) if "edge.blablacar.fr" in r.url and re.search(r"suggest|autocomplete|place", r.url, re.I) else None)
     pg = ctx.new_page(); pg.goto("https://www.blablacar.fr/bus", wait_until="domcontentloaded"); time.sleep(5)
     t0 = time.time()
     while CHECK.search(pg.inner_text("body")[:800]) and time.time() - t0 < 240:
         print("BlaBlaCar is asking for a check in the Chrome window: please complete it there (waiting)..."); time.sleep(8)
-    accept_cookies(pg); time.sleep(1); pg.keyboard.press("Escape")
+    accept_cookies(pg); time.sleep(1)
+    def close_consent():  # Didomi preferences panel can stay open over the form: close it with its own X (no consent click)
+        for sel in ("button.didomi-popup-close", "[aria-label*='Fermer']", "[aria-label*='Close']", "#didomi-notice-agree-button"):
+            try:
+                x = pg.locator(sel + ":visible").first
+                if x.count(): x.click(timeout=2000); time.sleep(1); return
+            except Exception: pass
+    close_consent()
     O = "[role=option], [role=listbox] li"
     for sel, txt in (("input[name=fromInputValue]", "Lyon"), ("input[name=toInputValue]", "Paris")):
         e = pg.locator(sel).first; e.click(force=True); e.press_sequentially(txt, delay=100); time.sleep(3)
@@ -30,11 +39,20 @@ def main():
             x = o.nth(i)
             if x.is_visible() and x.inner_text().strip().lower().startswith(txt.lower()): x.click(force=True); break
         time.sleep(1.5)
+    close_consent()
     try: pg.locator("input[name=accomodation]").first.uncheck(force=True, timeout=2000)
     except Exception: pass
-    pg.locator('button[type=submit]:visible:has-text("Rechercher")').first.click(force=True, timeout=8000); time.sleep(15)
+    try:
+        pg.locator('button[type=submit]:visible:has-text("Rechercher")').first.click(force=True, timeout=8000); time.sleep(15)
+    except Exception:
+        shot = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".tmp", "bbc_fail.png")
+        try: pg.screenshot(path=shot)
+        except Exception: pass
+        print("Search button not found. Page says:", re.sub(r"\s+", " ", pg.inner_text("body"))[:300]); b.close(); pw.stop(); sys.exit(1)
     if not trips:
-        print("No search request seen (a check may still be open). Nothing uploaded."); b.close(); pw.stop(); sys.exit(1)
+        try: pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".tmp", "bbc_fail.png"))
+        except Exception: pass
+        print("No search request seen. URL:", pg.url, "| page says:", re.sub(r"\s+", " ", pg.inner_text("body"))[:300], "| api calls:", sorted(set(alle))[-12:]); b.close(); pw.stop(); sys.exit(1)
     r = trips[-1]
     hdr = {k: v for k, v in r.headers.items() if k.lower() not in ("cookie", "host", "content-length")}
     ck = {c["name"]: c["value"] for c in ctx.cookies() if "blablacar" in c["domain"]}

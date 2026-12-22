@@ -76,11 +76,20 @@ Per source: `closed` -> `open` (paused) or `needs_you`.
 
 Built like the Stage desk / Joreva map (SVG country outlines + city bubbles, drag, Ctrl+wheel, pinch, +/-/fit). Bubble = typical return price of the cheapest mode, green = current deal. Side panel per city: bus (Flixbus), flight (eDreams), train "not scanned yet": usual price, cheapest seen, one-way time, direct or changes, scans. Add a city: add it to `COORDS` in `scripts/build_eumap.py` (lon/lat, no geocoder), rebuild `app/map.json`, redeploy; the key function `cityKey` must stay identical in Python and JS.
 
+### Map routes (added 2026-12-22)
+`scripts/build_routes.py [origin]` writes `app/routes.json`: for each destination a real **road** path (OSRM public demo, OpenStreetMap data, 1.5 s between requests, run rarely) and a **great-circle arc** (flights). Only origin `lyon` is built; add another origin by running it with that key (61 requests). The page draws the road in amber for the bus and the arc in dashed blue for the flight on the selected city. **Rail is not drawn yet**: no free rail-routing service was found (ideas: build a graph from OSM rail via Overpass, or Natural Earth railroads snapped to the cities). Ferry legs (Palma, Marrakech) come from OSRM's ferry edges.
+
+### Logo
+`app/pwa/logo.svg` (amber route between two stops on the dark tile), favicon, PWA icons and header mark all use it; PNGs were drawn with PIL (see git history of this file's commit for the generator code, or redraw from the SVG).
+
+### Health notifications (added 2026-12-22)
+`health.js` pushes on state changes only: paused (with reason + cooldown), still failing after a test search (with next try), back, needs you. Quiet hours 22:00-08:00 Paris apply except needs-you. Text builder `healthNote` is unit tested.
+
 ## 8. Known limits and open items
 
 - **Phone push never tested**: open the page on the phone (iPhone: Share -> Add to Home Screen first), "Turn on notifications on this device", "Send a test notification".
 - **Omio blocked** from cloud IPs by Cloudflare ("Sorry, you have been blocked"); not bypassed. Options: retry later, capture from PC, or accept (its trains also come via Opodo, Go Voyages, Rail Europe, DB, CheckMyBus).
-- **BlaBlaCar** needs `bbc_session.cmd` once (he passes any slider by hand); lifetime unknown.
+- **BlaBlaCar** needs `bbc_session.cmd` once (he passes any slider by hand); lifetime unknown. 2026-12-22 attempts from the PC: the cookie-preferences panel blocked the form (fixed: it is closed with its own X), then the search page loaded but NO xhr/fetch search call was seen (only analytics and flags), so the trip endpoint name in the script (`edge.blablacar.fr/trip/search`) is probably outdated or the results are server-rendered. Nothing was uploaded. Needs one look at the real network calls before more tries (do not loop it).
 - **SNCF Connect** shows "Access is temporarily restricted" after a few clicks (reported, never clicked through). **Trainline** blocked on cloud IPs (local only, DataDome).
 - **Never solve captchas / bot checks automatically**, never use harvested credentials, do not hammer sites (home IP was flagged 2026-12-18).
 - Flight "everywhere" sources failed: Skyscanner robot check, Azair "not able to answer", Ryanair farfnd has no Lyon fares (works for MRS).
