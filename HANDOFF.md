@@ -122,3 +122,6 @@ Only offer prices count (`2. Klasse, 78,99 €` lines, else a price alone on its
 - **New flight destination**: add to `DESTS` in `cloud/fscout.py` and the city -> IATA in `cloud/airports.py`.
 - **New seller**: adapter in `cloud/`, register in `engine.SOURCES`, `hosted.SELLERS`, `job.js`; breaker works automatically (raise `RuntimeError("BLOCKED: ...")` for block pages).
 - **Next features he announced**: trains in alerts, richer map (more modes, direct-only filter, per-seller route averages, other origins), more flight sources, airline logos.
+
+## 10. TrainPal (added 2026-12-22)
+Seller `trainpal`: `cloud/trainpal.py` + `cloud/trainpal_ids.json` (city spelling -> station code; add a city by typing it slowly in the home page's To box on a runner and reading the `queryStations` prefix answer, see `probe/trainpal_ids.py`). Direct deep link only, no typing before the search (typing triggers its slider puzzle; never solved). Rows: mode train, label = train brands (INOUI, OUIGO, Frecciarossa, TER...). Verified in the cloud on 3 routes; NOT yet seen in a full hosted search through the page.
