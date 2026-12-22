@@ -77,13 +77,17 @@ def search(origin, dest, date):
         except Exception: shown = False
         if shown:
             box["error"] = "BLOCKED: TrainPal shows its slider puzzle (bot check), not clicked through"; return
-        for _ in range(10):  # the list asks for further pages as it is scrolled; stop when nothing new arrives
+        idle = 0
+        for _ in range(14):  # the list asks for further pages as it is scrolled; keep going while the site says there is more, stop after 3 quiet rounds
             n = len(box["lists"])
             page.mouse.move(700, 600)
             for _ in range(6):
                 page.mouse.wheel(0, 2500); time.sleep(0.5)
-            time.sleep(3)
-            if len(box["lists"]) == n:
+            try: page.evaluate("() => { window.scrollTo(0, document.body.scrollHeight); document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 200 && getComputedStyle(e).overflowY !== 'visible') e.scrollTop = e.scrollHeight }) }")
+            except Exception: pass
+            time.sleep(4)
+            idle = idle + 1 if len(box["lists"]) == n else 0
+            if idle >= 3 or (idle >= 1 and box.get("more") is False):
                 break
         box["text"] = "A " + json.dumps(a, ensure_ascii=False) + " B " + json.dumps(b, ensure_ascii=False) + "\nURL " + page.url + "\n" + page.inner_text("body")
         try: page.screenshot(path="res_trainpal.png", timeout=8000)
