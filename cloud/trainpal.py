@@ -37,7 +37,7 @@ def parse(solutions, lnk):
 
 
 def search(origin, dest, date):
-    box = {"lists": {}, "st": {}, "link": HOME}
+    box = {"lists": {}, "st": {}, "hot": [], "link": HOME}
 
     def on_resp(r):
         u = r.url
@@ -47,6 +47,9 @@ def search(origin, dest, date):
             if "queryStations" in u:
                 kw = json.loads(r.request.post_data or "{}").get("keyword", "")
                 box["st"][kw.lower()] = json.loads(r.text()).get("locationFullInfos") or []
+            elif "getRecommendStations" in u:  # big cities are filtered locally from this list, no queryStations call
+                for cs in json.loads(r.text()).get("data", {}).get("countryHotStations", []):
+                    box["hot"] += cs.get("hotStations", [])
             elif "searchList" in u and "Recommend" not in u:
                 print("TP call", u.split("soa2/")[-1].split("?")[0], flush=True)
                 d = json.loads(r.text()).get("data") or {}
@@ -64,14 +67,16 @@ def search(origin, dest, date):
         page.keyboard.type(name, delay=170)
         for _ in range(20):  # wait up to 10 s for the debounced autocomplete call
             time.sleep(0.5)
-            if any(name.lower().startswith(k) and len(k) >= min(3, len(name)) for k in box["st"]):
+            if any(name.lower().startswith(k) and len(k) >= min(3, len(name)) for k in box["st"]) or any(x["name"].lower().startswith(name.lower()) for x in box["hot"]):
                 break
         time.sleep(1)
         low = name.lower()  # the site debounces: the last call may carry only a prefix of what was typed
         kws = [k for k in box["st"] if k and low.startswith(k)]
         found = box["st"][max(kws, key=len)] if kws else []
         if not found:
-            print("TP stations seen", list(box["st"]), flush=True)
+            found = [x for x in box["hot"] if x["name"].lower().startswith(low)]
+        if not found:
+            print("TP stations seen", list(box["st"]), len(box["hot"]), flush=True)
             raise LookupError(f"TrainPal: no station for '{name}'")
         pick = next((x for x in found if x.get("type") == 0 and x["name"].lower().startswith(low[:3])), found[0])  # 'Toutes les gares' entry first
         page.keyboard.press("Escape")
