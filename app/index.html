@@ -125,14 +125,14 @@ input:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{o
 .tc{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
 .tc .tt{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.tc .tt b{font-size:16px}.tc .wm{color:var(--mut);font-size:12.5px;line-height:1.45}
 .tc .wp{font:700 22px ui-monospace,Consolas,monospace;color:var(--amber);text-align:right;white-space:nowrap}.tc .wp small{display:block;font:12px system-ui;color:var(--mut)}
-.tc .tm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tc .tm svg{width:110px;height:30px;flex:none}
-.tc .ta{display:flex;gap:8px;flex-wrap:wrap}.tc .ta button,.tc .ta a{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3a3d46;background:transparent;color:var(--ink);font:600 14px system-ui;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;transition:transform 140ms var(--spring)}
-.tc .ta button:active,.tc .ta a:active{transform:scale(.97)}.tc .ta .pri{background:var(--amber);color:#1a1300;border-color:var(--amber)}.tc .ta .rm{margin-left:auto;border-color:transparent;color:var(--mut);font-weight:500}.tc .ta .rm:hover{color:#ff8a7a}
+.tc .tmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tc .tmeta svg{width:110px;height:30px;flex:none}
+.tc,.alf2,.emp,.nb{font-family:system-ui,-apple-system,Segoe UI,sans-serif}.tc .ta,.alf2 .ta{display:flex;gap:8px;flex-wrap:wrap}.tc .ta button,.tc .ta a,.alf2 .ta button:not(.go){min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #3a3d46;background:transparent;color:var(--ink);font:600 14px system-ui;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;transition:transform 140ms var(--spring)}
+.tc .ta button:active,.tc .ta a:active,.alf2 .ta button:active{transform:scale(.97)}.tc .ta .pri{background:var(--amber);color:#1a1300;border-color:var(--amber)}.tc .ta .rm{margin-left:auto;border-color:transparent;color:var(--mut);font-weight:500}.tc .ta .rm:hover{color:#ff8a7a}
 .tc.dc{border-color:#2f4a3a}.tc.dc .wp{color:var(--grn)}
 .chkn{color:var(--amber)}.tc.chk2 .chkn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:6px;animation:chkp 1.2s ease-in-out infinite}@keyframes chkp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.tc.chk2 .chkn::before{animation:none}}
 .emp{border:1px dashed #3a3d46;border-radius:16px;padding:16px;display:grid;gap:6px;justify-items:start}.emp b{font-size:15px}.emp p{margin:0;font-size:13.5px;color:var(--mut);line-height:1.5}.emp .go{margin:6px 0 0}
 .nb{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:14px 0 0;padding:14px;border-radius:16px;border:1px solid var(--amber);background:#ffb81c14}.nb b{font-size:15px}.nb p{margin:3px 0 0;font-size:13px;color:var(--mut);line-height:1.45}.nb .go{flex:none;margin:0}
-.alf2{display:grid;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}.alf2[hidden]{display:none}.alf2>.wm{margin:-4px 0 0}
+.alf2{display:grid;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}.alf2[hidden]{display:none}.alf2>.wm{margin:-4px 0 0;font-size:12.5px;color:var(--mut)}
 .seg{display:flex;gap:4px;background:#0d0e11;border:1px solid var(--line);border-radius:12px;padding:3px}.seg button{flex:1;min-height:40px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 14px system-ui;cursor:pointer}.seg button[aria-pressed=true]{background:var(--flap);color:var(--ink)}
 .alf2 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.alf2 .g3{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px}.alf2 label{display:grid;gap:4px;font-size:12.5px;color:var(--mut);min-width:0}
 .alf2 input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px system-ui;box-sizing:border-box}
@@ -442,7 +442,7 @@ function renderWatches(){const el=$("#watch");if(!HOSTED){el.hidden=true;return}
   const when=short({a:p.out_a,b:p.out_b})+(p.ret_a?" → back "+short({a:p.ret_a,b:p.ret_b}):" · one way");
   const delta=d==null?"":d===0?`<span class="chp">no change</span>`:`<span class="chp ${d<0?"dn":"up"}">${d<0?"▼":"▲"} ${eur(Math.abs(d))} since first check</span>`;
   return `<article class="tc ${w.running?"chk2":""}" data-w="${w.id}"><div class="tt"><div><b>${w.label}</b><div class="wm">${when}</div></div><div class="wp">${last!=null?eur(last):"…"}<small>cheapest total</small></div></div>
-   <div class="tm">${spark(h)}<span class="wm">${delta} ${w.running?`<span class="chkn">Checking now…</span>`:"Updated "+ago(w.last_t)}</span></div>
+   <div class="tmeta">${spark(h)}<span class="wm">${delta} ${w.running?`<span class="chkn">Checking now…</span>`:"Updated "+ago(w.last_t)}</span></div>
    <div class="ta"><button data-a="open" class="pri">Open latest</button><button data-a="now">Refresh</button><button data-a="rm" class="rm">Stop watching</button></div></article>`}).join("")+"</div>"}
 async function loadWatches(){if(!HOSTED)return;if(!localStorage.getItem("tkey")){renderWatches();return}try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches();renderAlerts()}catch(e){}}
 function saveRun(params,id){try{localStorage.setItem("lastrun",JSON.stringify({params,last_job:id,at:Date.now()}))}catch(e){}}
@@ -478,13 +478,13 @@ function renderAlerts(){const el=$("#alerts");if(!HOSTED){el.hidden=true;return}
  const isFl=d=>/\(flight\)$/.test(d.dest);
  const dl=AL.deals.map(d=>{const fl=isFl(d),name=d.dest.replace(/ \(flight\)$/,""),sv=d.usual&&d.usual>d.total?Math.round((1-d.total/d.usual)*100):0;
   return `<article class="tc dc" id="${d.alert}-${d.dest}"><div class="tt"><div><b>${d.origin} → ${name}</b><div class="wm">${dd(d.out_day)} ${hm(d.out_dep)} → back ${dd(d.ret_day)} ${hm(d.ret_dep)}</div></div><div class="wp">${eur(d.total)}<small>return · ${fl?"flight":"bus"}</small></div></div>
-   <div class="tm">${sv>0?`<span class="chp dn">${sv}% under usual</span>`:""}${d.why?`<span class="wm">${d.why}</span>`:""}</div>
+   <div class="tmeta">${sv>0?`<span class="chp dn">${sv}% under usual</span>`:""}${d.why?`<span class="wm">${d.why}</span>`:""}</div>
    <div class="ta">${fl?(d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener" class="pri">See flights on eDreams</a>`:""):(d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener" class="pri">Outbound</a>`:"")+(d.ret_link?`<a href="${d.ret_link}" target="_blank" rel="noopener">Return</a>`:"")}</div></article>`}).join("");
  $("#dealsec").innerHTML=`<div class="wh"><h3 id="deals">Deals right now</h3></div>`+(dl?`<div class="wl">${dl}</div>`:`<div class="emp"><b>No deal at the moment</b><p>Prices are scanned every few hours. The app learns what each place usually costs (about 3 days), then a fare well under that shows up here.</p></div>`);
  const al=AL.alerts.map(a=>{const left=a.kind==="explore"?`${a.origin} → anywhere`:`${a.origin} → ${a.dest}`;
   const st=a.scanned?(a.kind==="explore"?`${a.with_fares} places looked at`:"checked")+` · last scan ${ago(a.last)}`:"first scan within a few hours";
   const lrn=a.kind==="route"&&!a.max_price&&!a.learning?" · learning usual prices":"";
-  return `<article class="tc" data-al="${a.id}"><div class="tt"><div><b>${left}</b><div class="wm">${a.nmin}–${a.nmax} nights · next ${a.horizon} days${a.max_price?" · under "+eur(a.max_price):""}</div></div><span class="chp ${a.scanned?"ok":""}">${a.scanned?"Watching":"Starting"}</span></div><div class="tm"><span class="wm">${st}${lrn}</span></div><div class="ta"><button data-a="rm" class="rm">Remove</button></div></article>`}).join("");
+  return `<article class="tc" data-al="${a.id}"><div class="tt"><div><b>${left}</b><div class="wm">${a.nmin}–${a.nmax} nights · next ${a.horizon} days${a.max_price?" · under "+eur(a.max_price):""}</div></div><span class="chp ${a.scanned?"ok":""}">${a.scanned?"Watching":"Starting"}</span></div><div class="tmeta"><span class="wm">${st}${lrn}</span></div><div class="ta"><button data-a="rm" class="rm">Remove</button></div></article>`}).join("");
  const open=AOPEN===null?!nA:AOPEN;
  const form=`<form class="alf2" onsubmit="return false"${open?"":" hidden"}>
   <div class="seg" role="group" aria-label="What to watch"><button type="button" data-k="route" aria-pressed="${AK==="route"}">One route</button><button type="button" data-k="explore" aria-pressed="${AK==="explore"}">Anywhere</button></div>
