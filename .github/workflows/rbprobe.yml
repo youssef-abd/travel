@@ -1,0 +1,17 @@
+name: rbprobe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { include: [ { site: rail, city: Barcelone }, { site: rail, city: Paris }, { site: db, city: Barcelone }, { site: db, city: Paris } ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt
+      - run: scrapling install
+      - run: xvfb-run -a python probe/rb_probe.py ${{ matrix.site }} ${{ matrix.city }}
+        env: { PYTHONIOENCODING: utf-8 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-${{ matrix.site }}-${{ matrix.city }}", path: "res_*" }
