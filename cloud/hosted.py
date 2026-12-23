@@ -55,7 +55,8 @@ def norm(rows):
     for x in rows:
         if x.get("currency") == "USD":
             fx = fx or usd_eur()
-            x["price"] = round(x["price"] * fx, 2); x["label"] += " (USD, converted)"; x["link"] = "https://www.raileurope.com/fr"
+            x["price"] = round(x["price"] * fx, 2); x["label"] += " (USD, converted)"
+            if x.get("source") == "Rail Europe": x["link"] = "https://www.raileurope.com/fr"
         x.pop("currency", None)
     return rows
 
