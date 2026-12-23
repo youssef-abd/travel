@@ -53,6 +53,8 @@ def search(origin, dest, date):
             k = (r["depart"], r["arrive"], r["price"], r["label"])
             if k not in seen:
                 seen.add(k); rows.append(r)
+    if not rows and any(re.search(r"Are you a person or a robot|are you a human", t, re.I) for t in box["texts"]):
+        raise RuntimeError("BLOCKED: Skyscanner shows its 'Are you a person or a robot?' check to this runner IP (not solved)")
     if not rows:
         open("res_skyscanner.txt", "w", encoding="utf-8").write("\n=====\n".join(t[:9000] for t in box["texts"][:2]))  # debug sample for the artifact
         raise LookupError(f"Skyscanner: no flights returned for {a} → {b} on {date}")
