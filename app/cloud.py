@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, tempfile, threading, time, uuid
 from curl_cffi import requests as C
 
 REPO = "youssef-abd/travel"
-NAMES = ["opodo", "govoyages", "trainpal", "tictactrip", "trenitalia", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus", "edreams", "skyscanner", "kiwi", "ryanair"]
+NAMES = ["opodo", "govoyages", "trainpal", "tictactrip", "trenitalia", "raileurope", "omio", "ouigo", "sncf", "bahn", "checkmybus", "edreams", "skyscanner", "kiwi", "tripcom", "bookingflights", "ryanair"]
 _runs, _glock, _rate = {}, threading.Lock(), {}
 
 

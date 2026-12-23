@@ -7,7 +7,7 @@ on:
       to: { description: destination, required: true }
       date: { description: YYYY-MM-DD, required: true }
       tag: { description: id so the PC can find its run, required: true }
-      sources: { description: "comma list", default: "opodo,govoyages,trainpal,tictactrip,trenitalia,raileurope,omio,ouigo,sncf,bahn,checkmybus,edreams,skyscanner,kiwi,ryanair" }
+      sources: { description: "comma list", default: "opodo,govoyages,trainpal,tictactrip,trenitalia,raileurope,omio,ouigo,sncf,bahn,checkmybus,edreams,skyscanner,kiwi,tripcom,bookingflights,ryanair" }
 jobs:
   plan:
     runs-on: ubuntu-latest
