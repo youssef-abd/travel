@@ -128,3 +128,7 @@ Seller `trainpal`: `cloud/trainpal.py` + `cloud/trainpal_ids.json` (city spellin
 
 ## 11. Tictactrip and Trenitalia (added 2026-12-22)
 Sellers `tictactrip` (`cloud/tictactrip.py`, live city ids, results link + `search-async` JSON, Turnstile left alone via `solve_cf=False`) and `trenitalia` (`cloud/trenitalia.py` + `trenitalia_ids.json`, direct webshop link, 'Suivant' paging). Details in CLAUDE.md. Verified in the cloud only (engine.py runs), NOT yet through a full hosted search. Logos `app/logos/tictactrip.png|trenitalia.png` (Trenitalia's was an SVG rendered to 96 px with Playwright).
+
+
+### Watching tab redesign (2026-12-23)
+Order: notification prompt (only while off, in context) -> status chips -> Deals right now -> Your trips -> Deal alerts. Cards `.tc` (title + price, meta row `.tmeta`, one primary action, quiet Stop/Remove); empty states carry an action; alert form `.alf2` has a One route / Anywhere switch (To only for a route), inline validation, hidden behind `+ New alert` once an alert exists (open when none). `renderAlerts()` renders banner, chips, deals and alerts; `renderWatches()` the trips. The old Add-alert button had no `data-a`, so it never fired: fixed. Settings still holds the notification controls (`#notif`).
