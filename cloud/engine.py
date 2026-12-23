@@ -3,7 +3,7 @@ import importlib, json, sys, time, traceback
 
 SOURCES = {"opodo": ("opodo", {"domain": "www.opodo.fr", "label": "Opodo"}), "govoyages": ("opodo", {"domain": "www.govoyages.com", "label": "Go Voyages"}),
            "raileurope": ("raileurope", {}), "omio": ("omio", {}), "bahn": ("bahn", {}), "sncf": ("sncf", {}), "ouigo": ("ouigo", {}),
-           "checkmybus": ("checkmybus", {}), "blablacar": ("blablacar", {}), "edreams": ("edreams", {}), "skyscanner": ("skyscanner", {}), "googleflights": ("googleflights", {}), "kiwi": ("kiwi", {}), "ryanair": ("ryanair", {}), "trainpal": ("trainpal", {}), "tictactrip": ("tictactrip", {}), "trenitalia": ("trenitalia", {})}
+           "checkmybus": ("checkmybus", {}), "blablacar": ("blablacar", {}), "edreams": ("edreams", {}), "skyscanner": ("skyscanner", {}), "googleflights": ("googleflights", {}), "kiwi": ("kiwi", {}), "tripcom": ("tripcom", {}), "bookingflights": ("bookingflights", {}), "ryanair": ("ryanair", {}), "trainpal": ("trainpal", {}), "tictactrip": ("tictactrip", {}), "trenitalia": ("trenitalia", {})}
 
 if __name__ == "__main__":
     src, o, d, date, out = sys.argv[1:6]
