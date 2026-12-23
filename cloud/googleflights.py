@@ -55,5 +55,7 @@ def search(origin, dest, date):
         raise RuntimeError("BLOCKED: Google asks for cookie consent again (cookie no longer accepted)")
     rows = parse(r.text, date, link)
     if not rows:
-        raise LookupError(f"Google Flights: no flights returned for {a} → {b} on {date}")
+        title = re.search(r"<title>(.*?)</title>", r.text, re.S)
+        open("res_googleflights.txt", "w", encoding="utf-8").write(r.text[:4000])  # debug sample for the artifact
+        raise LookupError(f"Google Flights: no flights returned for {a} → {b} on {date} (page {len(r.text)} bytes, title {title.group(1)[:60] if title else None!r}, {r.text.count('euros')} 'euros')")
     return rows, f"{len(rows)} flights"

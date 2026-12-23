@@ -1,8 +1,9 @@
 """Kiwi.com flights (one way): the results page opens from a link and the page itself calls its GraphQL 'SearchOneWayItinerariesQuery'; that JSON is read."""
-import json, re, time
+import json, os, re, time
 from base import consent, fetch
 from airports import code
 
+SLUGS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "kiwi_slugs.json")))  # IATA city code -> kiwi.com place slug (city-country)
 HOST = "api.skypicker.com/umbrella/v2/graphql"
 
 
@@ -24,7 +25,9 @@ def parse(items, link):
 
 def search(origin, dest, date):
     a, b = code(origin), code(dest)
-    link = f"https://www.kiwi.com/fr/search/results/{a}/{b}/{date}/no-return/?currency=EUR"
+    if a not in SLUGS or b not in SLUGS:
+        raise LookupError(f"Kiwi: no place name saved for {a if a not in SLUGS else b}")
+    link = f"https://www.kiwi.com/fr/search/results/{SLUGS[a]}/{SLUGS[b]}/{date}/no-return/"
     box = {"items": {}, "text": ""}
 
     def act(page):
