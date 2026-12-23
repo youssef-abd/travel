@@ -58,6 +58,12 @@ def search(origin, dest, date):
 
     def act(page):
         time.sleep(8); consent(page, ("Tout accepter", "Accepter", "Accept all")); time.sleep(2)
+        for _ in range(5):  # its bot-check page renders late: give it a moment before judging
+            if page.locator("input[name='search[start_station]']").count() or re.search(r"Verification Required|Slide right|unusual activity", page.inner_text("body")):
+                break
+            time.sleep(3)
+        if re.search(r"Verification Required|Slide right|unusual activity", page.inner_text("body")):
+            box["fatal"] = "BLOCKED: Rail Europe shows its slider check to this runner IP (not solved)"; return
         r = page.evaluate(JS, [origin, dest, date])
         if r == "noform":  # slow page or a block page: give it one more chance, then say which
             try: page.wait_for_selector("input[name='search[start_station]']", timeout=30000)
@@ -65,7 +71,7 @@ def search(origin, dest, date):
             r = page.evaluate(JS, [origin, dest, date])
         if r == "noform":
             txt = page.inner_text("body")[:600]
-            box["fatal"] = ("BLOCKED: Rail Europe refuses this runner IP" if re.search(r"been blocked|Access denied|are you a person|robot|captcha", txt, re.I)
+            box["fatal"] = ("BLOCKED: Rail Europe refuses this runner IP" if re.search(r"been blocked|Access denied|are you a person|robot|captcha|Verification Required", txt, re.I)
                             else "Rail Europe: the home page showed no search form (page changed or did not load): " + re.sub(r"\s+", " ", txt)[:120]); return
         if not r:
             box["error"] = "Rail Europe: station not found"; return
