@@ -50,7 +50,8 @@ def _run(o, d, date, names=None):
 def _norm(rows):
     for x in rows:
         if x.get("currency") == "USD":
-            x["price"] = round(x["price"] * _usd_eur(), 2); x["label"] += " (USD, converted)"; x["link"] = "https://www.raileurope.com/fr"
+            x["price"] = round(x["price"] * _usd_eur(), 2); x["label"] += " (USD, converted)"
+            if x.get("source") == "Rail Europe": x["link"] = "https://www.raileurope.com/fr"
         x.pop("currency", None)
     return rows
 

@@ -51,7 +51,7 @@ def search(origin, dest, date):
             time.sleep(6)
             box["text"] = page.inner_text("body")
             box["log"].append(f"{u} -> {page.url} items={len(box['items'])} euro={'€' in box['text']} text={box['text'][:300]!r}")
-            if box["items"] and "€" in box["text"]:
+            if box["items"] and ("€" in box["text"] or "$" in box["text"]):
                 break
             box["items"] = {}
         try: page.screenshot(path="res_kiwi.png", timeout=8000)
@@ -61,6 +61,10 @@ def search(origin, dest, date):
     if not box["items"]:
         open("res_kiwi.txt", "w", encoding="utf-8").write("\n".join(box["log"]))  # debug sample for the artifact
         raise LookupError(f"Kiwi: no flights returned for {a} → {b} on {date}")
-    if "€" not in box["text"]:
-        raise RuntimeError("Kiwi priced in another currency than euros; rows dropped")
-    return parse(list(box["items"].values()), link), f"{len(box['items'])} itineraries"
+    rows = parse(list(box["items"].values()), link)
+    if "€" not in box["text"]:  # the page is priced by the runner's region: dollars are converted to euros by the caller (like Rail Europe)
+        if "$" not in box["text"]:
+            raise RuntimeError("Kiwi priced in an unknown currency; rows dropped")
+        for r in rows:
+            r["currency"] = "USD"
+    return rows, f"{len(box['items'])} itineraries"
