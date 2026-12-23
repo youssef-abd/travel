@@ -53,6 +53,8 @@ def search(origin, dest, date):
         raise RuntimeError(f"Google Flights answered HTTP {r.status_code}")
     if "Before you continue" in r.text[:6000]:
         raise RuntimeError("BLOCKED: Google asks for cookie consent again (cookie no longer accepted)")
+    if "<title>Verifying" in r.text[:3000]:
+        raise RuntimeError("BLOCKED: Google shows its 'Verifying...' bot check to this IP (datacenter); not bypassed")
     rows = parse(r.text, date, link)
     if not rows:
         title = re.search(r"<title>(.*?)</title>", r.text, re.S)

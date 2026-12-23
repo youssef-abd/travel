@@ -27,8 +27,9 @@ def search(origin, dest, date):
     a, b = code(origin), code(dest)
     if a not in SLUGS or b not in SLUGS:
         raise LookupError(f"Kiwi: no place name saved for {a if a not in SLUGS else b}")
-    link = f"https://www.kiwi.com/fr/search/results/{SLUGS[a]}/{SLUGS[b]}/{date}/no-return/"
-    box = {"items": {}, "text": ""}
+    tail = f"search/results/{SLUGS[a]}/{SLUGS[b]}/{date}/no-return/"
+    link = "https://www.kiwi.com/fr/" + tail
+    box = {"items": {}, "text": "", "log": []}
 
     def act(page):
         def on(r):
@@ -39,18 +40,26 @@ def search(origin, dest, date):
                 except Exception:
                     pass
         page.on("response", on)
-        time.sleep(10); consent(page, ("Accepter", "Accept", "Tout accepter")); time.sleep(12)
-        for _ in range(8):
-            if box["items"]:
+        for u in (link, "https://www.kiwi.com/en/" + tail + "?currency=EUR"):  # French site is priced in euros; the English one only if asked
+            if u != link:
+                page.goto(u)
+            time.sleep(10); consent(page, ("Accepter", "Accept", "Tout accepter")); time.sleep(8)
+            for _ in range(8):
+                if box["items"]:
+                    break
+                time.sleep(5)
+            time.sleep(6)
+            box["text"] = page.inner_text("body")
+            box["log"].append(f"{u} -> {page.url} items={len(box['items'])} euro={'€' in box['text']} text={box['text'][:300]!r}")
+            if box["items"] and "€" in box["text"]:
                 break
-            time.sleep(5)
-        time.sleep(8)
-        box["text"] = page.inner_text("body")
+            box["items"] = {}
         try: page.screenshot(path="res_kiwi.png", timeout=8000)
         except Exception: pass
 
     fetch(link, act, solve_cf=False)
     if not box["items"]:
+        open("res_kiwi.txt", "w", encoding="utf-8").write("\n".join(box["log"]))  # debug sample for the artifact
         raise LookupError(f"Kiwi: no flights returned for {a} → {b} on {date}")
     if "€" not in box["text"]:
         raise RuntimeError("Kiwi priced in another currency than euros; rows dropped")
