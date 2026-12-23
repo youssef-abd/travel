@@ -403,7 +403,7 @@ addEventListener("scroll",dockMode,{passive:true});$("#sum").onclick=()=>{wide=t
 $("#go").onclick=async()=>{const from=$("#from").value.trim(),to=$("#to").value.trim();if(!from||!to){$("#stat").textContent="Type where you are leaving from and where you are going.";return}
  BUSY=true;clearTimeout(timer);open=null;btns();cal();SNAP=null;liveSync();TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=!HOSTED;$("#note").textContent="";$("#go").disabled=true;chips();$("#stat").textContent="Starting…";
  const q=new URLSearchParams({from,to,out_a:dep.a,out_b:ST.f==="exact"?dep.a:dep.b});if(ST.t==="ret"){q.set("ret_a",ret.a);q.set("ret_b",ST.f==="exact"?ret.a:ret.b)}
- try{let res=await fetch("/api/start?"+q,{headers:{"x-key":localStorage.getItem("tkey")||""}});if(res.status===401){const k=prompt("Access key");if(!k){$("#stat").textContent="This page needs its access key.";$("#go").disabled=false;return}localStorage.setItem("tkey",k);loadWatches();res=await fetch("/api/start?"+q,{headers:{"x-key":k}});if(res.status===401){localStorage.removeItem("tkey");throw new Error("Wrong access key")}}const r=await res.json();if(!r.ok)throw new Error(r.error);poll(r.id)}catch(e){BUSY=false;chips();$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
+ try{let res=await fetch("/api/start?"+q,{headers:{"x-key":localStorage.getItem("tkey")||""}});if(res.status===401){const k=prompt("Access key");if(!k){$("#stat").textContent="This page needs its access key.";$("#go").disabled=false;return}localStorage.setItem("tkey",k);loadWatches();res=await fetch("/api/start?"+q,{headers:{"x-key":k}});if(res.status===401){localStorage.removeItem("tkey");throw new Error("Wrong access key")}}const r=await res.json();if(!r.ok)throw new Error(r.error);saveRun(Object.assign({from,to},Object.fromEntries(q)),r.id);poll(r.id)}catch(e){BUSY=false;chips();$("#stat").textContent=String(e.message||e);$("#go").disabled=false}};
 try{const lf=localStorage.getItem("tfrom");if(lf)$("#from").value=lf}catch(e){}
 $("#from").addEventListener("change",()=>{try{localStorage.setItem("tfrom",$("#from").value.trim())}catch(e){}});
 modes();chips();
@@ -422,7 +422,8 @@ function renderWatches(){const el=$("#watch");if(!HOSTED){el.hidden=true;return}
    <div class="wp">${last!=null?eur(last):"…"}<small>${d==null?"cheapest total":(d===0?"no change":(d<0?"▼ ":"▲ ")+eur(Math.abs(d))+" since first check")}</small></div>
    <div class="wa"><button data-a="open">Open latest</button><button data-a="now">Refresh now</button><button data-a="rm" class="rm">Stop watching</button></div></div>`}).join("")+"</div>"}
 async function loadWatches(){if(!HOSTED)return;if(!localStorage.getItem("tkey")){renderWatches();return}try{const r=await fetch("/api/watch",{headers:kh()});if(!r.ok)return;WL=(await r.json()).watches||[];renderWatches()}catch(e){}}
-function openWatch(w){go("search");const p=w.params;$("#from").value=p.from;$("#to").value=p.to;ST.t=p.ret_a?"ret":"one";ST.f=(p.out_a===p.out_b&&(!p.ret_a||p.ret_a===p.ret_b))?"exact":"flex";dep={a:p.out_a,b:p.out_b};ret={a:p.ret_a||plus(24),b:p.ret_b||plus(29)};modes();
+function saveRun(params,id){try{localStorage.setItem("lastrun",JSON.stringify({params,last_job:id,at:Date.now()}))}catch(e){}}
+function openWatch(w){go("search");const p=w.params;saveRun(p,w.last_job);$("#from").value=p.from;$("#to").value=p.to;ST.t=p.ret_a?"ret":"one";ST.f=(p.out_a===p.out_b&&(!p.ret_a||p.ret_a===p.ret_b))?"exact":"flex";dep={a:p.out_a,b:p.out_b};ret={a:p.ret_a||plus(24),b:p.ret_b||plus(29)};modes();
  clearTimeout(timer);SNAP=null;liveSync();TOTS={};OPEN.clear();$("#board").innerHTML="";$("#kp").innerHTML="";$("#tools").hidden=true;$("#note").textContent="";if(!w.last_job){$("#stat").textContent="No run stored yet.";return}BUSY=true;chips();$("#stat").textContent="Loading the latest check…";scrollTo({top:0,behavior:"smooth"});poll(w.last_job)}
 $("#watch").onclick=async e=>{const b=e.target.closest("button[data-a]");if(!b)return;const w=WL.find(x=>x.id===b.closest("[data-w]").dataset.w);if(!w)return;
  if(b.dataset.a==="open")openWatch(w);
@@ -638,6 +639,8 @@ const route=()=>{const h=location.hash.slice(1);go(HASH[h]||"search",true);if(h=
 addEventListener("hashchange",route);
 if(HOSTED){$("#tabs").hidden=false;$("#gear").hidden=false}
 route();
+/* a refresh brings back the last run (form + results); the server keeps each run, the page only remembers its id */
+if(HOSTED&&!location.hash){try{const w=JSON.parse(localStorage.getItem("lastrun")||"null");if(w&&w.last_job&&w.params&&Date.now()-w.at<7*864e5){openWatch(w);scrollTo(0,0)}}catch(e){}}
 loadAlerts();setInterval(loadAlerts,300000);
 
 </script></body></html>
