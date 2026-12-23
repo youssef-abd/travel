@@ -3,7 +3,19 @@ import re, time, urllib.parse as U
 MAXTRIPS = 9
 from base import consent, fetch, minutes, norm, num, stamp
 
-JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegriff='+encodeURIComponent(q)+'&typ=ALL&limit=5'); const j = await r.json(); return j[0] ? {id: j[0].id, name: j[0].name} : null }"""
+JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegriff='+encodeURIComponent(q)+'&typ=ALL&limit=8'); const t = await r.text();
+  try { const j = JSON.parse(t); const s = j.find(x => x.type === 'ST') || j[0];   // first real STATION: the first hit can be a street ('Rue de Barcelone')
+        return s ? {id: s.id, name: s.name} : null } catch (e) { return {html: r.status + ' ' + t.slice(0, 60)} } }"""
+
+
+def place(page, q):
+    """Station id + name from DB's place API. A non-JSON answer is a block/error page: retry twice, then say so (never worked around)."""
+    for i in range(3):
+        r = page.evaluate(JS, q)
+        if not r or "html" not in r:
+            return r
+        print("DB place", q, "answered", r["html"], flush=True); time.sleep(8)
+    raise RuntimeError("BLOCKED: DB's place API answered an HTML block page three times (" + r["html"][:40] + ")")
 
 
 def fare(body):
@@ -19,7 +31,7 @@ def search(origin, dest, date, shard=0, shards=1):  # a shard opens only every s
 
     def act(page):
         time.sleep(6); consent(page, ("Alle Cookies erlauben", "Allow all cookies", "Alle akzeptieren", "Alles akzeptieren", "Accept all", "Tout accepter")); time.sleep(2)
-        a, b = page.evaluate(JS, origin), page.evaluate(JS, dest)
+        a, b = place(page, origin), place(page, dest)
         if not a or not b:
             box["error"] = "DB: station not found"; return
         q = U.quote
