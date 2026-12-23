@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import health
 JOB, URL, KEY = os.environ["JOB"], os.environ["HOSTED_URL"].rstrip("/"), os.environ["RUNNER_SECRET"]
-SELLERS = ["bahn", "omio", "sncf", "checkmybus", "ouigo", "raileurope", "edreams", "skyscanner", "kiwi", "ryanair", "googleflights", "blablacar", "opodo", "govoyages", "trainpal", "tictactrip", "trenitalia"]  # slowest first: GitHub runs 20 jobs at a time and starts the matrix in this order
+SELLERS = ["bahn", "omio", "sncf", "checkmybus", "ouigo", "raileurope", "edreams", "skyscanner", "kiwi", "ryanair", "blablacar", "opodo", "govoyages", "trainpal", "tictactrip", "trenitalia"]  # slowest first: GitHub runs 20 jobs at a time and starts the matrix in this order
 DEEP = 3
 
 
