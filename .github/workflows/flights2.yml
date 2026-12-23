@@ -1,5 +1,4 @@
 name: flights2
-run-name: flights2 ${{ matrix.site }}
 on: workflow_dispatch
 jobs:
   probe:
