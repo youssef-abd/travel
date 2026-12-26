@@ -1,0 +1,210 @@
+"""Merge the same hotel found by several sources into ONE row with every offer side by side.
+    python merge.py <search.json> [merged.json]        (search.json = output of `python search.py <city> <in> <out> out.json [--browser]`)
+    from merge import merge; hotels = merge(results, city="Lyon")
+
+Matching (no ground truth exists, so it is deliberately strict: a wrong merge hides a price, a missed merge only duplicates a row):
+  * names are reduced to distinguishing words (accents, 'hotel', the city name, 'by', articles... removed);
+  * two rows are the same hotel when their names agree AND nothing contradicts it: coordinates (when both rows have them) within 150 m (or 400 m for a near-exact name),
+    stars differing by at most 1 when both known, same numbers in the name, same brand variant (ibis vs ibis Styles vs ibis budget);
+  * one hotel never contains two rows of the same source;
+  * Airbnb listings are never merged (their names are listing titles, not hotel names).
+Prices stay what each source says: Booking/Trip.com show the room they feature, Google/Xotelo the cheapest, Hostelworld a dorm bed per person: every offer keeps its `source` and `note`,
+and an offer far below the others is flagged `suspicious_low` instead of silently winning."""
+import json, math, re, sys
+from collections import Counter, defaultdict
+from difflib import SequenceMatcher
+
+import place
+
+STOP = {"hotel", "hotels", "hostel", "the", "by", "le", "la", "les", "de", "du", "des", "d", "l", "et", "and", "a", "au", "aux", "en", "in", "at", "of", "sur", "von", "der", "die", "das",
+        "hôtel", "appart", "apparthotel", "aparthotel", "residence", "résidence"}
+VARIANT = {"styles", "budget", "premium", "suites", "suite", "express", "comfort", "quality", "essential", "junior", "plus", "classe", "classic", "lodge", "resort", "spa", "inn", "city", "premiere", "first"}
+NO_MERGE = {"airbnb"}
+NOTE = {"booking": "room featured on the page", "tripcom": "room featured on the page", "hostelworld": "dorm bed per person (private room in `private_night`)",
+        "google_hotels": "cheapest offer", "xotelo": "cheapest seller, price per night x nights", "kayak": "cheapest seller", "agoda": "cheapest listed", "lastminute": "as listed",
+        "hrs": "as listed", "accor": "public rate (member rate in `member_price_total`)", "abritel": "as listed"}
+
+
+def src_id(row):
+    return re.sub(r"[^a-z]", "", place.ascii_name(row.get("source") or "").lower().replace(".com", ""))
+
+
+TRANSLATE = {"south": "sud", "north": "nord", "east": "est", "west": "ouest", "center": "centre", "central": "centre", "station": "gare", "aparthotel": "appart", "apparthotel": "appart"}
+CHAINS = {"ibis", "novotel", "mercure", "campanile", "kyriad", "formule", "premiere", "sofitel", "pullman", "holiday", "hilton", "marriott", "radisson", "citadines", "odalys", "lagrange", "adagio",
+          "residhome", "residhotel", "hyatt", "best", "western", "mama", "balladins", "comfort", "quality", "sejours", "affaires", "appart", "intercontinental", "courtyard", "hampton", "moxy", "ac", "nh",
+          "centre", "gare", "grand", "royal", "palace", "plaza", "boutique", "central", "confluence", "perrache", "villeurbanne", "vieux", "presquile"}
+
+
+def tokens(name, city_words):
+    name = re.sub(r"\([^)]*\)", " ", name or "")  # '(Hotel Victoria Lyon ...)' repeats the name in another spelling
+    s = place.ascii_name(name).lower().replace("&", " and ")
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    return [TRANSLATE.get(t, t) for t in s.split() if t not in STOP and t not in city_words and len(t) > 0]
+
+
+def num(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def dist_m(a, b):
+    la, oa, lb, ob = num(a.get("lat")), num(a.get("lng")), num(b.get("lat")), num(b.get("lng"))
+    if None in (la, oa, lb, ob):
+        return None
+    dlat, dlon = math.radians(lb - la), math.radians(ob - oa)
+    h = math.sin(dlat / 2) ** 2 + math.cos(math.radians(la)) * math.cos(math.radians(lb)) * math.sin(dlon / 2) ** 2
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+def name_score(ta, tb):
+    """Soft Jaccard on the distinguishing words: a word matches an equal word or a spelling variant (ratio >= 0.85)."""
+    sa, sb = set(ta), set(tb)
+    if not sa or not sb:
+        return 0.0
+    if {t for t in sa if t.isdigit()} != {t for t in sb if t.isdigit()}:
+        return 0.0
+    if (sa & VARIANT) != (sb & VARIANT):
+        return 0.0
+    small, big = (sa, sb) if len(sa) <= len(sb) else (sb, sa)
+    left, matched = set(big), 0
+    for t in small:
+        if t in left:
+            left.discard(t); matched += 1; continue
+        best = max(((SequenceMatcher(None, t, u).ratio(), u) for u in left if not u.isdigit() and not t.isdigit()), default=(0, None))
+        if best[0] >= 0.85:
+            left.discard(best[1]); matched += 1
+    jac = matched / (len(sa) + len(sb) - matched)
+    contain = matched / len(small) if len(small) >= 2 else 0.0
+    # 'Hotel Berlioz' inside 'Hotel Villa Berlioz': one distinctive word, not a chain or a district name
+    single = 0.86 if len(small) == 1 and matched == 1 and len(next(iter(small))) >= 6 and next(iter(small)) not in CHAINS and len(big) <= 3 else 0.0
+    return max(jac, 0.9 * contain, single)
+
+
+def same_hotel(a, b):
+    """a, b = dict(row=..., toks=...)."""
+    ra, rb = a["row"], b["row"]
+    sc = name_score(a["toks"], b["toks"])
+    if sc == 0:
+        return False
+    sa, sb = ra.get("stars"), rb.get("stars")
+    if sa and sb and abs(sa - sb) > 1:
+        return False
+    d = dist_m(ra, rb)
+    if d is not None:
+        return (d <= 150 and sc >= 0.5) or (d <= 400 and sc >= 0.8)
+    return sc >= 0.85
+
+
+def merge(results, city=""):
+    """results = list of {source, rows|error} as returned by search.search(). Returns hotels (merged), sorted by best total price."""
+    cw = set(tokens(city, set())) | set(tokens(place.resolve(city)["name_en"], set())) if city else set()
+    items = []
+    for res in results:
+        for r in res.get("rows", []):
+            items.append({"row": r, "toks": tokens(r["name"], cw), "src": src_id(r)})
+    # candidate pairs through a shared token (inverted index) so 2,000 rows do not mean 2 million comparisons
+    idx = defaultdict(list)
+    for i, it in enumerate(items):
+        if it["src"] in NO_MERGE:
+            continue
+        for t in set(it["toks"]):
+            idx[t].append(i)
+    pairs = set()
+    for ids in idx.values():
+        if len(ids) > 400:  # a token like 'ibis' in 100 hotels: pairs still come from the rarer tokens
+            continue
+        for x in range(len(ids)):
+            for y in range(x + 1, len(ids)):
+                pairs.add((ids[x], ids[y]))
+    scored = []
+    for i, j in pairs:
+        a, b = items[i], items[j]
+        if a["src"] == b["src"]:
+            continue
+        if same_hotel(a, b):
+            d = dist_m(a["row"], b["row"])
+            scored.append((-name_score(a["toks"], b["toks"]), d if d is not None else 9e9, i, j))
+    scored.sort()
+    parent, members = list(range(len(items))), {i: {i} for i in range(len(items))}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+
+    for _, _, i, j in scored:
+        ci, cj = find(i), find(j)
+        if ci == cj:
+            continue
+        si, sj = {items[k]["src"] for k in members[ci]}, {items[k]["src"] for k in members[cj]}
+        if si & sj:
+            continue  # two rows of one source would be two different hotels
+        # every pair across the two groups with known coordinates must also be close (stops chains A-B-C where A and C are 2 km apart)
+        if any((d := dist_m(items[a]["row"], items[b]["row"])) is not None and d > 500 for a in members[ci] for b in members[cj]):
+            continue
+        parent[cj] = ci; members[ci] |= members.pop(cj)
+    out = []
+    for ids in members.values():
+        out.append(_build([items[k]["row"] for k in sorted(ids)]))
+    out.sort(key=lambda h: (h["best"]["price_total"] if h["best"] else 9e9))
+    return out
+
+
+def _offers(rows):
+    offers = []
+    for r in rows:
+        src = src_id(r)
+        o = {"source": r["source"], "price_total": r.get("price_total"), "price_night": r.get("price_night"), "link": r.get("link"), "note": NOTE.get(src, ""),
+             "taxes_included": r.get("taxes_included"), "free_cancel": r.get("free_cancel")}
+        if r.get("member_price_total"):
+            o["member_price_total"] = r["member_price_total"]
+        if src == "hostelworld":
+            o["unit"] = "dorm bed, 1 guest"
+            if r.get("private_night") and r.get("nights"):
+                o["private_room_total"] = round(r["private_night"] * r["nights"], 2)
+        offers.append(o)
+        sellers = r.get("sellers") or {}
+        for name, price in sellers.items():  # Kayak / Xotelo list each seller: shown as offers too, never as the main source
+            if r.get("nights") and price:
+                total = price if src == "kayak" else round(price * r["nights"], 2)
+                offers.append({"source": f"{r['source']} > {name}", "price_total": round(total, 2), "price_night": round(total / r["nights"], 2), "link": r.get("link"),
+                               "note": "seller shown by " + r["source"], "taxes_included": r.get("taxes_included"), "free_cancel": None, "via": r["source"]})
+    return offers
+
+
+def _build(rows):
+    names = [r["name"] for r in rows]
+    top = Counter(names).most_common()
+    name = max((n for n, c in top if c == top[0][1]), key=lambda n: (len(n) < 60, len(n)))  # most common spelling, the longest of a tie
+    stars = [r["stars"] for r in rows if r.get("stars")]
+    ratings = [(r["rating"], r.get("reviews") or 0) for r in rows if r.get("rating")]
+    pts = [(num(r.get("lat")), num(r.get("lng"))) for r in rows if num(r.get("lat")) is not None and num(r.get("lng")) is not None]
+    lat, lng = [p[0] for p in pts], [p[1] for p in pts]
+    offers = _offers(rows)
+    main = [o for o in offers if "via" not in o and o["price_total"] and o.get("unit") is None]
+    allp = [o for o in offers if o["price_total"] and o.get("unit") is None]
+    med = sorted(o["price_total"] for o in main)[len(main) // 2] if main else None
+    for o in offers:
+        o["suspicious_low"] = bool(med and len(main) >= 3 and o["price_total"] and o.get("unit") is None and o["price_total"] < 0.6 * med)
+    ok = [o for o in allp if not o["suspicious_low"]] or allp
+    best = min(ok, key=lambda o: o["price_total"]) if ok else None
+    tot = [o["price_total"] for o in main]
+    weight = sum(w for _, w in ratings)
+    return {"name": name, "kind": Counter(r["kind"] for r in rows).most_common(1)[0][0], "stars": Counter(stars).most_common(1)[0][0] if stars else None,
+            "rating": round(sum(v * w for v, w in ratings) / weight, 2) if weight else (round(sum(v for v, _ in ratings) / len(ratings), 2) if ratings else None),
+            "reviews": max((r.get("reviews") or 0 for r in rows), default=0) or None, "lat": round(sum(lat) / len(lat), 6) if lat else None, "lng": round(sum(lng) / len(lng), 6) if lng else None,
+            "n_sources": len({src_id(r) for r in rows}), "sources": sorted({r["source"] for r in rows}), "best": best,
+            "price_min": min(tot) if tot else None, "price_max": max(tot) if tot else None, "spread": round(max(tot) / min(tot), 2) if len(tot) > 1 and min(tot) else None,
+            "offers": sorted(offers, key=lambda o: o["price_total"] or 9e9), "aliases": sorted(set(names))}
+
+
+if __name__ == "__main__":
+    src = sys.argv[1]
+    res = json.load(open(src, encoding="utf-8"))
+    hotels = merge(res, city=next((r["city"] for r in res if r.get("city")), sys.argv[3] if len(sys.argv) > 3 else ""))
+    multi = [h for h in hotels if h["n_sources"] > 1]
+    print(f"{sum(len(r.get('rows', [])) for r in res)} rows -> {len(hotels)} hotels, {len(multi)} found by 2+ sources, {sum(1 for h in hotels if h['n_sources'] >= 3)} by 3+")
+    if len(sys.argv) > 2 and not sys.argv[2].startswith("--"):
+        json.dump(hotels, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)

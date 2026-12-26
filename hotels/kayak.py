@@ -44,7 +44,7 @@ def parse(bodies, checkin, checkout, nights):
                          "price_total": sellers[best], "price_night": round(sellers[best] / nights, 2), "best_seller": best, "sellers": dict(sorted(sellers.items(), key=lambda kv: kv[1])),
                          "rating": round(rt["score"] / 2, 2) if rt.get("score") else None,  # /10
                          "reviews": rt.get("reviewCount"), "stars": int(r["stars"]) if r.get("stars") else None, "taxes_included": True,
-                         "lat": ((r.get("geolocation") or {}).get("point") or {}).get("lat"), "lng": ((r.get("geolocation") or {}).get("point") or {}).get("lon"),
+                         "lat": ((r.get("geolocation") or {}).get("point") or {}).get("lat"), "lng": ((r.get("geolocation") or {}).get("point") or {}).get("lng"),
                          "checkin": checkin, "checkout": checkout, "link": "https://www.kayak.fr" + r["detailsUrl"] if r.get("detailsUrl") else None})
     return rows
 
