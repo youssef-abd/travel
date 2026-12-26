@@ -1,0 +1,42 @@
+name: hotels
+on:
+  workflow_dispatch:
+    inputs:
+      city: { description: "city", default: "Lyon" }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { src: google_hotels, headful: "" }
+          - { src: xotelo, headful: "" }
+          - { src: hostelworld, headful: "" }
+          - { src: airbnb, headful: "" }
+          - { src: booking, headful: "" }
+          - { src: booking, headful: "1" }
+          - { src: agoda, headful: "" }
+          - { src: agoda, headful: "1" }
+          - { src: tripcom, headful: "" }
+          - { src: tripcom, headful: "1" }
+          - { src: kayak, headful: "" }
+          - { src: kayak, headful: "1" }
+          - { src: abritel, headful: "" }
+          - { src: abritel, headful: "1" }
+          - { src: accor, headful: "" }
+          - { src: accor, headful: "1" }
+          - { src: hrs, headful: "" }
+          - { src: hrs, headful: "1" }
+          - { src: lastminute, headful: "" }
+          - { src: lastminute, headful: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi pyairbnb "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python cloud_probe.py "${{ matrix.src }}" "${{ inputs.city }}" 2027-02-10 2027-02-12
+        env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.headful }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "res-${{ matrix.src }}-${{ matrix.headful || 'headless' }}", path: "hotels/res_*" }

@@ -1,6 +1,6 @@
 """Shared stealth-browser helper for the hotel sources that need a real browser (Booking, Agoda, Trip.com, Kayak). LOCAL ONLY so far (PC); never tested from a cloud IP.
 Rules (same as Travel/CLAUDE.md): one page open per search, never click a captcha / puzzle (a block is reported as BLOCKED and the run stops), consent banners are left alone."""
-import time
+import os, time
 
 
 def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None, cloudflare=False, after=None):
@@ -39,7 +39,7 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
         except Exception as e:  # Scrapling swallows errors raised inside page_action
             state["err"] = f"{type(e).__name__}: {str(e)[:150]}"
 
-    r = StealthyFetcher.fetch(url, headless=True, network_idle=False, solve_cloudflare=cloudflare, timeout=200000, page_action=act)
+    r = StealthyFetcher.fetch(url, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, solve_cloudflare=cloudflare, timeout=200000, page_action=act)
     if r.status != 200:
         raise RuntimeError(f"HTTP {r.status}")
     if state["err"] and not hits and not state["html"]:
