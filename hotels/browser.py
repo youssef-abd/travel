@@ -3,10 +3,10 @@ Rules (same as Travel/CLAUDE.md): one page open per search, never click a captch
 import time
 
 
-def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None):
+def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None, cloudflare=False, after=None):
     """Open `url` once. Returns (page_html, hits): hits = [(url, post_data, body)] of every XHR/fetch answer whose URL contains one of `match`.
-    `essential_cookies` = regex of the 'essential cookies only' / 'reject' button of the site's cookie overlay: the VISIBLE match is clicked (in the page or its frames) so the overlay stops
-    covering the page; never 'accept all'. Waits up to `wait` s (stops early when until(hits) is true), then scrolls `scrolls` times (lazy lists) giving each scroll 4 s."""
+    `cloudflare=True` lets Scrapling pass a Cloudflare 'checking your browser' page (nothing else is solved). `essential_cookies` = regex of the 'essential cookies only' / 'reject' button of the site's cookie overlay: the VISIBLE match is clicked (in the page or its frames) so the overlay stops
+    covering the page; never 'accept all'. `after(page)` runs once the first results are in (e.g. click the page 2, 3... buttons). Waits up to `wait` s (stops early when until(hits) is true), then scrolls `scrolls` times (lazy lists) giving each scroll 4 s."""
     from scrapling.fetchers import StealthyFetcher
     hits, state = [], {"html": "", "err": None}
 
@@ -30,6 +30,8 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
                         pass
             while time.time() - t0 < wait and not (until and until(hits)):
                 time.sleep(2)
+            if after:
+                after(page)
             for _ in range(scrolls):
                 page.mouse.wheel(0, 2600); time.sleep(4)
             time.sleep(2)
@@ -37,7 +39,7 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
         except Exception as e:  # Scrapling swallows errors raised inside page_action
             state["err"] = f"{type(e).__name__}: {str(e)[:150]}"
 
-    r = StealthyFetcher.fetch(url, headless=True, network_idle=False, solve_cloudflare=False, timeout=200000, page_action=act)
+    r = StealthyFetcher.fetch(url, headless=True, network_idle=False, solve_cloudflare=cloudflare, timeout=200000, page_action=act)
     if r.status != 200:
         raise RuntimeError(f"HTTP {r.status}")
     if state["err"] and not hits and not state["html"]:
