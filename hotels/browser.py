@@ -3,9 +3,10 @@ Rules (same as Travel/CLAUDE.md): one page open per search, never click a captch
 import time
 
 
-def capture(url, match=(), wait=25, scrolls=0, until=None):
+def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None):
     """Open `url` once. Returns (page_html, hits): hits = [(url, post_data, body)] of every XHR/fetch answer whose URL contains one of `match`.
-    Waits up to `wait` s (stops early when until(hits) is true), then scrolls `scrolls` times (lazy lists) giving each scroll 4 s."""
+    `essential_cookies` = regex of the 'essential cookies only' / 'reject' button of the site's cookie overlay: the VISIBLE match is clicked (in the page or its frames) so the overlay stops
+    covering the page; never 'accept all'. Waits up to `wait` s (stops early when until(hits) is true), then scrolls `scrolls` times (lazy lists) giving each scroll 4 s."""
     from scrapling.fetchers import StealthyFetcher
     hits, state = [], {"html": "", "err": None}
 
@@ -20,6 +21,13 @@ def capture(url, match=(), wait=25, scrolls=0, until=None):
             page.on("response", on)
             t0 = time.time()
             time.sleep(6)
+            if essential_cookies:
+                import re
+                for fr in page.frames:
+                    try:
+                        fr.locator("button:visible, a:visible, [role=button]:visible", has_text=re.compile(essential_cookies, re.I)).first.click(timeout=3000); break
+                    except Exception:
+                        pass
             while time.time() - t0 < wait and not (until and until(hits)):
                 time.sleep(2)
             for _ in range(scrolls):
