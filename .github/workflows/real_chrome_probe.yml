@@ -1,0 +1,20 @@
+name: real_chrome_probe
+# Throwaway A/B (2026-12-27): Travel adapters with and without Scrapling real_chrome. Nothing reaches the app. Delete after reading.
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [base, real]
+        n: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb
+      - run: pip install -r cloud/requirements.txt && scrapling install
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" python probe/real_chrome_probe.py ${{ matrix.mode }}
