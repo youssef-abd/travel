@@ -1,0 +1,99 @@
+"""Trivago (meta-search over ~260 sellers): dated whole-stay prices, any city.
+Why the earlier attempts gave only a month 'from' price: a results link loaded with dates runs the SEO search (searchType SINGLE_POLL_NO_DEALS, deals = null).
+The dated deals (searchType MULTI_POLL_WITH_DEALS, polled several times until pollData is null) only start when the dates are picked in the page's own calendar, so the adapter
+drives the form like a visitor: types the city, takes the first suggestion, Search, picks the two days in the calendar, then reads the page's own accommodationSearchQuery answers.
+Replaying those calls over plain HTTP = Akamai 'Access Denied', so it is browser only (PC). Price = `allInPricePerStay` (whole stay, taxes and fees included); the seller's name comes from
+the page's getAdvertiserDetails calls (a seller whose card was not rendered keeps `seller #id`)."""
+import json, re
+import time
+from datetime import date
+
+from browser import capture
+
+
+KINDS = {2: "hotel", 6: "apartHotel", 8: "apartment", 9: "hostel"}  # Trivago's accommodation type ids (ns 101)
+
+
+def _norm(s):
+    import place
+    return re.sub(r"[^a-z]", "", place.ascii_name(s or "").lower())
+
+
+def _drive(city, checkin, checkout, pages):
+    def after(page, hits):
+        page.locator("#input-auto-complete").first.click(timeout=6000)
+        page.keyboard.press("Control+A"); page.keyboard.type(city, delay=180); time.sleep(4)
+        page.keyboard.press("ArrowDown"); page.keyboard.press("Enter"); time.sleep(2)
+        page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(10)
+        for day in (checkin, checkout):
+            sel = f'[data-testid="valid-calendar-day-{day}"]'
+            for _ in range(16):
+                if page.locator(sel).count():
+                    break
+                page.locator('[data-testid="calendar-button-next"]').first.click(timeout=4000); time.sleep(0.7)
+            page.locator(sel).first.click(timeout=5000); time.sleep(1)
+        time.sleep(13)  # the deal polls run for ~10 s
+        for _ in range(pages - 1):
+            try:
+                page.locator('[data-testid="next-result-page"]').first.click(timeout=4000); time.sleep(13)
+            except Exception:
+                break
+    return after
+
+
+def parse(hits, city, checkin, checkout, nights, adults=2):
+    names, best = {}, {}
+    for url, post, body in hits:
+        try:
+            d = json.loads(body)["data"]
+        except Exception:
+            continue
+        if "getAdvertiserDetails" in url:
+            for a in d["getAdvertiserDetails"]["advertiserDetails"]:
+                names[a["nsid"]["id"]] = a["translatedName"]["value"]
+        elif "accommodationSearchQuery" in url and '"MULTI_POLL_WITH_DEALS"' in post:
+            for a in d["accommodationSearchResponse"]["accommodations"]:
+                if (a.get("deals") or {}).get("best"):
+                    best[a["id"]] = a  # later polls overwrite earlier ones with the settled price
+    rows = []
+    for a in best.values():
+        s, deal = a["staticAccommodationDetails"], a["deals"]["best"]
+        total = (deal.get("allInPricePerStay") or {}).get("amount") or (deal.get("pricePerStayObject") or {}).get("amount")
+        if not total:
+            continue
+        rr = s.get("reviewRating") or {}
+        stars = (s.get("hotelClassification") or {})
+        seller = names.get(deal["advertiserDetails"]["nsid"]["id"]) or f"seller #{deal['advertiserDetails']['nsid']['id']}"
+        coords = s.get("coordinates") or {}
+        slug = (s.get("userFriendlyUrl") or {}).get("url") or ""
+        rows.append({"source": "Trivago", "kind": KINDS.get(s["typeObject"]["nsid"]["id"], "other"), "name": s["translatedName"]["value"], "currency": "EUR", "nights": nights,
+                     "price_total": float(total), "price_night": round(float(total) / nights, 2), "best_seller": seller,
+                     "rating": round(float(rr["formattedRating"]) / 2, 2) if rr.get("formattedRating") else None, "reviews": rr.get("reviewsCount"),
+                     "stars": _stars(stars), "taxes_included": True, "lat": coords.get("latitude"), "lng": coords.get("longitude"),
+                     "locality": (s.get("locality") or {}).get("translatedName", {}).get("value"),
+                     "link": f"https://www.trivago.fr{slug.split('?')[0]};dr-{checkin.replace('-', '')}-{checkout.replace('-', '')};rc-1-{adults}" if slug else None})
+    return rows
+
+
+def _stars(c):
+    for v in c.values() if isinstance(c, dict) else []:
+        if isinstance(v, (int, float)) and 1 <= v <= 5:
+            return int(v)
+    return None
+
+
+def search(city, checkin, checkout, adults=2, pages=2):
+    nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
+    if nights < 1:
+        raise ValueError("checkout must be after checkin")
+    _, hits = capture("https://www.trivago.fr/", match=("accommodationSearchQuery", "getAdvertiserDetails"), wait=8, essential_cookies=r"essentiels uniquement|essential only",
+                      after=_drive(city, checkin, checkout, pages))
+    rows = parse(hits, city, checkin, checkout, nights, adults)
+    if not rows:
+        raise RuntimeError("Trivago: no dated deals came back (blocked, calendar changed or the city suggestion was wrong?)")
+    import place
+    want = {_norm(city), _norm(place.resolve(city)["name_en"])}
+    here = [r for r in rows if _norm(r.get("locality")) in want]
+    if len(here) < len(rows) / 2:
+        raise RuntimeError(f"Trivago: first suggestion for '{city}' was not the city (hotels are in {rows[0].get('locality')})")
+    return rows

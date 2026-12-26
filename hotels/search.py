@@ -5,7 +5,7 @@ import importlib, json, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 SOURCES = ["google_hotels", "xotelo", "hostelworld", "airbnb"]
-BROWSER_SOURCES = ["booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute"]
+BROWSER_SOURCES = ["booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute", "trivago"]
 
 
 def run(src, city, a, b):

@@ -30,6 +30,8 @@ jobs:
           - { src: hrs, headful: "1" }
           - { src: lastminute, headful: "" }
           - { src: lastminute, headful: "1" }
+          - { src: trivago, headful: "" }
+          - { src: trivago, headful: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

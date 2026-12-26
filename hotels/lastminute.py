@@ -84,7 +84,7 @@ def search(city, checkin, checkout, adults=2):
     code, _ = destination(city)
     url = (f"https://www.lastminute.com/s/tsx?destination={quote(code)}&dateFrom={checkin}&dateTo={checkout}&pageType=search&searchMode=HO&sort=recommended"
            f"&source=csw&businessProfileId=HOLIDAYSLASTMINUTECOUK&adults={adults}")
-    def pages(page):  # the first 20 hotels sit in the page's own data stream; the numbered buttons fire the clean products call (20 per page)
+    def pages(page, hits):  # the first 20 hotels sit in the page's own data stream; the numbered buttons fire the clean products call (20 per page)
         import time
         for n in (2, 3, 4, 5, 1):
             try:

@@ -7,7 +7,7 @@ Matching (no ground truth exists, so it is deliberately strict: a wrong merge hi
   * two rows are the same hotel when their names agree AND nothing contradicts it: coordinates (when both rows have them) within 150 m (or 400 m for a near-exact name),
     stars differing by at most 1 when both known, same numbers in the name, same brand variant (ibis vs ibis Styles vs ibis budget);
   * one hotel never contains two rows of the same source;
-  * Airbnb listings are never merged (their names are listing titles, not hotel names).
+  * Airbnb listings and other host-titled stays (kind apartment/room/villa/homestay) are never merged: their names are listing titles, not hotel names.
 Prices stay what each source says: Booking/Trip.com show the room they feature, Google/Xotelo the cheapest, Hostelworld a dorm bed per person: every offer keeps its `source` and `note`,
 and an offer far below the others is flagged `suspicious_low` instead of silently winning."""
 import json, math, re, sys
@@ -20,6 +20,7 @@ STOP = {"hotel", "hotels", "hostel", "the", "by", "le", "la", "les", "de", "du",
         "hôtel", "appart", "apparthotel", "aparthotel", "residence", "résidence"}
 VARIANT = {"styles", "budget", "premium", "suites", "suite", "express", "comfort", "quality", "essential", "junior", "plus", "classe", "classic", "lodge", "resort", "spa", "inn", "city", "premiere", "first"}
 NO_MERGE = {"airbnb"}
+NO_MERGE_KINDS = {"apartment", "room", "holhome", "villa", "homestay", "other"}  # listings with a host-written title, not a hotel name
 NOTE = {"booking": "room featured on the page", "tripcom": "room featured on the page", "hostelworld": "dorm bed per person (private room in `private_night`)",
         "google_hotels": "cheapest offer", "xotelo": "cheapest seller, price per night x nights", "kayak": "cheapest seller", "agoda": "cheapest listed", "lastminute": "as listed",
         "hrs": "as listed", "accor": "public rate (member rate in `member_price_total`)", "abritel": "as listed"}
@@ -107,7 +108,7 @@ def merge(results, city=""):
     # candidate pairs through a shared token (inverted index) so 2,000 rows do not mean 2 million comparisons
     idx = defaultdict(list)
     for i, it in enumerate(items):
-        if it["src"] in NO_MERGE:
+        if it["src"] in NO_MERGE or (it["row"].get("kind") or "").lower() in NO_MERGE_KINDS:
             continue
         for t in set(it["toks"]):
             idx[t].append(i)
