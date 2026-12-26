@@ -1,9 +1,16 @@
 """Airbnb: plain HTTP through the open-source `pyairbnb` library (pip install pyairbnb; it keeps up with Airbnb's rotating API key and query hash).
-Search is by map box, not by city name: add a city's box to BOXES. One call = up to ~220 listings in ~7 s (Airbnb stops paging at ~270 per box)."""
+Search is by map box: the box comes from the city name (OpenStreetMap bounding box, place.py), capped around the centre for huge areas. One call = up to ~220 listings in ~7 s (Airbnb stops paging at ~270 per box)."""
 import warnings
 from datetime import date
 
-BOXES = {"lyon": dict(ne_lat=45.80, ne_long=4.90, sw_lat=45.70, sw_long=4.78, zoom_value=12)}
+
+
+def box_for(city, max_span=0.25):
+    import place
+    p = place.resolve(city)
+    lat0, lon0 = (p["south"] + p["north"]) / 2, (p["west"] + p["east"]) / 2
+    h, w = min(p["north"] - p["south"], max_span) / 2, min(p["east"] - p["west"], max_span) / 2
+    return dict(ne_lat=lat0 + h, ne_long=lon0 + w, sw_lat=lat0 - h, sw_long=lon0 - w, zoom_value=12 if max(h, w) < 0.1 else 11)
 
 
 def search(city, checkin, checkout, adults=2, complete=False):
@@ -11,9 +18,7 @@ def search(city, checkin, checkout, adults=2, complete=False):
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
-    box = BOXES.get(city.strip().lower())
-    if not box:
-        raise RuntimeError(f"Airbnb: unknown city '{city}' (add its map box to BOXES)")
+    box = box_for(city)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # 'results may be incomplete' is expected without complete=True
         res = pyairbnb.search_all(check_in=checkin, check_out=checkout, price_min=0, price_max=0, currency="EUR", language="fr", proxy_url="",

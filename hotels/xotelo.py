@@ -2,7 +2,7 @@
 GET data.xotelo.com/api/list?location_key=<Tripadvisor geo id>  -> the city's hotels (Lyon 360), sorted best_value
 GET data.xotelo.com/api/rates?hotel_key=&chk_in=&chk_out=&currency=EUR&adults=&rooms=1 -> one price PER NIGHT (checked: flat when the stay gets longer) per seller
 (Booking.com, Expedia, Hotels.com, Agoda, Trip.com, Skyscanner, the hotel's official site...). One rates call per hotel (~3 s), so only the `limit` best hotels are priced.
-`/api/search` is RapidAPI-only, so cities are resolved with CITY_KEYS (every key below was checked against the list endpoint on 2026-12-26)."""
+`/api/search` is RapidAPI-only, so the city id comes from CITY_KEYS (verified ids) or, for any other city, from Wikidata (place.tripadvisor_geo)."""
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -33,9 +33,10 @@ def search(city, checkin, checkout, adults=2, limit=30):
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
-    key = CITY_KEYS.get(city.strip().lower())
+    import place
+    key = CITY_KEYS.get(city.strip().lower()) or place.tripadvisor_geo(city)
     if not key:
-        raise RuntimeError(f"Xotelo: unknown city '{city}' (add its Tripadvisor geo id 'g...' to CITY_KEYS)")
+        raise RuntimeError(f"Xotelo: no Tripadvisor geo id found for '{city}' (Wikidata has none; add it to CITY_KEYS)")
     hotels = _get(C, f"{BASE}/list?location_key={key}&limit={limit}&offset=0&sort=best_value")["list"]
 
     def one(h):

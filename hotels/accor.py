@@ -41,7 +41,8 @@ def search(city, checkin, checkout, adults=2, scrolls=4):
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
-    slug = quote(city.strip().lower().replace(" ", "-"))
+    import place
+    slug = quote(place.ascii_name(city.strip().lower()).replace(" ", "-"))
     url = (f"https://all.accor.com/booking/fr/accor/hotels/{slug}?compositions={adults}&stayplus=false&snu=false&hideWDR=false&accessibleRooms=false"
            f"&hideHotelDetails=false&dateIn={checkin}&nights={nights}&destination={slug}")
     _, hits = capture(url, match=("bff/v1/graphql",), wait=30, scrolls=scrolls, until=lambda h: any('"bestOffers"' in b[:200] and len(b) > 50000 for _, _, b in h))

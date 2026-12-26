@@ -1,9 +1,8 @@
 """Hostelworld (hostels + cheap private rooms): plain HTTP to its own open mobile API (api.m.hostelworld.com/2.2, no key, no login).
 The website page ignores dates (generic 'from' prices), the API returns only properties that have beds for the dates, with date-specific prices.
-City ids: add a city by reading `city.id` of any of its properties (GET /2.2/properties/<id>/)."""
+The city id is looked up from the name (place.hostelworld_city_id), nothing is fixed to one city."""
 from datetime import date
 
-CITY_IDS = {"lyon": 1180}
 API = "https://api.m.hostelworld.com/2.2"
 
 
@@ -12,9 +11,10 @@ def search(city, checkin, checkout, adults=1):
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
-    cid = CITY_IDS.get(city.strip().lower())
+    import place
+    cid = place.hostelworld_city_id(city)
     if not cid:
-        raise RuntimeError(f"Hostelworld: unknown city '{city}' (add its id to CITY_IDS)")
+        raise RuntimeError(f"Hostelworld: no city page for '{city}'")
     rows, page = [], 1
     while page <= 6:
         r = C.get(f"{API}/cities/{cid}/properties/?currency=EUR&date-start={checkin}&num-nights={nights}&guests={adults}&per-page=50&page={page}",
