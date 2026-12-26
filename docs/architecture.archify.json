@@ -1,0 +1,167 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Travel: one search across trains, buses, flights and carpools",
+  "locale": "en",
+  "output": "travel.architecture.html",
+  "quality_profile": "showcase"
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "page",
+   "type": "frontend",
+   "label": "Travel page",
+   "sublabel": "Search, Watching, Map (PWA)"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "Pages Functions API",
+   "sublabel": "Start, poll, watch, alerts, health"
+  },
+  {
+   "id": "d1",
+   "type": "database",
+   "label": "D1 database",
+   "sublabel": "Jobs, results, watches, alerts, health"
+  },
+  {
+   "id": "runner",
+   "type": "cloud",
+   "label": "Search runner",
+   "sublabel": "GitHub Actions, one job per seller"
+  },
+  {
+   "id": "adapters",
+   "type": "backend",
+   "label": "Seller adapters",
+   "sublabel": "cloud/*.py, Scrapling and curl_cffi"
+  },
+  {
+   "id": "sellers",
+   "type": "external",
+   "label": "Sellers",
+   "sublabel": "Flixbus, Ouigo, DB, BlaBlaCar, eDreams..."
+  },
+  {
+   "id": "cron",
+   "type": "cloud",
+   "label": "Hourly watch",
+   "sublabel": "watch.yml, minute 7"
+  },
+  {
+   "id": "scout",
+   "type": "cloud",
+   "label": "Deal scouts",
+   "sublabel": "Flixbus every 3 h, flights 3x a day"
+  },
+  {
+   "id": "pc",
+   "type": "frontend",
+   "label": "Your PC",
+   "sublabel": "bbc_session.cmd"
+  },
+  {
+   "id": "push",
+   "type": "external",
+   "label": "Browser push service",
+   "sublabel": "Apple, Google, Mozilla"
+  }
+ ],
+ "connections": [
+  {
+   "id": "start",
+   "from": "page",
+   "to": "api",
+   "label": "Start and poll a search",
+   "variant": "emphasis"
+  },
+  {
+   "id": "store",
+   "from": "api",
+   "to": "d1",
+   "label": "Store job and rows",
+   "variant": "emphasis"
+  },
+  {
+   "id": "dispatch",
+   "from": "api",
+   "to": "runner",
+   "label": "Dispatch with job id only",
+   "variant": "emphasis"
+  },
+  {
+   "id": "plan",
+   "from": "runner",
+   "to": "api",
+   "label": "Fetch plan, push rows"
+  },
+  {
+   "id": "run",
+   "from": "runner",
+   "to": "adapters",
+   "label": "One matrix job per seller"
+  },
+  {
+   "id": "scrape",
+   "from": "adapters",
+   "to": "sellers",
+   "label": "Read prices and trips"
+  },
+  {
+   "id": "tick",
+   "from": "cron",
+   "to": "api",
+   "label": "Re-check saved trips"
+  },
+  {
+   "id": "fares",
+   "from": "scout",
+   "to": "api",
+   "label": "Cheapest fares per place"
+  },
+  {
+   "id": "session",
+   "from": "pc",
+   "to": "api",
+   "label": "BlaBlaCar session",
+   "variant": "security"
+  },
+  {
+   "id": "notify",
+   "from": "api",
+   "to": "push",
+   "label": "Deal or breaker alert",
+   "variant": "dashed"
+  },
+  {
+   "id": "ring",
+   "from": "push",
+   "to": "page",
+   "label": "Notification",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Public repo, private trips",
+   "items": [
+    "Trip details live only in D1; the runner fetches them with a secret.",
+    "Workflow inputs and logs carry only a job id."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "When a seller breaks",
+   "items": [
+    "A per-seller circuit breaker pauses it, then tests one search before trusting it again.",
+    "A push says what broke, what came back and what needs you."
+   ]
+  }
+ ]
+}
