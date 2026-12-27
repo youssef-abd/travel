@@ -48,8 +48,12 @@ h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-s
 <div class="wrap">
   <a class="back" href="index.html">All seven mocks</a>
   <h1>Glass cards that open</h1>
-  <p class="lead">The chosen direction: the glass cards of mock 1 with the way a card opens in mock 6 (the card grows into its panel, the price counts up, the seller bars fill). Six colourways of it first, then the six earlier variations below. Same 52 real places from the Berlin run (5 to 8 March 2027). In each colourway the dots in the corner try the others without leaving the page.</p>
+  <p class="lead"><b>Newest:</b> Graphite, which you picked, in three different card layouts (first section). Below that, the six colourways and the earlier variations.</p>
+  <p class="lead" style="margin-top:10px">The chosen direction: the glass cards of mock 1 with the way a card opens in mock 6 (the card grows into its panel, the price counts up, the seller bars fill). Six colourways of it first, then the six earlier variations below. Same 52 real places from the Berlin run (5 to 8 March 2027). In each colourway the dots in the corner try the others without leaving the page.</p>
   <div class="facts"><span class="fact">52 places</span><span class="fact">34 hotels, 8 hostels, 10 apartments</span><span class="fact">Real data, no photos</span></div>
+
+  <div class="group"><h2>Graphite, three card layouts</h2><a href="k-graphite.html">Original Graphite cards</a><p>Same Graphite glass and the same opening motion. Only the layout of the cards changes: what is on a card, how big it is, and how the list is organised.</p></div>
+  <main class="grid three" id="gm"></main>
 
   <div class="group"><h2>Glass cards that open, six colours</h2><a href="06-motion-cards.html">Motion from mock 6</a><p>Same cards, same opening motion in every one. Only the light changes: the wallpaper the glass sits on, the accent of the buttons and bars, and the tint of the panel.</p></div>
   <main class="grid three" id="g0"></main>
@@ -63,6 +67,11 @@ h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-s
   <p class="foot">Mocks, not the app. Pick one (or say which parts of one you like) and I build the real view on the live <code>hotels.json</code>. In every one, click a place to see the sellers side by side.</p>
 </div>
 <script>
+const LAYOUTS = [
+  ["m-glance.html", "Compare at a glance", "Wide cards, two to a row. The sellers and their stay totals sit on the card as chips, so you compare before you open anything.", "Look at the chips, then open a card."],
+  ["m-tiles.html", "Tiles", "Small tiles, five or six to a row, the price is the face of each one and a coloured edge marks hotel, hostel or apartment. Built for scanning many places.", "Scan, then open a tile."],
+  ["m-grouped.html", "Grouped by type", "One section per type with a count and a from-price. The first card of each section leads, wide, with its sellers.", "Switch the sort and watch the lead card change."]
+];
 const KOLOR = [
   ["k-aurora.html", "Aurora", "The original colours of mock 1: violet, blue, magenta and teal behind the glass. Blue buttons.", "Click a card, then try the dots."],
   ["k-ocean.html", "Ocean", "Deep blue and sea green. Cool and calm, cyan accent.", "Click a card."],
@@ -84,7 +93,7 @@ const CARDS = [
 const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function fill(id, list) { document.getElementById(id).innerHTML = list.map(([f, t, d, tip], i) => `<a class="card" href="${f}"><div class="shot"><iframe src="${f}" title="Preview of ${t}" loading="eager" tabindex="-1" aria-hidden="true"></iframe></div>
   <div class="info"><div class="top"><span class="num"><b>${i + 1}</b> of ${list.length}</span></div><h2>${t}</h2><p>${d}</p><div class="skill" style="margin-top:8px">Try: ${tip}</div><span class="go">Open it ${arrow}</span></div></a>`).join(""); }
-fill("g0", KOLOR); fill("g1", GLASS); fill("g2", CARDS);
+fill("gm", LAYOUTS); fill("g0", KOLOR); fill("g1", GLASS); fill("g2", CARDS);
 function fit() { document.querySelectorAll(".shot").forEach((s) => { const f = s.firstElementChild, k = s.clientWidth / 1280; f.style.transform = `scale(${k})`; }); }
 document.querySelectorAll(".grid").forEach((g) => new ResizeObserver(fit).observe(g)); addEventListener("load", fit); fit();
 </script>
