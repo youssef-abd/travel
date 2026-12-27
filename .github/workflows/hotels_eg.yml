@@ -1,0 +1,20 @@
+name: hotels_eg
+on: workflow_dispatch
+jobs:
+  eg:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { site: hotelscom, headful: "" }
+          - { site: hotelscom, headful: "1" }
+          - { site: expedia, headful: "" }
+          - { site: expedia, headful: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python eg_probe.py "${{ matrix.site }}"
+        env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.headful }}" }
