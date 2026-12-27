@@ -135,3 +135,5 @@ Order: notification prompt (only while off, in context) -> status chips -> Deals
 
 ## 12. Flight sellers added 2026-12-23
 See the "More flight sellers" bullet in CLAUDE.md. Files: `cloud/kiwi.py`, `cloud/kiwi_slugs.json`, `cloud/ryanair.py`, `cloud/googleflights.py` (engine only, blocked from runner IPs), probes `probe/flights2_probe.py`. Registered like every seller (engine, hosted SELLERS, job.js, health.js, app/cloud.py, search.yml, page SELL/KIND/DEFT/KIND-label, logos). Verified hosted: Kiwi 11 rows and Ryanair 4 rows on Barcelone-Londres 12 Feb 2027. Not verified: Kiwi row links (they open its results page, untested by hand), the new logos on screen, Kiwi when the runner region returns dollars (conversion path written, not seen live).
+
+- Omio form fill (2026-12-27): the page can rebuild its hidden fields after hydration (2 of 3 runs answered missing_param departure_fk). cloud/omio.py now fills them, reads them back, waits 2 s and re-checks before submitting, and tries 3 times. Lyon-Paris +10 days: 5 rows in 3 of 3 runner runs (was 1 of 3). Breaker state is untouched.
