@@ -24,10 +24,30 @@ def search(origin, dest, date):
             if re.search(r"been blocked|Access denied|are you a person|robot", page.inner_text("body")[:600], re.I):
                 raise RuntimeError("BLOCKED: Omio's Cloudflare refuses this runner IP")
             raise
-        page.evaluate("""([o, d, date]) => { const f = document.querySelector('input[name=departure_fk]').form;
-          f.querySelector('input[name=departure_fk]').value = o; f.querySelector('input[name=arrival_fk]').value = d;
-          f.querySelector('input[name=departure_date]').value = date; const t = f.querySelector('input[name=travel_mode]'); if (t) t.value = 'train';
-          HTMLFormElement.prototype.submit.call(f) }""", [o, d, datetime.date.fromisoformat(date).strftime("%d/%m/%Y")])
+        args = [o, d, datetime.date.fromisoformat(date).strftime("%d/%m/%Y")]
+        FILL = """([o, d, date]) => { const q = n => document.querySelector('input[name=' + n + ']'); const f = q('departure_fk').form;
+          q('departure_fk').value = o; q('arrival_fk').value = d; q('departure_date').value = date;
+          const t = q('travel_mode'); if (t) t.value = 'train';
+          return q('departure_fk').value === o && q('arrival_fk').value === d && q('departure_date').value === date }"""
+        # the page can rebuild its hidden fields after hydration (2 of 3 runs sent "missing_param departure_fk"): fill, read back, only then submit
+        ok = False
+        for _ in range(5):
+            try:
+                ok = page.evaluate(FILL, args)
+            except Exception:
+                ok = False
+            if ok:
+                time.sleep(2)  # let any late re-render run, then check the values are still there
+                try:
+                    ok = page.evaluate(FILL, args)
+                except Exception:
+                    ok = False
+            if ok:
+                break
+            time.sleep(3)
+        if not ok:
+            raise RuntimeError("Omio form fields did not keep their values (page still hydrating)")
+        page.evaluate("() => HTMLFormElement.prototype.submit.call(document.querySelector('input[name=departure_fk]').form)")
         time.sleep(12)
         pg = page.context.pages[-1]
         cnt = lambda: len(re.findall(r"\d\d:\d\d \| \d+ \| h", norm(pg.inner_text("body"))))
@@ -48,13 +68,13 @@ def search(origin, dest, date):
             last = cnt()
         box["link"] = pg.url; box["text"] = pg.inner_text("body")
 
-    for attempt in range(2):  # Omio sometimes answers "Une erreur s'est produite, veuillez effectuer une nouvelle recherche": one more try
+    for attempt in range(3):  # Omio sometimes answers "Une erreur s'est produite, veuillez effectuer une nouvelle recherche": one more try
         box.clear()
         try:
             fetch("https://www.omio.fr/", act)
         except Exception as e:
             box["text"] = "error: " + str(e)[:200]
-            if attempt == 0:
+            if attempt < 2:
                 continue
         text = "URL " + box.get("link", "") + "\n" + box.get("text", "")
         rows = parse(box.get("text", ""), date, box.get("link", ""))
