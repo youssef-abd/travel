@@ -153,12 +153,37 @@ def merge(results, city=""):
     return out
 
 
+HOSTEL_KINDS = {"hostel", "auberge"}
+APARTMENT_KINDS = NO_MERGE_KINDS | {"appartement", "appartment", "appartments", "maison", "studio", "rental", "chambre", "loft", "chalet", "gite", "bateau", "cabane", "peniche"}
+
+
+def _kind_key(kind):
+    return re.sub(r"[^a-z]", "", place.ascii_name(kind or "").lower())
+
+
+def category_of(row):
+    """The obvious marker for a list that mixes everything: 'hotel' | 'hostel' | 'apartment' (Airbnb-type: a whole flat, a room, a house with a host-written title)."""
+    k = _kind_key(row.get("kind"))
+    if src_id(row) == "airbnb" or k in APARTMENT_KINDS:
+        return "apartment"
+    if k in HOSTEL_KINDS:
+        return "hostel"
+    return "hotel"  # incl. apart-hotels, B&Bs, guest houses: operated lodging with a hotel-style listing
+
+
+def _hash_id(category, name, lat, lng):
+    import hashlib
+    return hashlib.sha1(f"{category}|{' '.join(sorted(set(tokens(name, set()))))}|{round(lat, 3) if lat is not None else ''}|{round(lng, 3) if lng is not None else ''}".encode()).hexdigest()[:10]
+
+
+
 def _offers(rows):
     offers = []
     for r in rows:
         src = src_id(r)
         o = {"source": r["source"], "price_total": r.get("price_total"), "price_night": r.get("price_night"), "link": r.get("link"), "note": NOTE.get(src, ""),
-             "taxes_included": r.get("taxes_included"), "free_cancel": r.get("free_cancel")}
+             "taxes_included": r.get("taxes_included"), "free_cancel": r.get("free_cancel"),
+             "basis": "bed" if src == "hostelworld" else ("listing" if category_of(r) == "apartment" else "room")}  # what the price is FOR: a dorm bed (1 guest), a whole listing, a hotel room
         if r.get("member_price_total"):
             o["member_price_total"] = r["member_price_total"]
         if src == "hostelworld":
@@ -171,7 +196,7 @@ def _offers(rows):
             if r.get("nights") and price:
                 total = price if src == "kayak" else round(price * r["nights"], 2)
                 offers.append({"source": f"{r['source']} > {name}", "price_total": round(total, 2), "price_night": round(total / r["nights"], 2), "link": r.get("link"),
-                               "note": "seller shown by " + r["source"], "taxes_included": r.get("taxes_included"), "free_cancel": None, "via": r["source"]})
+                               "note": "seller shown by " + r["source"], "taxes_included": r.get("taxes_included"), "free_cancel": None, "via": r["source"], "basis": "room"})
     return offers
 
 
@@ -191,14 +216,40 @@ def _build(rows):
         o["suspicious_low"] = bool(med and len(main) >= 3 and o["price_total"] and o.get("unit") is None and o["price_total"] < 0.6 * med)
     ok = [o for o in allp if not o["suspicious_low"]] or allp
     best = min(ok, key=lambda o: o["price_total"]) if ok else None
+    beds = [o for o in offers if o.get("basis") == "bed" and o["price_total"]]
+    best_bed = min(beds, key=lambda o: o["price_total"]) if beds else None
+    if best is None and best_bed:
+        best = best_bed  # a hostel only listed with dorm beds: its price is the bed (best_basis says so)
     tot = [o["price_total"] for o in main]
+    cats = Counter(category_of(r) for r in rows)
+    category = "hostel" if cats["hostel"] and cats["hostel"] >= cats["hotel"] else ("apartment" if cats["apartment"] and not cats["hotel"] else "hotel")
     weight = sum(w for _, w in ratings)
-    return {"name": name, "kind": Counter(r["kind"] for r in rows).most_common(1)[0][0], "stars": Counter(stars).most_common(1)[0][0] if stars else None,
+    lat_, lng_ = (round(sum(lat) / len(lat), 6) if lat else None), (round(sum(lng) / len(lng), 6) if lng else None)
+    return {"id": _hash_id(category, name, lat_, lng_), "name": name, "category": category, "kind": Counter(r["kind"] for r in rows).most_common(1)[0][0], "stars": Counter(stars).most_common(1)[0][0] if stars else None,
             "rating": round(sum(v * w for v, w in ratings) / weight, 2) if weight else (round(sum(v for v, _ in ratings) / len(ratings), 2) if ratings else None),
-            "reviews": max((r.get("reviews") or 0 for r in rows), default=0) or None, "lat": round(sum(lat) / len(lat), 6) if lat else None, "lng": round(sum(lng) / len(lng), 6) if lng else None,
-            "n_sources": len({src_id(r) for r in rows}), "sources": sorted({r["source"] for r in rows}), "best": best,
+            "reviews": max((r.get("reviews") or 0 for r in rows), default=0) or None, "lat": lat_, "lng": lng_,
+            "n_sources": len({src_id(r) for r in rows}), "sources": sorted({r["source"] for r in rows}), "best": best, "best_basis": best["basis"] if best else None,
+            "best_bed": best_bed if best_bed is not best else None,
             "price_min": min(tot) if tot else None, "price_max": max(tot) if tot else None, "spread": round(max(tot) / min(tot), 2) if len(tot) > 1 and min(tot) else None,
             "offers": sorted(offers, key=lambda o: o["price_total"] or 9e9), "aliases": sorted(set(names))}
+
+
+def package(results, city, checkin, checkout, adults=2):
+    """Everything a front end needs in ONE object: {meta, hotels}. `meta` = the search (city as typed + resolved place, dates, nights), the status of every source (ok / rows / error / seconds)
+    and counts by category; `hotels` = merge() output, one entry per lodging, `category` marks hotel | hostel | apartment, `best_basis` says what the price is for (room | bed | listing)."""
+    from datetime import date, datetime, timezone
+    hotels = merge(results, city)
+    nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
+    try:
+        p = place.resolve(city); where = {"name": p["name_en"], "country": p.get("country"), "lat": p["lat"], "lon": p["lon"]}
+    except Exception:
+        where = {"name": city}
+    return {"meta": {"city": city, "place": where, "checkin": checkin, "checkout": checkout, "nights": nights, "adults": adults,
+                     "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     "sources": [{"source": r["source"], "ok": bool(r.get("rows")), "rows": len(r.get("rows", [])), "error": r.get("error"), "secs": round((r.get("ms") or 0) / 1000, 1)} for r in results],
+                     "counts": {"rows": sum(len(r.get("rows", [])) for r in results), "lodgings": len(hotels), "by_category": dict(Counter(h["category"] for h in hotels)),
+                                "multi_source": sum(1 for h in hotels if h["n_sources"] > 1)}},
+            "hotels": hotels}
 
 
 if __name__ == "__main__":

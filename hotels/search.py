@@ -5,6 +5,8 @@ import importlib, json, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 SOURCES = ["google_hotels", "xotelo", "hostelworld", "airbnb"]
+# the sources that work from a cloud IP (measured 2026-12-27); the others are PC-only (kayak, hotelscom, abritel) or opt-in (lastminute: slow, 4-17 min)
+CLOUD_SOURCES = ["google_hotels", "xotelo", "hostelworld", "airbnb", "booking", "agoda", "tripcom", "accor", "hrs", "trivago", "expedia"]
 SELF_RETRY = {"lastminute"}  # these retry inside their own search(); the runner does not add a second round
 BROWSER_SOURCES = ["booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute", "trivago", "hotelscom", "expedia"]
 

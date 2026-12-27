@@ -1,0 +1,78 @@
+name: hotels_trip
+run-name: hotels ${{ inputs.city }} ${{ inputs.checkin }} to ${{ inputs.checkout }}
+# Hotels for ANY city and dates: plan (resolve the city once) -> one job per source that works from a cloud IP -> merge into hotels.json (artifact `hotels-result`).
+on:
+  workflow_dispatch:
+    inputs:
+      city: { description: "city, any language", required: true }
+      checkin: { description: "YYYY-MM-DD", required: true }
+      checkout: { description: "YYYY-MM-DD", required: true }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q curl_cffi
+      - run: cd hotels && python cloud_plan.py "${{ inputs.city }}"
+        env: { PYTHONIOENCODING: utf-8 }
+      - uses: actions/upload-artifact@v4
+        with: { name: places, path: hotels/plan_places.json }
+  search:
+    needs: plan
+    name: ${{ matrix.src }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { src: google_hotels, browser: "" }
+          - { src: xotelo, browser: "" }
+          - { src: hostelworld, browser: "" }
+          - { src: airbnb, browser: "" }
+          - { src: booking, browser: "1" }
+          - { src: agoda, browser: "1" }
+          - { src: tripcom, browser: "1" }
+          - { src: accor, browser: "1" }
+          - { src: hrs, browser: "1" }
+          - { src: trivago, browser: "1" }
+          - { src: expedia, browser: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: places, path: hotels/.cache }
+      - run: cd hotels/.cache && mv plan_places.json places.json
+      - run: pip install -q curl_cffi pyairbnb
+      - if: matrix.browser
+        uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - if: matrix.browser
+        run: pip install -q "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python cloud_one.py "${{ matrix.src }}" "${{ inputs.city }}" "${{ inputs.checkin }}" "${{ inputs.checkout }}"
+        env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.browser }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "out-${{ matrix.src }}", path: "hotels/out_*.json", if-no-files-found: ignore }
+  merge:
+    needs: [plan, search]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: places, path: hotels/.cache }
+      - run: cd hotels/.cache && mv plan_places.json places.json
+      - uses: actions/download-artifact@v4
+        with: { pattern: "out-*", merge-multiple: true, path: hotels/results }
+        continue-on-error: true
+      - run: pip install -q curl_cffi
+      - run: cd hotels && mkdir -p results && python merge_all.py results "${{ inputs.city }}" "${{ inputs.checkin }}" "${{ inputs.checkout }}"
+        env: { PYTHONIOENCODING: utf-8 }
+      - uses: actions/upload-artifact@v4
+        with: { name: hotels-result, path: hotels/hotels.json, retention-days: 14 }
