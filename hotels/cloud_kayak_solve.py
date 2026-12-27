@@ -1,0 +1,43 @@
+"""Experiment: click Kayak's reCAPTCHA Enterprise v2 checkbox from the cloud and see what Google answers (passes / image grid / audio / 'automated queries' block). Saves res_solve_*.png + log lines SOLVE ..."""
+import json, os, re, time, random
+from scrapling.fetchers import StealthyFetcher
+URL = "https://www.kayak.fr/hotels/lyon-c32643/2027-02-10/2027-02-12/2adults"
+log = []
+def say(*a):
+    s = " ".join(str(x) for x in a); log.append(s); print("SOLVE", s, flush=True)
+def frame(page, part):
+    for f in page.frames:
+        if part in f.url: return f
+def state(page, tag):
+    try: page.screenshot(path=f"res_solve_{tag}.png", timeout=10000)
+    except Exception as e: say("shot fail", tag, str(e)[:60])
+    b = frame(page, "recaptcha/enterprise/bframe"); a = frame(page, "recaptcha/enterprise/anchor")
+    info = {"url": page.url[:90]}
+    try: info["checked"] = a.locator("#recaptcha-anchor").get_attribute("aria-checked", timeout=2000) if a else None
+    except Exception as e: info["checked"] = "ERR " + str(e)[:40]
+    if b:
+        try:
+            txt = b.locator("body").inner_text(timeout=3000)
+            info["challenge_text"] = re.sub(r"\s+", " ", txt)[:300]
+            info["image_grid"] = b.locator(".rc-imageselect-challenge").count()
+            info["audio_btn"] = b.locator("#recaptcha-audio-button").count()
+            info["blocked"] = b.locator(".rc-doscaptcha-header").count()
+        except Exception as e: info["challenge_err"] = str(e)[:60]
+    say(tag, json.dumps(info, ensure_ascii=False))
+def act(page):
+    try:
+        time.sleep(12); state(page, "0_loaded")
+        a = frame(page, "recaptcha/enterprise/anchor")
+        if not a: say("no anchor frame"); return
+        box = page.locator('iframe[src*="recaptcha/enterprise/anchor"]').first.bounding_box()
+        say("anchor box", box)
+        x, y = box["x"] + 28, box["y"] + 38
+        page.mouse.move(x - 120, y - 80); time.sleep(0.4); page.mouse.move(x - 10, y - 5, steps=12); time.sleep(0.3)
+        page.mouse.click(x, y, delay=random.randint(60, 140)); time.sleep(6); state(page, "1_clicked")
+        for lab in ("Continuer",):
+            try: page.get_by_role("button", name=lab).first.click(timeout=4000); say("clicked", lab); time.sleep(10); state(page, "2_continue")
+            except Exception as e: say("no", lab, str(e)[:60])
+        html = page.content(); say("final", page.url[:100], "cards" if "hotel" in html.lower() and "security/check" not in page.url else "still check")
+    except Exception as e: say("ERR", type(e).__name__, str(e)[:150])
+r = StealthyFetcher.fetch(URL, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, timeout=150000, page_action=act)
+open("res_solve_log.txt", "w", encoding="utf-8").write("\n".join(log))

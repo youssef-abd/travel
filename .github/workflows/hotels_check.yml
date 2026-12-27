@@ -1,5 +1,8 @@
 name: hotels_check
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script: { description: "script in hotels/", default: "cloud_kayak_check.py" }
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -8,8 +11,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install "scrapling[fetchers]" && scrapling install
-      - run: cd hotels && xvfb-run -a python cloud_kayak_check.py
+      - run: cd hotels && xvfb-run -a python ${{ inputs.script }}
         env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "1" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: kayak-check, path: "hotels/res_check*" }
+        with: { name: kayak-check, path: "hotels/res_*" }
