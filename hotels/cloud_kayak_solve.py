@@ -26,7 +26,10 @@ def state(page, tag):
     say(tag, json.dumps(info, ensure_ascii=False))
 def act(page):
     try:
-        time.sleep(12); state(page, "0_loaded")
+        time.sleep(12)
+        try: page.get_by_role("button", name="Tout refuser").first.click(timeout=5000); say("cookies: Tout refuser"); time.sleep(2)
+        except Exception as e: say("no cookie dialog", str(e)[:50])
+        state(page, "0_loaded")
         a = frame(page, "recaptcha/enterprise/anchor")
         if not a: say("no anchor frame"); return
         box = page.locator('iframe[src*="recaptcha/enterprise/anchor"]').first.bounding_box()
