@@ -78,7 +78,10 @@
   .price small { white-space: nowrap; font-size: .8125rem; font-weight: 500; letter-spacing: 0; color: var(--text2); margin-left: 3px; }
   .total { font-size: .75rem; color: var(--text3); margin-top: 5px; letter-spacing: .01em; }
   .src { text-align: right; font-size: .75rem; color: var(--text2); line-height: 1.35; }
-  .src b { display: block; color: var(--text); font-weight: 650; font-size: .8125rem; }
+  .src b { display: flex; align-items: center; justify-content: flex-end; gap: 7px; color: var(--text); font-weight: 650; font-size: .8125rem; }
+  .lg { width: 20px; height: 20px; border-radius: 6px; flex: none; object-fit: cover; background: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 1px 3px rgba(0,0,0,.3); }
+  .lg0 { display: inline-grid; place-items: center; font: 700 .6875rem/1 var(--font); color: #1b1b33; background: #dcdcea; } .lg0 svg { width: 12px; height: 12px; }
+  .offer .lg { width: 32px; height: 32px; border-radius: 9px; } .offer .lg0 { font-size: .875rem; } .offer .lg0 svg { width: 17px; height: 17px; }
   .dots { display: flex; gap: 3px; justify-content: flex-end; margin-top: 4px; }
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.7); }
   .dots i.off { background: rgba(255,255,255,.18); }
@@ -119,7 +122,7 @@
   .sheet.in .offer .bar2 { transform: none; }
   @keyframes grow { from { transform: scaleX(.02); } }
   .offer > * { position: relative; }
-  .offer .nm { font-weight: 600; font-size: .9375rem; }
+  .offer .nm { font-weight: 600; font-size: .9375rem; display: flex; align-items: center; gap: 11px; } .offer .nm > span { min-width: 0; }
   .offer .nm small { display: block; font-weight: 500; color: var(--text3); font-size: .6875rem; margin-top: 1px; }
   .offer .pr { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
   .offer .df { font-size: .75rem; color: var(--text2); min-width: 54px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -166,6 +169,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 5px 10px; border-radius: 999px; font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--text2); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); white-space: nowrap; }
   .chip b { font-weight: 650; color: var(--text); }
+  .chip { align-items: center; padding-left: 5px; } .chip .lg { width: 18px; height: 18px; border-radius: 5px; }
   .chips .cap { align-self: center; font-size: .6875rem; color: var(--text3); margin-right: 2px; }
   .chip.first { background: rgb(var(--acc) / .26); border-color: rgb(var(--acc) / .55); color: var(--text); }
   .chip.more { background: none; border-style: dashed; }
@@ -264,7 +268,7 @@ $("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); }
 
 /* ---------- cards ---------- */
 const chipsFor = (h) => { const S = U.sellers(h).filter((o) => !o.high), n = S.length, shown = S.slice(0, 3);
-  return `<div class="chips"><span class="cap">Stay total</span>${shown.map((o, i) => `<span class="chip ${i === 0 ? "first" : ""}"><b>${U.esc(o.seller)}</b> ${U.eur(o.price_total)}</span>`).join("")}${n > 3 ? `<span class="chip more">+${n - 3} more</span>` : ""}</div>`; };
+  return `<div class="chips"><span class="cap">Stay total</span>${shown.map((o, i) => `<span class="chip ${i === 0 ? "first" : ""}">${U.logo(o.seller)}<b>${U.esc(o.seller)}</b> ${U.eur(o.price_total)}</span>`).join("")}${n > 3 ? `<span class="chip more">+${n - 3} more</span>` : ""}</div>`; };
 const topRow = (h) => `<div class="top"><span class="mark" style="--c:var(--${h.category})">${U.ICON[h.category]}${U.LABEL[h.category]}</span>
         <span class="rate">${h.rating ? U.ICON.star + U.rating(h) : ""}${h.reviews ? `<small>${h.reviews.toLocaleString()}</small>` : ""}</span></div>`;
 const metaRow = (h) => `<div class="meta">${h.stars ? `<span class="st">${U.stars(h)}</span>` : ""}<span>${U.basisNote(h)}</span></div>`;
@@ -286,7 +290,7 @@ function render() {
       ${topRow(h)}
       <h3>${U.esc(h.name)}</h3>${metaRow(h)}
       <div class="priceRow"><div><div class="price">${U.eur(U.night(h))}<small>${unit(h)}</small></div><div class="total">${U.eur(h.best.price_total)} total · ${U.nights} nights</div></div>
-        <div class="src"><b>${U.esc(U.seller(h.best))}</b>${h.n_sources > 1 ? `best of ${h.n_sources} sources` : "1 source"}
+        <div class="src"><b>${U.logo(U.bestSeller(h))}<span>${U.esc(U.bestSeller(h))}</span></b>${h.n_sources > 1 ? `best of ${h.n_sources} sources` : "1 source"}
           <div class="dots">${Array.from({ length: Math.min(h.n_sources, 8) }, () => "<i></i>").join("")}${Array.from({ length: Math.max(0, 5 - h.n_sources) }, () => '<i class="off"></i>').join("")}</div></div></div></button>`;
     });
   }
@@ -324,7 +328,7 @@ function fill(h) {
       <a class="cta" target="_blank" rel="noopener" href="${U.esc(S[0].link || "#")}">Open on ${U.esc(S[0].open)} ${U.ICON.link}</a></div>
     <div class="sec"><span>Compared across ${S.length} seller${S.length > 1 ? "s" : ""}</span><span>${U.nights} nights</span></div>
     <div class="offers">${S.map((o, i) => `<a class="offer ${i === 0 ? "top" : ""} ${o.high ? "hi" : ""}" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}" style="--k:${i};--w:${o.high ? 100 : Math.max(12, (o.price_total / max) * 100)}%">
-      <span class="bar2"></span><span class="nm">${U.esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : o.viaNote ? `<small>${U.esc(o.viaNote)}</small>` : ""}</span>
+      <span class="bar2"></span><span class="nm">${U.logo(o.seller)}<span>${U.esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : o.viaNote ? `<small>${U.esc(o.viaNote)}</small>` : ""}</span></span>
       <span class="pr">${U.eur(o.price_total)}</span><span class="df">${i === 0 ? "cheapest" : "+" + U.eur(o.diff)}</span></a>`).join("")}</div>
     <p class="foot">Prices are for the whole stay, taxes included where the seller says so. ${h.best_basis === "bed" ? "Hostel dorm beds are per person." : ""} A price far above the others is shown but never used as the best price.</p>`;
   $("#sbody").scrollTop = 0;

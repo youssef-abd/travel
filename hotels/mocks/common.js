@@ -52,5 +52,15 @@
     lodgings: T.meta.counts.lodgings, rows: T.meta.counts.rows,
     esc: (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
   };
+  /* source logos, same idea as the Travel page: the seller's own app icon (96 px, logos/), a letter when there is none */
+  const LOGOS = [[/booking/i, "booking"], [/agoda/i, "agoda"], [/expedia/i, "expedia"], [/hotels\.com/i, "hotelscom"], [/trip\.com/i, "tripcom"], [/^hrs/i, "hrs"], [/trivago/i, "trivago"], [/hostelworld/i, "hostelworld"],
+    [/airbnb/i, "airbnb"], [/accor/i, "accor"], [/abritel|vrbo/i, "abritel"], [/lastminute/i, "lastminute"], [/kayak/i, "kayak"], [/tripadvisor/i, "tripadvisor"], [/google/i, "google"], [/stayforlong/i, "stayforlong"],
+    [/prestigia/i, "prestigia"], [/zenhotels/i, "zenhotels"], [/algotels/i, "algotels"], [/priceline/i, "priceline"], [/^vio(\.com)?$/i, "vio"]];
+  /* the seller shown on a card: the cheapest cleaned seller (Xotelo's own line is only the aggregator), same as the first row of the panel */
+  U.bestSeller = (h) => { const x = U.sellers(h); return x.length ? x[0].seller : U.seller(h.best); };
+  U.logo = (name) => { const n = String(name || ""), hit = LOGOS.find(([re]) => re.test(n));
+    if (hit) return `<img class="lg" src="logos/${hit[1]}.png" alt="" width="96" height="96" loading="lazy" decoding="async">`;
+    if (/official/i.test(n)) return `<span class="lg lg0" aria-hidden="true">${ICON.hotel}</span>`;
+    return `<span class="lg lg0" aria-hidden="true">${U.esc(n.trim().charAt(0).toUpperCase() || "?")}</span>`; };
   window.U = U;
 })();
