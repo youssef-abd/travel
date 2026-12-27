@@ -1,15 +1,33 @@
-"""BlaBlaCar from a cloud runner: its pages always show a captcha to datacenter IPs, so this replays an anonymous browser session that the owner captured on
-his PC (app/bbc_session.py, stored in the hosted page's private store). No check is solved here. When the session has expired the adapter says so."""
+"""BlaBlaCar from a cloud runner: its pages show a captcha to datacenter IPs, so this replays an anonymous browser session. Order (cloud first, owner's rule 2026-12-27):
+1. the session a runner minted itself (secret 'bbc_runner'), 2. the session captured on the owner's PC (secret 'bbc', app/bbc_session.py), 3. a fresh mint on this runner
+(cloud/bbc_mint.py, patched Firefox, never touches a check), stored as 'bbc_runner' for the next runs. A session carries the TLS fingerprint to replay with ('impersonate')."""
 import datetime, json, os, re, urllib.parse as U, urllib.request
 from curl_cffi import requests as C
 
 
-def _secret():
-    req = urllib.request.Request(os.environ["HOSTED_URL"].rstrip("/") + "/api/secret?name=bbc", headers={"x-runner": os.environ["RUNNER_SECRET"], "user-agent": "travel-runner"})
+class Expired(LookupError):
+    pass
+
+
+def _secret(name):
+    req = urllib.request.Request(os.environ["HOSTED_URL"].rstrip("/") + "/api/secret?name=" + name, headers={"x-runner": os.environ["RUNNER_SECRET"], "user-agent": "travel-runner"})
     try:
         return json.load(urllib.request.urlopen(req, timeout=30))
     except Exception:
-        raise LookupError("BlaBlaCar: no saved session yet. Run bbc_session.cmd once on your PC")
+        return None
+
+
+def _store(s):
+    try:
+        req = urllib.request.Request(os.environ["HOSTED_URL"].rstrip("/") + "/api/secret?name=bbc_runner", data=json.dumps(s).encode(), method="POST",
+                                     headers={"x-runner": os.environ["RUNNER_SECRET"], "content-type": "application/json", "user-agent": "travel-runner"})
+        urllib.request.urlopen(req, timeout=30).read()
+    except Exception:
+        pass  # a session that was not saved is simply minted again next time
+
+
+def _imp(s):
+    return s.get("impersonate", "chrome")
 
 
 def _place(s, text):
@@ -17,9 +35,9 @@ def _place(s, text):
     if not sg:
         raise LookupError("BlaBlaCar: the saved session has no place-search call. Run bbc_session.cmd again")
     url = sg["url"].replace("{q}", U.quote(text))
-    r = C.get(url, headers=s["headers"], cookies=s["cookies"], impersonate="chrome", timeout=30)
+    r = C.get(url, headers=s["headers"], cookies=s["cookies"], impersonate=_imp(s), timeout=30)
     if r.status_code in (401, 403):
-        raise LookupError("BlaBlaCar session expired. Run bbc_session.cmd on your PC")
+        raise Expired("BlaBlaCar session expired")
     for tok in re.findall(r"eyJ[A-Za-z0-9_\-+/=%]{20,}", r.text):  # place ids are base64 json {"i": "<google id>", ...}
         return U.unquote(tok)
     raise LookupError(f"BlaBlaCar: no place found for '{text}'")
@@ -37,11 +55,11 @@ def _pages(s, p, date, link, carpool):
             q["supply"] = "CARPOOLING"
         if cur:
             q["from_cursor"] = cur
-        r = C.get(s["trip_url"], params=q, headers=s["headers"], cookies=s["cookies"], impersonate="chrome", timeout=40)
+        r = C.get(s["trip_url"], params=q, headers=s["headers"], cookies=s["cookies"], impersonate=_imp(s), timeout=40)
         if r.status_code in (401, 403) or "captcha" in r.text[:400].lower():
             if rows:
                 break  # keep what the earlier pages gave
-            raise LookupError("BlaBlaCar session expired. Run bbc_session.cmd on your PC")
+            raise Expired("BlaBlaCar session expired")
         r.raise_for_status()
         j = r.json()
         page = parse(j, date, link, carpool)
@@ -53,10 +71,38 @@ def _pages(s, p, date, link, carpool):
     return rows
 
 
+def _mint(origin, dest):
+    try:
+        import bbc_mint
+    except Exception:
+        raise LookupError("BlaBlaCar: no usable session and the runner mint is not installed here")
+    s = bbc_mint.mint(origin, dest)
+    _store(s)
+    return s
+
+
 def search(origin, dest, date):
-    s = _secret()
+    last = None
+    for name in ("bbc_runner", "bbc"):
+        s = _secret(name)
+        if not s:
+            continue
+        try:
+            return _run(s, origin, dest, date)
+        except Expired as e:
+            last = e
+    s = _mint(origin, dest)  # raises BLOCKED / a clear error when it cannot
+    return _run(s, origin, dest, date)
+
+
+def _run(s, origin, dest, date):
     p = dict(s["trip_params"])
-    p.update({"from_place_id": _place(s, origin), "to_place_id": _place(s, dest), "departure_date": date})
+    if s.get("pair") == [origin.lower(), dest.lower()]:
+        ids = {"from_place_id": p["from_place_id"], "to_place_id": p["to_place_id"]}  # minted for exactly this pair: no place search needed
+    else:
+        ids = {"from_place_id": _place(s, origin), "to_place_id": _place(s, dest)}
+    p.update(ids)
+    p["departure_date"] = date
     base = {"fn": origin, "tn": dest, "db": date}
     rows = _pages(s, p, date, "https://www.blablacar.fr/search?" + U.urlencode({**base, "transport_type": "BUS"}), False)
     try:  # carpools are a bonus: if they fail, the buses are still returned

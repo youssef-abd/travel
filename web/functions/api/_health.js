@@ -13,7 +13,7 @@ export function classify(err) {
   const e = String(err || "");
   if (/no saved session|session expired|bbc_session/i.test(e)) return "needs_you";
   if (/BLOCKED|been blocked|temporarily restricted|are you a person|robot|captcha|datadome|humain|\b403\b|\b429\b|too many requests|access denied/i.test(e)) return "blocked";
-  if (/no place id|no airport code|no city|not found|aucun r[ée]sultat|no flights returned|only serves|not served|no route|LookupError|unknown (city|station)/i.test(e)) return "benign";
+  if (/no place id|no airport code|no city|not found|aucun r[ée]sultat|no flights returned|only serves|not served|no route|LookupError|unknown (city|station)|no place suggestions/i.test(e)) return "benign";
   return "transient";
 }
 
