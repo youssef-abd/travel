@@ -24,49 +24,53 @@ def state(page, tag):
             info["blocked"] = b.locator(".rc-doscaptcha-header").count()
         except Exception as e: info["challenge_err"] = str(e)[:60]
     say(tag, json.dumps(info, ensure_ascii=False))
+def audio_answer(page, b):
+    """Open the audio challenge, fetch the clip from inside Google's frame, transcribe it locally, type the answer. Returns the text typed (or None)."""
+    b.locator("#recaptcha-audio-button").click(timeout=5000); time.sleep(5)
+    if b.locator(".rc-doscaptcha-header").count():
+        say("AUDIO BLOCKED by Google (automated queries)"); return None
+    import base64
+    data = b""
+    for attempt in range(1, 4):
+        src = b.locator("#audio-source").get_attribute("src", timeout=5000)
+        try:
+            r = b.evaluate("async (u) => { const r = await fetch(u, {credentials: 'include'}); const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of buf) s += String.fromCharCode(x); return r.status + ':' + btoa(s); }", src)
+            st, _, payload = r.partition(":"); data = base64.b64decode(payload); say("audio fetch", attempt, st, len(data), "bytes")
+        except Exception as e:
+            say("frame fetch failed", str(e)[:80]); data = page.request.get(src, timeout=30000).body()
+        if len(data) > 5000: break
+        b.locator("#recaptcha-reload-button").click(timeout=4000); time.sleep(4)
+    if len(data) <= 5000: say("no usable audio"); return None
+    open("res_solve_audio.mp3", "wb").write(data)
+    import subprocess, numpy as np
+    from faster_whisper import WhisperModel
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "res_solve_audio.mp3", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe(np.frombuffer(pcm, dtype=np.float32), beam_size=5)
+    text = " ".join(x.text for x in segs); answer = re.sub(r"[^\w ]", "", text).strip().lower(); say("heard", info.language, repr(text), "->", repr(answer))
+    b.locator("#audio-response").fill(answer); time.sleep(1); b.locator("#recaptcha-verify-button").click(timeout=5000); time.sleep(6)
+    return answer
 def act(page):
     try:
         time.sleep(12)
         try: page.get_by_role("button", name="Tout refuser").first.click(timeout=5000); say("cookies: Tout refuser"); time.sleep(2)
         except Exception as e: say("no cookie dialog", str(e)[:50])
-        state(page, "0_loaded")
-        a = frame(page, "recaptcha/enterprise/anchor")
-        if not a: say("no anchor frame"); return
-        box = page.locator('iframe[src*="recaptcha/enterprise/anchor"]').first.bounding_box()
-        say("anchor box", box)
-        x, y = box["x"] + 28, box["y"] + 38
-        page.mouse.move(x - 120, y - 80); time.sleep(0.4); page.mouse.move(x - 10, y - 5, steps=12); time.sleep(0.3)
-        page.mouse.click(x, y, delay=random.randint(60, 140)); time.sleep(6); state(page, "1_clicked")
-        b = frame(page, "recaptcha/enterprise/bframe")
-        if b and b.locator(".rc-imageselect-challenge").count():
-            b.locator("#recaptcha-audio-button").click(timeout=5000); time.sleep(5); state(page, "2_audio")
-            if b.locator(".rc-doscaptcha-header").count():
-                say("AUDIO BLOCKED by Google (automated queries)"); return
-            data = b""
-            for attempt in range(1, 4):  # fetch the clip from inside Google's own frame (what the page's player does); an empty answer -> ask for a new clip
-                src = b.locator("#audio-source").get_attribute("src", timeout=5000)
-                say("audio src", attempt, (src or "")[:60])
-                try:
-                    import base64
-                    b64 = b.evaluate("async (u) => { const r = await fetch(u, {credentials: 'include'}); const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of buf) s += String.fromCharCode(x); return r.status + ':' + btoa(s); }", src)
-                    st, _, payload = b64.partition(":"); data = base64.b64decode(payload); say("fetch status", st, "bytes", len(data))
-                except Exception as e:
-                    say("frame fetch failed", str(e)[:80]); data = page.request.get(src, timeout=30000).body(); say("request bytes", len(data))
-                if len(data) > 5000: break
-                b.locator("#recaptcha-reload-button").click(timeout=4000); time.sleep(4)
-            open("res_solve_audio.mp3", "wb").write(data)
-            if len(data) <= 5000: say("no usable audio"); return
-            from faster_whisper import WhisperModel
-            import subprocess, numpy as np  # decode with the runner's ffmpeg (faster-whisper's own decoder clashed with the installed PyAV)
-            pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "res_solve_audio.mp3", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
-            segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe(np.frombuffer(pcm, dtype=np.float32), beam_size=5)
-            text = " ".join(x.text for x in segs); say("heard", info.language, repr(text))
-            answer = re.sub(r"[^\w ]", "", text).strip().lower()
-            b.locator("#audio-response").fill(answer); time.sleep(1); b.locator("#recaptcha-verify-button").click(timeout=5000); time.sleep(6); state(page, "3_verified")
-        for lab in ("Continuer",):
-            try: page.get_by_role("button", name=lab).first.click(timeout=4000); say("clicked", lab); time.sleep(10); state(page, "4_continue")
-            except Exception as e: say("no", lab, str(e)[:60])
-        html = page.content(); say("final", page.url[:100], "cards" if "hotel" in html.lower() and "security/check" not in page.url else "still check")
+        for rnd in range(1, 4):
+            say("ROUND", rnd, page.url[:60])
+            box = page.locator('iframe[src*="recaptcha/enterprise/anchor"]').first.bounding_box()
+            x, y = box["x"] + 28, box["y"] + 38
+            page.mouse.move(x - 120, y - 80); time.sleep(0.4); page.mouse.move(x - 10, y - 5, steps=12); time.sleep(0.3)
+            page.mouse.click(x, y, delay=random.randint(60, 140)); time.sleep(6); state(page, f"r{rnd}_clicked")
+            b = frame(page, "recaptcha/enterprise/bframe")
+            if b and b.locator(".rc-imageselect-challenge").count():
+                audio_answer(page, b); state(page, f"r{rnd}_verified")
+            a = frame(page, "recaptcha/enterprise/anchor")
+            say("anchor checked:", a.locator("#recaptcha-anchor").get_attribute("aria-checked") if a else None, "| token length:", page.evaluate("() => (document.querySelector('textarea[name=g-recaptcha-response]')||{value:''}).value.length"))
+            page.get_by_role("button", name="Continuer").first.click(timeout=5000); time.sleep(10); state(page, f"r{rnd}_continue")
+            txt = page.inner_text("body")[:400]
+            if "security/check" not in page.url:
+                say("PASSED in round", rnd, page.url[:100]); break
+            say("round", rnd, "rejected:", re.sub(r"\s+", " ", txt)[:160])
+        html = page.content(); say("final", page.url[:100], "| hotel cards?", "security/check" not in page.url and "hotel" in html.lower())
     except Exception as e: say("ERR", type(e).__name__, str(e)[:150])
 r = StealthyFetcher.fetch(URL, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, timeout=150000, page_action=act)
 open("res_solve_log.txt", "w", encoding="utf-8").write("\n".join(log))
