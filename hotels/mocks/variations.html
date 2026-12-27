@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lodging UI mocks, variations of 1 and 6</title>
+<meta name="description" content="Three variations of the Apple glass mock and three of the cards-that-open mock, on the same real Berlin data.">
+<style>
+:root { --text: #fff; --text2: rgba(235,235,245,.72); --glass: rgba(255,255,255,.12); --edge: rgba(255,255,255,.24); --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; --out: cubic-bezier(.22,1,.36,1); }
+* { box-sizing: border-box; }
+html { background: #0c0b1d; }
+body { margin: 0; min-height: 100vh; font: 400 16px/1.5 var(--font); color: var(--text); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(60% 45% at 12% 0%, #4a2f9e 0%, transparent 70%), radial-gradient(50% 40% at 95% 10%, #0a6cb3 0%, transparent 70%), radial-gradient(60% 50% at 70% 100%, #a2336e 0%, transparent 70%), #0c0b1d; background-attachment: fixed; }
+.wrap { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 56px 0 96px; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; }
+.lead { color: var(--text2); max-width: 62ch; margin: 14px 0 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 36px; }
+.fact { padding: 6px 14px; border-radius: 999px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); font-size: .875rem; color: var(--text2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.card { position: relative; display: flex; flex-direction: column; text-decoration: none; color: inherit; border-radius: 24px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge), 0 20px 40px -24px rgb(0 0 0 / .6); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); overflow: hidden; transition: transform 240ms var(--out), box-shadow 240ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4), 0 28px 48px -22px rgb(0 0 0 / .7); } }
+.card:active { transform: scale(.985); transition-duration: 120ms; }
+.card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #111; }
+.shot iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; background: #fff; }
+.info { padding: 16px 18px 18px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.num { font-size: .8125rem; color: var(--text2); } .num b { color: var(--text); font-weight: 600; }
+.badge { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / .9); color: #1a1530; }
+.info h2 { margin: 6px 0 2px; font-size: 1.1875rem; letter-spacing: -.015em; font-weight: 600; }
+.skill { font-size: .8125rem; color: var(--text2); }
+.info p { margin: 8px 0 0; color: var(--text2); font-size: .9375rem; }
+.go { margin-top: 12px; font-weight: 600; font-size: .9375rem; display: inline-flex; gap: 6px; align-items: center; } .go svg { width: 16px; height: 16px; transition: transform 200ms var(--out); } .card:hover .go svg { transform: translateX(3px); }
+.first { grid-column: 1 / -1; }
+@media (min-width: 760px) { .first { flex-direction: row; } .first .shot { flex: 1.5; aspect-ratio: auto; min-height: 340px; } .first .info { flex: 1; padding: 28px; display: flex; flex-direction: column; justify-content: center; } .first h2 { font-size: 1.75rem; letter-spacing: -.03em; } }
+.foot { margin-top: 36px; color: var(--text2); font-size: .875rem; max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .card, .go svg { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .card { background: #241d4a; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+.group { margin: 44px 0 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.group h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.03em; font-weight: 700; } .group a { color: var(--text2); font-size: .9375rem; text-underline-offset: 3px; } .group a:hover { color: #fff; }
+.group p { flex-basis: 100%; margin: 0; color: var(--text2); max-width: 66ch; }
+.grid.three { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.back { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 18px; color: var(--text2); text-decoration: none; font-size: .9375rem; } .back:hover { color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">All seven mocks</a>
+  <h1>Variations of mock 1 and mock 6</h1>
+  <p class="lead">Six separate variations, three of each, no blends. Each one keeps its original's idea and changes one big decision. Same 52 real places from the Berlin run (5 to 8 March 2027), so the only thing that changes is the design.</p>
+  <div class="facts"><span class="fact">52 places</span><span class="fact">34 hotels, 8 hostels, 10 apartments</span><span class="fact">Real data, no photos</span></div>
+
+  <div class="group"><h2>Apple glass, three ways</h2><a href="01-apple-glass.html">Original: mock 1</a><p>Glass panels, spring motion and a draggable sheet are the constants. What changes is the light, the layout and what is in the centre.</p></div>
+  <main class="grid three" id="g1"></main>
+
+  <div class="group"><h2>Cards that open, three ways</h2><a href="06-motion-cards.html">Original: mock 6</a><p>A card opens into its detail, the price counts up and the seller bars grow. What changes is the surface, how the cards are laid out and how they open.</p></div>
+  <main class="grid three" id="g2"></main>
+
+  <p class="foot">Mocks, not the app. Pick one (or say which parts of one you like) and I build the real view on the live <code>hotels.json</code>. In every one, click a place to see the sellers side by side.</p>
+</div>
+<script>
+const GLASS = [
+  ["g1-glass-light.html", "Light glass", "Same glass and springs on a pale pearl wallpaper with dark ink. The calm daytime version.", "Click any card to open the sheet."],
+  ["g2-glass-map.html", "Map and sheet", "Apple Maps style: a dot map of the city with a glass sheet that snaps full, half or peek. A pin and its row stay in step.", "Drag the sheet, click a pin."],
+  ["g3-glass-split.html", "Split view", "iPad style: list on the left, a big detail on the right, with a strip that shows where this price sits among all places of its type.", "Pick a row, then look at the strip."]
+];
+const CARDS = [
+  ["c1-cards-dark.html", "Dark cards", "The same opening cards on deep surfaces, with vivid gradients, soft glow on hover and a dark detail panel.", "Click any card."],
+  ["c2-cards-rails.html", "Rails by type", "One sideways rail per type (hotels, hostels, apartments), each with its own count and from-price. Cards still open into the detail.", "Scroll a rail sideways."],
+  ["c3-cards-rows.html", "Rows that open", "A slim single column. A row opens in place and pushes the rest down, with the sellers and bars inside it. One open at a time.", "Click a row."]
+];
+const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function fill(id, list) { document.getElementById(id).innerHTML = list.map(([f, t, d, tip], i) => `<a class="card" href="${f}"><div class="shot"><iframe src="${f}" title="Preview of ${t}" loading="eager" tabindex="-1" aria-hidden="true"></iframe></div>
+  <div class="info"><div class="top"><span class="num"><b>${i + 1}</b> of ${list.length}</span></div><h2>${t}</h2><p>${d}</p><div class="skill" style="margin-top:8px">Try: ${tip}</div><span class="go">Open it ${arrow}</span></div></a>`).join(""); }
+fill("g1", GLASS); fill("g2", CARDS);
+function fit() { document.querySelectorAll(".shot").forEach((s) => { const f = s.firstElementChild, k = s.clientWidth / 1280; f.style.transform = `scale(${k})`; }); }
+document.querySelectorAll(".grid").forEach((g) => new ResizeObserver(fit).observe(g)); addEventListener("load", fit); fit();
+</script>
+</body>
+</html>

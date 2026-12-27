@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cards variation 3 · Rows</title>
+<meta name="description" content="Mock of a lodging price app where the motion does the work: cards that open into their detail, counting prices, bars that grow.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* Motion weighting: Jakub (polish) first, Jhey (counting, stagger) second, Emil only where it is used all day (search, keys). */
+@property --n { syntax: "<integer>"; initial-value: 0; inherits: false; }
+:root {
+  --bg: oklch(0.975 0.008 85); --card: #fff; --ink: oklch(0.24 0.02 270); --ink-2: oklch(0.46 0.02 270); --ink-3: oklch(0.58 0.015 270);
+  --accent: oklch(0.55 0.2 275); --accent-soft: oklch(0.95 0.03 275);
+  --hotel-a: oklch(0.93 0.045 250); --hotel-b: oklch(0.86 0.08 285); --hotel-ink: oklch(0.42 0.13 265);
+  --hostel-a: oklch(0.94 0.05 75); --hostel-b: oklch(0.86 0.09 40); --hostel-ink: oklch(0.45 0.12 45);
+  --apt-a: oklch(0.94 0.05 165); --apt-b: oklch(0.86 0.08 200); --apt-ink: oklch(0.4 0.09 175);
+  /* shadows instead of borders, they adapt to any background */
+  --sh: 0 0 0 1px rgb(0 0 0 / .05), 0 1px 2px -1px rgb(0 0 0 / .06), 0 2px 6px rgb(0 0 0 / .04);
+  --sh-hover: 0 0 0 1px rgb(0 0 0 / .07), 0 2px 4px -1px rgb(0 0 0 / .07), 0 12px 24px -8px rgb(0 0 0 / .1);
+  --out: cubic-bezier(0.22, 1, 0.36, 1); --drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --font: "DM Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; font: 400 16px/1.5 var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+svg { display: block; } .num { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { width: min(1080px, 100% - 32px); margin: 0 auto; }
+
+header.top { padding: 40px 0 8px; }
+.title { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: 1; letter-spacing: -.04em; font-weight: 700; }
+.sub { color: var(--ink-2); margin-top: 8px; }
+.stat { display: flex; gap: 24px; } .stat div b { display: block; font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; } .stat div span { color: var(--ink-3); font-size: .875rem; }
+
+.controls { position: sticky; top: 0; z-index: 10; padding: 14px 0; background: linear-gradient(var(--bg) 70%, transparent); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.chip { height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--card); box-shadow: var(--sh); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 160ms var(--out); }
+.chip svg { width: 16px; height: 16px; } .chip .n { color: var(--ink-3); font-weight: 400; transition: color 180ms ease; }
+.chip:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) { .chip:hover { box-shadow: var(--sh-hover); } }
+.chip[aria-pressed="true"] { background: var(--ink); color: #fff; } .chip[aria-pressed="true"] .n { color: oklch(0.8 0.01 270); }
+.sorter { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--ink-3); font-size: .875rem; }
+.sorter .chip { height: 34px; padding: 0 12px; font-size: .875rem; }
+.find { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); box-shadow: var(--sh); flex: 1 1 200px; max-width: 320px; transition: box-shadow 180ms ease; }
+.find:focus-within { box-shadow: 0 0 0 2px var(--accent); } .find svg { width: 16px; height: 16px; color: var(--ink-3); } .find input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; padding: 8px 0 120px; }
+/* enter recipe: opacity + translateY + blur, fill-mode both so nothing flashes before its delay */
+.card { --i: 0; position: relative; display: block; text-align: left; border: 0; padding: 0; background: var(--card); border-radius: 22px; box-shadow: var(--sh); overflow: hidden; transition: box-shadow 200ms ease, transform 200ms var(--out); }
+.card.enter { animation: enter 480ms var(--out) both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
+@media (hover: hover) and (pointer: fine) { .card:hover { box-shadow: var(--sh-hover); transform: translateY(-2px); } }
+.card:active { transform: scale(.985); transition-duration: 120ms; }
+.card.lifted { visibility: hidden; }
+.sw { height: 86px; padding: 14px; display: flex; justify-content: space-between; align-items: flex-start; background: linear-gradient(in oklch 135deg, var(--a), var(--b)); color: var(--ink-c); }
+.hotel { --a: var(--hotel-a); --b: var(--hotel-b); --ink-c: var(--hotel-ink); } .hostel { --a: var(--hostel-a); --b: var(--hostel-b); --ink-c: var(--hostel-ink); } .apartment { --a: var(--apt-a); --b: var(--apt-b); --ink-c: var(--apt-ink); }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 9px; border-radius: 999px; background: rgb(255 255 255 / .72); font-size: .8125rem; font-weight: 600; } .tag svg { width: 15px; height: 15px; }
+.rate { display: inline-flex; gap: 4px; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: rgb(255 255 255 / .72); font-size: .8125rem; font-weight: 600; color: var(--ink); } .rate svg { width: 13px; height: 13px; color: oklch(0.6 0.15 70); }
+.bd { padding: 16px 18px 18px; }
+.bd h2 { margin: 0; font-size: 1.125rem; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+.mt { color: var(--ink-3); font-size: .875rem; margin-top: 2px; }
+.pr { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px; gap: 10px; }
+.pr b { font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; } .pr small { color: var(--ink-3); font-weight: 400; font-size: .875rem; letter-spacing: 0; }
+.pr .s { text-align: right; font-size: .8125rem; color: var(--ink-3); } .pr .s b { display: block; font-size: .9375rem; color: var(--ink); font-weight: 600; letter-spacing: 0; }
+
+/* shared-element sheet: the card opens into it (clip-path reveal, paint only) */
+.scrim { position: fixed; inset: 0; z-index: 30; background: oklch(0.2 0.02 270 / .38); opacity: 0; pointer-events: none; transition: opacity 320ms ease; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; z-index: 31; left: 50%; top: 5vh; bottom: 5vh; width: min(560px, 100% - 16px); margin-left: calc(min(560px, 100% - 16px) / -2); background: var(--card); border-radius: 26px; overflow: auto; box-shadow: 0 30px 80px -20px rgb(0 0 0 / .35); visibility: hidden; overscroll-behavior: contain; }
+.sheet.on { visibility: visible; }
+.sheet .sw { height: 120px; padding: 18px; position: sticky; top: 0; z-index: 1; }
+.sheet .body { padding: 20px 24px 28px; }
+.sheet .body > * { opacity: 0; transform: translateY(8px); filter: blur(4px); transition: opacity 360ms var(--out), transform 360ms var(--out), filter 360ms var(--out); transition-delay: calc(var(--d, 0) * 55ms + 120ms); }
+.sheet.in .body > * { opacity: 1; transform: none; filter: none; }
+.sheet h2 { margin: 0; font-size: 1.625rem; line-height: 1.15; letter-spacing: -.03em; font-weight: 700; text-wrap: balance; }
+.closeb { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .8); display: grid; place-items: center; transition: transform 160ms var(--out), background-color 160ms ease; } .closeb:active { transform: scale(.92); } .closeb svg { width: 18px; height: 18px; }
+.bigp { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 2px; }
+/* Jhey: a typed custom property counts up, no script per frame */
+.count { --n: 0; counter-reset: n var(--n); font-size: 2.75rem; font-weight: 700; letter-spacing: -.04em; line-height: 1; transition: --n 800ms var(--out); } .count::after { content: counter(n) " €"; }
+.bigp > span:not(.count) { color: var(--ink-3); }
+.sec { margin: 24px 0 10px; font-size: .875rem; font-weight: 600; color: var(--ink-2); }
+.offers { display: grid; gap: 4px; }
+.off { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 12px; margin: 0 -12px; border-radius: 14px; text-decoration: none; color: inherit; transition: background-color 160ms ease, transform 140ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .off:hover { background: oklch(0.97 0.006 270); } } .off:active { transform: scale(.985); }
+.off .sn { font-weight: 500; } .off .sn small { color: var(--ink-3); font-weight: 400; margin-left: 6px; } .off .p { font-weight: 600; text-align: right; }
+.off .tr { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: oklch(0.96 0.005 270); overflow: hidden; }
+.off .tr i { display: block; height: 100%; border-radius: 4px; background: oklch(0.72 0.02 270); transform: scaleX(0); transform-origin: left; transition: transform 700ms var(--out); transition-delay: calc(var(--k) * 70ms + 260ms); }
+.sheet.in .off .tr i { transform: scaleX(var(--w)); } .off.best .tr i { background: var(--accent); } .off.high .tr i { background: oklch(0.88 0.01 270); }
+.acts { display: flex; gap: 10px; margin-top: 22px; }
+.cta { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; transition: transform 160ms var(--out), filter 160ms ease; } .cta:active { transform: scale(.97); } @media (hover: hover) and (pointer: fine) { .cta:hover { filter: brightness(1.07); } } .cta svg { width: 17px; height: 17px; }
+.cp { width: 50px; height: 50px; border: 0; border-radius: 16px; background: var(--accent-soft); color: var(--accent); position: relative; transition: transform 160ms var(--out); } .cp:active { transform: scale(.94); }
+/* icon swap: opacity + scale + blur */
+.cp svg { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; transition: opacity 220ms ease, transform 220ms var(--out), filter 220ms ease; }
+.cp .ok { opacity: 0; transform: scale(.7); filter: blur(4px); } .cp[data-done="true"] .ok { opacity: 1; transform: none; filter: none; } .cp[data-done="true"] .cpy { opacity: 0; transform: scale(.7); filter: blur(4px); }
+.note { color: var(--ink-3); font-size: .875rem; margin-top: 10px; }
+.empty { grid-column: 1 / -1; text-align: center; padding: 56px 16px; background: var(--card); border-radius: 22px; box-shadow: var(--sh); } .empty h3 { margin: 0 0 6px; font-size: 1.25rem; } .empty p { margin: 0 0 16px; color: var(--ink-2); }
+.btn { height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; transition: transform 160ms var(--out); } .btn:active { transform: scale(.96); }
+.sk { height: 216px; border-radius: 22px; background: linear-gradient(90deg, oklch(0.96 0.006 85), #fff, oklch(0.96 0.006 85)); background-size: 200% 100%; animation: sh 1.4s linear infinite; } @keyframes sh { to { background-position: -200% 0; } }
+.demo { position: fixed; z-index: 20; left: 12px; bottom: 12px; display: flex; gap: 2px; padding: 4px; background: var(--ink); border-radius: 12px; } .demo button { border: 0; background: none; color: #fff; height: 30px; padding: 0 10px; border-radius: 8px; font-size: .75rem; } .demo button[aria-pressed="true"] { background: rgb(255 255 255 / .2); }
+@media (max-width: 640px) { .stat { display: none; } .sorter { margin-left: 0; width: 100%; } .find { max-width: none; } .demo { display: none; } .sheet { top: 3vh; bottom: 3vh; border-radius: 22px; } .sheet .body { padding: 18px 18px 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  .card.enter { animation: fade 200ms ease both; animation-delay: 0ms; } @keyframes fade { from { opacity: 0; } }
+  .sheet .body > *, .off .tr i, .count, .scrim { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .sheet .body > * { transform: none; filter: none; } .card:hover { transform: none; }
+  .sk { animation: none; }
+}
+
+/* ---- variation: rows. A slim list, each row opens in place; one open at a time ---- */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 760px; margin: 0 auto; padding: 8px 0 120px; }
+.row { --i: 0; background: var(--card); border-radius: 20px; box-shadow: var(--sh); overflow: clip; transition: box-shadow 260ms ease, transform 200ms var(--out); }
+.row.enter { animation: enter 460ms var(--out) both; animation-delay: calc(var(--i) * 40ms); }
+.row.open { box-shadow: var(--sh-hover); }
+.rh { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 20px; gap: 14px; align-items: center; width: 100%; padding: 12px 16px 12px 12px; border: 0; background: none; text-align: left; transition: background-color 180ms ease, transform 140ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .rh:hover { background: oklch(0.975 0.006 270); } } .rh:active { transform: scale(.992); }
+.sws { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(in oklch 135deg, var(--a), var(--b)); color: var(--ink-c); } .sws svg { width: 20px; height: 20px; }
+.rn { min-width: 0; } .rn b { display: block; font-weight: 600; font-size: 1rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rn small { color: var(--ink-3); font-size: .8125rem; }
+.rp { text-align: right; } .rp b { display: block; font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; } .rp small { color: var(--ink-3); font-size: .75rem; }
+.chev { width: 18px; height: 18px; color: var(--ink-3); transition: transform 320ms var(--drawer); } .row.open .chev { transform: rotate(180deg); }
+.cnt { --n: 0; counter-reset: n var(--n); transition: --n 700ms var(--out); } .cnt::after { content: counter(n) " €"; }
+/* the panel grows with a 0fr to 1fr track: exit is quicker and quieter than enter */
+.panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--drawer); }
+.row.open .panel { grid-template-rows: 1fr; transition-duration: 460ms; }
+.pin-wrap { overflow: hidden; min-height: 0; }
+.pin { padding: 4px 18px 18px; }
+.pin > * { opacity: 0; transform: translateY(6px); filter: blur(4px); transition: opacity 180ms ease, transform 180ms ease, filter 180ms ease; }
+.row.open .pin > * { opacity: 1; transform: none; filter: none; transition: opacity 380ms var(--out), transform 380ms var(--out), filter 380ms var(--out); transition-delay: calc(var(--d, 0) * 55ms + 120ms); }
+.pin > :nth-child(1) { --d: 0; } .pin > :nth-child(2) { --d: 1; } .pin > :nth-child(3) { --d: 2; } .pin > :nth-child(4) { --d: 3; }
+.meta2 { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--ink-2); font-size: .875rem; padding: 2px 2px 0; }
+.sec2 { margin: 16px 2px 6px; font-size: .875rem; font-weight: 600; color: var(--ink-2); }
+.row .off .tr i { transition-delay: 0ms; } .row.open .off .tr i { transform: scaleX(var(--w)); transition: transform 700ms var(--out); transition-delay: calc(var(--k) * 70ms + 260ms); }
+.row .off .tr i { transform: scaleX(0); }
+.cta2 { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; margin-top: 14px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; transition: transform 160ms var(--out), filter 160ms ease; } .cta2:active { transform: scale(.98); } @media (hover: hover) and (pointer: fine) { .cta2:hover { filter: brightness(1.07); } } .cta2 svg { width: 17px; height: 17px; }
+.sk { height: 72px; }
+@media (prefers-reduced-motion: reduce) { .panel, .row.open .panel, .chev, .pin > *, .row.open .pin > *, .cnt, .row .off .tr i { transition-duration: 1ms !important; transition-delay: 0ms !important; } .pin > * { transform: none; filter: none; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="title"><div><h1 id="city"></h1><div class="sub" id="dates"></div></div><div class="stat" id="stat"></div></div></div></header>
+<div class="wrap"><div class="controls" id="controls"></div><main class="grid" id="grid" aria-live="polite"></main></div>
+<div class="demo" id="demo" role="group" aria-label="Preview a state"></div>
+<script src="sample.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const S = { cat: "all", sort: "price", q: "", view: "full" };
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+const CATS = [["all", "All", ""], ["hotel", "Hotels", U.ICON.hotel], ["hostel", "Hostels", U.ICON.hostel], ["apartment", "Apartments", U.ICON.apartment]];
+const SORTS = [["price", "Price"], ["rating", "Rating"], ["sources", "Sellers"]];
+$("#city").textContent = U.city; $("#dates").textContent = `${U.dates}, ${U.nights} nights, 2 guests`;
+const cheap = U.list("all", "price", "").find((h) => h.best_basis !== "bed");
+$("#stat").innerHTML = `<div><b class="num">${U.count("all")}</b><span>places</span></div><div><b class="num">${U.okSources}</b><span>sellers answered</span></div><div><b class="num">${U.eur(cheap.best.price_total)}</b><span>cheapest room</span></div>`;
+$("#controls").innerHTML = `${CATS.map(([v, t, ic]) => `<button class="chip" data-k="cat" data-v="${v}" aria-pressed="${v === "all"}">${ic}${t}<span class="n num">${U.count(v)}</span></button>`).join("")}
+  <label class="find"><span class="vh">Search places</span>${U.ICON.search}<input id="q" type="search" placeholder="Search places" autocomplete="off"></label>
+  <div class="sorter">Sort${SORTS.map(([v, t]) => `<button class="chip" data-k="sort" data-v="${v}" aria-pressed="${v === "price"}">${t}</button>`).join("")}</div>`;
+
+let animateList = true;
+function rowBody(h) {
+  const L = U.sellers(h), ok = L.filter((o) => !o.high), max = Math.max(...ok.map((o) => o.price_total));
+  return `<div class="pin"><div class="meta2"><span>${[h.stars ? h.stars + " stars" : "", h.rating ? U.rating(h) + " from " + (h.reviews || 0).toLocaleString() + " reviews" : ""].filter(Boolean).join(", ")}</span><span class="num">${U.eur(h.best.price_total)} for ${U.nights} nights, ${U.basisNote(h)}</span></div>
+    <div class="sec2">${L.length > 1 ? "Same stay at " + L.length + " sellers" : "One seller lists this place"}</div>
+    <div class="offers">${L.map((o, i) => `<a class="off ${i === 0 ? "best" : ""} ${o.high ? "high" : ""}" style="--k:${i}" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}"><span class="sn">${U.esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : i === 0 ? "<small>cheapest</small>" : "<small>+" + U.eur(o.diff) + "</small>"}</span><span class="p num">${U.eur(o.price_total)}</span><span class="tr"><i style="--w:${o.high ? 1 : o.price_total / max}"></i></span></a>`).join("")}</div>
+    <a class="cta2" target="_blank" rel="noopener" href="${U.esc(L[0].link || "#")}">Open on ${U.esc(L[0].open)} ${U.ICON.link}</a></div>`;
+}
+function draw() {
+  const g = $("#grid");
+  if (S.view === "loading") { g.innerHTML = '<div class="sk" style="height:72px"></div>'.repeat(9); return; }
+  if (S.view === "error") { g.innerHTML = `<div class="empty" role="alert"><h3>We could not finish the search</h3><p>Two sellers did not answer. The rest are safe, try again.</p><button class="btn" id="rt">Try again</button></div>`; $("#rt").onclick = () => setView("full"); return; }
+  const l = S.view === "empty" ? [] : U.list(S.cat, S.sort, S.q);
+  if (!l.length) { g.innerHTML = `<div class="empty"><h3>No place found</h3><p>${S.q ? "Nothing matches “" + U.esc(S.q) + "”." : "Nothing of this type for these dates."}</p><button class="btn" id="cl">Clear filters</button></div>`; $("#cl").onclick = () => { S.cat = "all"; S.q = ""; $("#q").value = ""; setView("full"); pressed(); }; return; }
+  g.innerHTML = l.map((h, i) => `<article class="row ${animateList ? "enter" : ""}" style="--i:${Math.min(i, 12)}" data-id="${h.id}"><button class="rh" aria-expanded="false" aria-controls="p-${h.id}"><span class="sws ${h.category}">${U.ICON[h.category]}<span class="vh">${U.LABEL[h.category]}</span></span>
+    <span class="rn"><b>${U.esc(h.name)}</b><small>${[U.LABEL[h.category], h.rating ? U.rating(h) + " rating" : "", U.sellers(h).length + " seller" + (U.sellers(h).length > 1 ? "s" : "")].filter(Boolean).join(", ")}</small></span>
+    <span class="rp"><b class="num">${U.eur(U.night(h))}</b><small>${h.best_basis === "bed" ? "per bed" : "a night"}</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="panel" id="p-${h.id}" role="region"><div class="pin-wrap"></div></div></article>`).join("");
+  g.querySelectorAll(".rh").forEach((b) => b.onclick = () => toggle(b.closest(".row"), false));
+}
+function toggle(row, kb) {
+  const open = row.classList.contains("open");
+  document.querySelectorAll(".row.open").forEach((r) => { if (r !== row) shut(r); });
+  if (open) return shut(row);
+  const h = U.hotels.find((x) => x.id === row.dataset.id), w = row.querySelector(".pin-wrap"); w.innerHTML = rowBody(h);
+  row.classList.add("open"); row.querySelector(".rh").setAttribute("aria-expanded", "true");
+  const c = document.createElement("span"); c.className = "cnt"; c.dataset.to = Math.round(U.night(h)); row.querySelector(".rp b").replaceChildren(c);
+  requestAnimationFrame(() => { c.style.setProperty("--n", c.dataset.to); });
+  if (!kb && !matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => row.scrollIntoView({ block: "nearest", behavior: "smooth" }), 120);
+}
+function shut(row) { row.classList.remove("open"); row.querySelector(".rh").setAttribute("aria-expanded", "false"); const h = U.hotels.find((x) => x.id === row.dataset.id); row.querySelector(".rp b").textContent = U.eur(U.night(h)); }
+function pressed() { document.querySelectorAll(".chip[data-k]").forEach((b) => b.setAttribute("aria-pressed", String(S[b.dataset.k] === b.dataset.v))); }
+function setView(v) { S.view = v; document.querySelectorAll("#demo button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === v))); animateList = true; draw(); }
+document.querySelectorAll(".chip[data-k]").forEach((b) => b.onclick = () => { S[b.dataset.k] = b.dataset.v; pressed(); animateList = true; draw(); });
+$("#q").oninput = (e) => { S.q = e.target.value; animateList = false; draw(); }; /* typing is high frequency: no motion */
+["full", "loading", "empty", "error"].forEach((v) => { const b = document.createElement("button"); b.dataset.v = v; b.textContent = { full: "Results", loading: "Loading", empty: "Empty", error: "Error" }[v]; b.setAttribute("aria-pressed", String(v === "full")); b.onclick = () => setView(v); $("#demo").appendChild(b); });
+
+draw();
+</script>
+</body>
+</html>
