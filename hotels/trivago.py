@@ -23,7 +23,11 @@ def _drive(city, checkin, checkout, pages):
     def after(page, hits):
         page.locator("#input-auto-complete").first.click(timeout=6000)
         page.keyboard.press("Control+A"); page.keyboard.type(city, delay=180); time.sleep(4)
-        page.keyboard.press("ArrowDown"); page.keyboard.press("Enter"); time.sleep(2)
+        try:  # the first suggestion that is a city ('City ·' in English, 'Ville ·' in French); keys alone did not pick it on the English page the cloud sees
+            page.locator('[role="option"], li, div[class]').filter(has_text=re.compile(r"(City|Ville|Stadt|Ciudad|Città) ·")).filter(has_text=re.compile(re.escape(city.split()[0]), re.I)).last.click(timeout=5000)
+        except Exception:
+            page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
+        time.sleep(2)
         page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(10)
         for day in (checkin, checkout):
             sel = f'[data-testid="valid-calendar-day-{day}"]'
