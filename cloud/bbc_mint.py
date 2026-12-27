@@ -1,0 +1,86 @@
+"""Mint an anonymous BlaBlaCar session on a cloud runner, so the cloud no longer depends on the owner's PC capture (owner decision 2026-12-27, BlaBlaCar only).
+A patched Firefox (invisible-playwright, installed in the workflow only, PolyForm Noncommercial: personal use) opens blablacar.fr/bus, fills the form like a person
+and does one search. The request it makes is copied (headers, cookies, place-search call) in the same JSON shape app/bbc_session.py uploads, plus impersonate="firefox"
+(the TLS fingerprint of the replay must agree with the browser that minted the session: chrome + these cookies got 403).
+Rules: nothing is ever clicked or solved on a check (if one shows, raise BLOCKED and let the circuit breaker cool down); cookie panel only through its own reject/close control."""
+import re, time, urllib.parse as U
+
+CHECK = re.compile(r"suspendue|captcha|v[ée]rif|slider|robot|DataDome|are you a person", re.I)
+DROP = {"host", "cookie", "content-length", "accept-encoding", "connection"}
+
+
+def _consent(pg):
+    for sel in ("#didomi-notice-disagree-button", "button.didomi-popup-close", "[aria-label*='Fermer']", "[aria-label*='Close']"):
+        try:
+            x = pg.locator(sel + ":visible").first
+            if x.count():
+                x.click(timeout=2000)
+                time.sleep(1)
+                return
+        except Exception:
+            pass
+
+
+def _check(pg, where):
+    try:
+        txt = pg.inner_text("body")[:900]
+    except Exception:
+        return
+    if CHECK.search(txt):
+        raise RuntimeError(f"BLOCKED: BlaBlaCar shows a check ({where}) to this runner; nothing is clicked")
+
+
+def _fill(pg, testid, city):
+    e = pg.locator(f'input[data-testid="{testid}"]').first
+    e.click(timeout=10000)
+    e.press_sequentially(city, delay=120)
+    time.sleep(3)
+    opts = pg.locator('[role="option"]')
+    if not opts.count():
+        raise LookupError(f"BlaBlaCar: no place suggestions for '{city}'")
+    first = opts.first
+    if city.lower().split()[0] not in (first.inner_text() or "").lower():
+        raise LookupError(f"BlaBlaCar: unknown city '{city}'")
+    first.click(timeout=5000)
+    time.sleep(1.5)
+
+
+def mint(origin="Lyon", dest="Paris", log=lambda m: None):
+    from invisible_playwright import InvisiblePlaywright
+    trips, sugg = [], []
+    with InvisiblePlaywright(seed=int(time.time()) % 100000) as browser:
+        pg = browser.new_page()
+        pg.on("request", lambda r: trips.append(r) if "edge.blablacar.fr/trip/search" in r.url else
+              sugg.append(r) if "edge.blablacar.fr" in r.url and re.search(r"suggest|autocomplete|place", r.url, re.I) else None)
+        pg.goto("https://www.blablacar.fr/bus", wait_until="domcontentloaded", timeout=60000)
+        time.sleep(5)
+        _check(pg, "home page")
+        _consent(pg)
+        _fill(pg, "e2e-search-departure", origin)
+        _fill(pg, "e2e-search-arrival", dest)
+        _consent(pg)
+        try:  # ticked by default: if left ticked, Rechercher sends you to Booking.com
+            pg.locator('input[name="accomodation"]').first.uncheck(force=True, timeout=2000)
+        except Exception:
+            pass
+        pg.get_by_role("button", name="Rechercher", exact=True).first.click(timeout=10000)
+        t0 = time.time()
+        while not trips and time.time() - t0 < 40:
+            _check(pg, "results page")
+            time.sleep(2)
+        if not trips:
+            raise RuntimeError("BlaBlaCar: the search made no trip request (page: " + re.sub(r"\s+", " ", pg.inner_text("body"))[:120] + ")")
+        r = trips[-1]
+        hdr = {k: v for k, v in r.all_headers().items() if k.lower() not in DROP}
+        ck = {c["name"]: c["value"] for c in pg.context.cookies() if "blablacar" in c["domain"]}
+        s = None  # the place-search call typed for the departure city, with the text swapped for {q}
+        for q in reversed(sugg):
+            u = U.urlparse(q.url)
+            qs = U.parse_qsl(u.query)
+            hit = [k for k, v in qs if v.lower() == origin.lower()]
+            if hit:
+                s = {"url": U.urlunparse(u._replace(query=U.urlencode([(k, "{q}" if k == hit[0] else v) for k, v in qs], safe="{}"))), "method": q.method}
+                break
+        log(f"minted: {len(ck)} cookies, suggest call {'found' if s else 'missing'}")
+        return {"t": int(time.time()), "trip_url": r.url.split("?")[0], "trip_params": dict(U.parse_qsl(U.urlparse(r.url).query)), "headers": hdr,
+                "cookies": ck, "suggest": s, "impersonate": "firefox", "minted": True, "pair": [origin.lower(), dest.lower()]}
