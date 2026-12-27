@@ -46,7 +46,9 @@ def act(page):
             say("audio src", (src or "")[:80])
             data = page.request.get(src, timeout=30000).body(); open("res_solve_audio.mp3", "wb").write(data); say("audio bytes", len(data))
             from faster_whisper import WhisperModel
-            segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe("res_solve_audio.mp3", beam_size=5)
+            import subprocess, numpy as np  # decode with the runner's ffmpeg (faster-whisper's own decoder clashed with the installed PyAV)
+            pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "res_solve_audio.mp3", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+            segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe(np.frombuffer(pcm, dtype=np.float32), beam_size=5)
             text = " ".join(x.text for x in segs); say("heard", info.language, repr(text))
             answer = re.sub(r"[^\w ]", "", text).strip().lower()
             b.locator("#audio-response").fill(answer); time.sleep(1); b.locator("#recaptcha-verify-button").click(timeout=5000); time.sleep(6); state(page, "3_verified")
