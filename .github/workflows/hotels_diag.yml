@@ -1,0 +1,23 @@
+name: hotels_diag
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { src: kayak, headful: "" }
+          - { src: kayak, headful: "1" }
+          - { src: trivago, headful: "" }
+          - { src: trivago, headful: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python cloud_diag.py "${{ matrix.src }}"
+        env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.headful }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "diag-${{ matrix.src }}-${{ matrix.headful || 'headless' }}", path: "hotels/res_diag_*" }
