@@ -23,7 +23,7 @@ NO_MERGE = {"airbnb"}
 NO_MERGE_KINDS = {"apartment", "room", "holhome", "villa", "homestay", "other"}  # listings with a host-written title, not a hotel name
 NOTE = {"booking": "room featured on the page", "tripcom": "room featured on the page", "hostelworld": "dorm bed per person (private room in `private_night`)",
         "google_hotels": "cheapest offer", "xotelo": "cheapest seller, price per night x nights", "kayak": "cheapest seller", "agoda": "cheapest listed", "lastminute": "as listed",
-        "hrs": "as listed", "accor": "public rate (member rate in `member_price_total`)", "abritel": "as listed"}
+        "hrs": "as listed", "hotels": "as listed", "expedia": "as listed", "trivago": "best seller shown by Trivago", "accor": "public rate (member rate in `member_price_total`)", "abritel": "as listed"}
 
 
 def src_id(row):
