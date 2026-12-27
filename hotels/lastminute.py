@@ -105,6 +105,7 @@ def search(city, checkin, checkout, adults=2):
         todo = [n for n in PAGES if status.get(n) not in ("ok", "na")]
         if not todo:
             break
+        before = dict(status)
         walk = [n for n in range(2, max([n for n in todo if n > 1] or [1]) + 1)] + ([1] if 1 in todo else [])  # click through 2..N in order (the pager may only show neighbours)
 
         def pages(page, hits):
@@ -112,10 +113,18 @@ def search(city, checkin, checkout, adults=2):
                 page.wait_for_selector('button[aria-label="Page 2"]', timeout=20000)
             except Exception:
                 pass
+            gone = False
             for n in walk:
-                btn = page.locator(f'button[aria-label="Page {n}"]')
-                if btn.count() == 0:
+                if gone and n > 1:  # an earlier page button never appeared: the site has no later page either
                     if n in todo:
+                        status[n] = "na"
+                    continue
+                btn = page.locator(f'button[aria-label="Page {n}"]')
+                try:
+                    btn.first.wait_for(state="attached", timeout=8000)  # the pager re-renders after a click: a button missing for an instant is not "no such page"
+                except Exception:
+                    gone = n > 1
+                    if n in todo and n > 1:
                         status[n] = "na"
                     continue
                 for _ in range(3):  # a click can miss (overlay, slow render): retry, and wait for ITS answer instead of a fixed sleep
@@ -141,7 +150,10 @@ def search(city, checkin, checkout, adults=2):
             page_html, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False)
         except Exception as e:
             page_html, hits, last = "", [], f"{type(e).__name__}: {str(e)[:100]}"
-        bodies += [b for _, _, b in hits if _has_cards(b)]
+        got = [b for _, _, b in hits if _has_cards(b)]
+        if not got:
+            status.clear(); status.update(before)  # this attempt saw nothing (blocked page, so no pager either): its "no such page" marks mean nothing, keep what earlier attempts proved
+        bodies += got
         rows = parse(bodies, checkin, checkout, nights, adults)
         if not hits:
             import re
