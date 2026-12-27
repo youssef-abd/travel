@@ -111,7 +111,8 @@ def search(city, checkin, checkout, adults=2, pages=2):
                       after=_drive(city, checkin, checkout, pages))
     rows = parse(hits, city, checkin, checkout, nights, adults)
     if not rows:
-        raise RuntimeError("Trivago: no dated deals came back (blocked, calendar changed or the city suggestion was wrong?)")
+        seen = [re.search(r'"searchType":"(\w+)"', p).group(1) + "/" + str(len(b) // 1000) + "kB" for u, p, b in hits if "accommodationSearchQuery" in u and re.search(r'"searchType":"(\w+)"', p)]
+        raise RuntimeError(f"Trivago: no dated deals came back ({len(hits)} calls seen, search calls: {seen or 'none'}; blocked, calendar changed or the city suggestion was wrong?)")
     import place
     want = {_norm(city), _norm(place.resolve(city)["name_en"])}
     here = [r for r in rows if _norm(r.get("locality")) in want]
