@@ -39,7 +39,11 @@ def _drive(city, checkin, checkout, pages):
                 page.locator(sel).first.click(timeout=5000); time.sleep(1)
 
         def search():
-            page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(10)
+            for _ in range(3):  # after the second date a guests panel opens: the first click may only close it, so click until the page leaves the home page
+                page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(6)
+                if "search=" in page.url or "/lm/" in page.url or "/srl" in page.url:
+                    break
+            time.sleep(6)
 
         if page.locator('[data-testid="calendar-button-next"]').count():  # page variant (seen from the cloud IP): the calendar opens right after the city, dates first
             pick_days()
