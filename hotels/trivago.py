@@ -28,14 +28,27 @@ def _drive(city, checkin, checkout, pages):
         except Exception:
             page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
         time.sleep(2)
-        page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(10)
-        for day in (checkin, checkout):
-            sel = f'[data-testid="valid-calendar-day-{day}"]'
-            for _ in range(16):
-                if page.locator(sel).count():
-                    break
-                page.locator('[data-testid="calendar-button-next"]').first.click(timeout=4000); time.sleep(0.7)
-            page.locator(sel).first.click(timeout=5000); time.sleep(1)
+
+        def pick_days():
+            for day in (checkin, checkout):
+                sel = f'[data-testid="valid-calendar-day-{day}"]'
+                for _ in range(16):
+                    if page.locator(sel).count():
+                        break
+                    page.locator('[data-testid="calendar-button-next"]').first.click(timeout=4000); time.sleep(0.7)
+                page.locator(sel).first.click(timeout=5000); time.sleep(1)
+
+        def search():
+            page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(10)
+
+        if page.locator('[data-testid="calendar-button-next"]').count():  # page variant (seen from the cloud IP): the calendar opens right after the city, dates first
+            pick_days()
+            try:
+                search()
+            except Exception:  # the search may already have started by itself once the second date is chosen
+                time.sleep(10)
+        else:  # page variant seen from the PC: Search first, the calendar opens on the results page
+            search(); pick_days()
         time.sleep(13)  # the deal polls run for ~10 s
         for _ in range(pages - 1):
             try:
