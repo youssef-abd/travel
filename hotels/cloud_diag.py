@@ -66,7 +66,11 @@ def trivago(page):
     except Exception as e:
         say("INPUT FAILED", str(e)[:120])
     state(page, "t3_typed")
-    page.keyboard.press("ArrowDown"); page.keyboard.press("Enter"); time.sleep(2)
+    try:
+        page.locator('[role="option"], li, div[class]').filter(has_text=re.compile(r"(City|Ville|Stadt|Ciudad|Città) ·")).filter(has_text=re.compile("Lyon", re.I)).last.click(timeout=5000); say("clicked suggestion")
+    except Exception as e:
+        say("SUGGESTION CLICK FAILED", str(e)[:100]); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
+    time.sleep(2); state(page, "t3b_picked")
     try:
         page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); say("clicked search")
     except Exception as e:
