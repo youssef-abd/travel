@@ -30,7 +30,7 @@ def src_id(row):
     return re.sub(r"[^a-z]", "", place.ascii_name(row.get("source") or "").lower().replace(".com", ""))
 
 
-TRANSLATE = {"south": "sud", "north": "nord", "east": "est", "west": "ouest", "center": "centre", "central": "centre", "station": "gare", "aparthotel": "appart", "apparthotel": "appart"}
+TRANSLATE = {"st": "saint", "ste": "sainte", "south": "sud", "north": "nord", "east": "est", "west": "ouest", "center": "centre", "central": "centre", "station": "gare", "aparthotel": "appart", "apparthotel": "appart"}
 CHAINS = {"ibis", "novotel", "mercure", "campanile", "kyriad", "formule", "premiere", "sofitel", "pullman", "holiday", "hilton", "marriott", "radisson", "citadines", "odalys", "lagrange", "adagio",
           "residhome", "residhotel", "hyatt", "best", "western", "mama", "balladins", "comfort", "quality", "sejours", "affaires", "appart", "intercontinental", "courtyard", "hampton", "moxy", "ac", "nh",
           "centre", "gare", "grand", "royal", "palace", "plaza", "boutique", "central", "confluence", "perrache", "villeurbanne", "vieux", "presquile"}
@@ -59,40 +59,51 @@ def dist_m(a, b):
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
-def name_score(ta, tb):
-    """Soft Jaccard on the distinguishing words: a word matches an equal word or a spelling variant (ratio >= 0.85)."""
+def _match(ta, tb, generic=frozenset()):
+    """Soft Jaccard on the distinguishing words: a word matches an equal word or a spelling variant (ratio >= 0.85). Returns (score, core) where core = how many matched
+    words are NOT `generic` (a word that names several different hotels of ONE source in this batch is a district, street or brand, not an identifier)."""
     sa, sb = set(ta), set(tb)
     if not sa or not sb:
-        return 0.0
+        return 0.0, 0
     if {t for t in sa if t.isdigit()} != {t for t in sb if t.isdigit()}:
-        return 0.0
+        return 0.0, 0
     if (sa & VARIANT) != (sb & VARIANT):
-        return 0.0
+        return 0.0, 0
     small, big = (sa, sb) if len(sa) <= len(sb) else (sb, sa)
-    left, matched = set(big), 0
+    left, matched, core = set(big), 0, 0
     for t in small:
         if t in left:
-            left.discard(t); matched += 1; continue
+            left.discard(t); matched += 1; core += t not in generic; continue
         best = max(((SequenceMatcher(None, t, u).ratio(), u) for u in left if not u.isdigit() and not t.isdigit()), default=(0, None))
         if best[0] >= 0.85:
-            left.discard(best[1]); matched += 1
+            left.discard(best[1]); matched += 1; core += t not in generic and best[1] not in generic
     jac = matched / (len(sa) + len(sb) - matched)
-    contain = matched / len(small) if len(small) >= 2 else 0.0
-    # 'Hotel Berlioz' inside 'Hotel Villa Berlioz': one distinctive word, not a chain or a district name
-    single = 0.86 if len(small) == 1 and matched == 1 and len(next(iter(small))) >= 6 and next(iter(small)) not in CHAINS and len(big) <= 3 else 0.0
-    return max(jac, 0.9 * contain, single)
+    contain = matched / len(small) if len(small) >= 2 and core >= 1 else 0.0
+    # 'Hotel Berlioz' inside 'Hotel Villa Berlioz': one distinctive word that is not a chain, a district or a street
+    single = 0.86 if len(small) == 1 and matched == 1 and len(next(iter(small))) >= 6 and next(iter(small)) not in CHAINS and next(iter(small)) not in generic and len(big) <= 3 else 0.0
+    return max(jac, 0.9 * contain, single), core
 
 
-def same_hotel(a, b):
-    """a, b = dict(row=..., toks=...)."""
+def name_score(ta, tb):
+    return _match(ta, tb)[0]
+
+
+def same_hotel(a, b, generic=frozenset()):
+    """a, b = dict(row=..., toks=...). `generic` = words that name several hotels of one source in this batch (see _match)."""
     ra, rb = a["row"], b["row"]
-    sc = name_score(a["toks"], b["toks"])
+    sc, core = _match(a["toks"], b["toks"], generic)
     if sc == 0:
         return False
     sa, sb = ra.get("stars"), rb.get("stars")
     if sa and sb and abs(sa - sb) > 1:
         return False
     d = dist_m(ra, rb)
+    if category_of(ra) != category_of(rb):
+        return d is not None and d <= 150 and sc >= 0.9  # a hostel and a hotel: only a known position within 150 m and a near-identical name (a lone shared word scores 0.86) make them one place
+    if d is not None and d <= 60 and sc >= 0.5:
+        return True  # the same spot (within 60 m) and a clearly related name: coordinates are better evidence than words
+    if core == 0 and sc < 0.85:
+        return False  # the names only share district/brand words and are not near-equal: 'Hotel Bastille' is not 'Bastille De Launay'
     if d is not None:
         return (d <= 150 and sc >= 0.5) or (d <= 400 and sc >= 0.8)
     return sc >= 0.85
@@ -119,12 +130,24 @@ def merge(results, city=""):
         for x in range(len(ids)):
             for y in range(x + 1, len(ids)):
                 pairs.add((ids[x], ids[y]))
+    per_src = defaultdict(lambda: defaultdict(list))  # word -> source -> rows of that source containing it
+    for k, it in enumerate(items):
+        if it["src"] in NO_MERGE or (it["row"].get("kind") or "").lower() in NO_MERGE_KINDS:
+            continue
+        for t in set(it["toks"]):
+            per_src[t][it["src"]].append(k)
+
+    def elsewhere(ks):  # two rows of one source that are NOT the same place: unknown position or > 100 m apart (the same building listed twice does not make a word generic)
+        a = items[ks[0]]["row"]
+        return any((d := dist_m(a, items[k]["row"])) is None or d > 100 for k in ks[1:])
+
+    generic = frozenset(t for t, bysrc in per_src.items() if any(len(v) >= 2 and elsewhere(v) for v in bysrc.values()))
     scored = []
     for i, j in pairs:
         a, b = items[i], items[j]
         if a["src"] == b["src"]:
             continue
-        if same_hotel(a, b):
+        if same_hotel(a, b, generic):
             d = dist_m(a["row"], b["row"])
             scored.append((-name_score(a["toks"], b["toks"]), d if d is not None else 9e9, i, j))
     scored.sort()
@@ -183,10 +206,10 @@ def _offers(rows):
         src = src_id(r)
         o = {"source": r["source"], "price_total": r.get("price_total"), "price_night": r.get("price_night"), "link": r.get("link"), "note": NOTE.get(src, ""),
              "taxes_included": r.get("taxes_included"), "free_cancel": r.get("free_cancel"),
-             "basis": "bed" if src == "hostelworld" else ("listing" if category_of(r) == "apartment" else "room")}  # what the price is FOR: a dorm bed (1 guest), a whole listing, a hotel room
+             "basis": "bed" if (src == "hostelworld" and category_of(r) == "hostel") else ("listing" if category_of(r) == "apartment" else "room")}  # what the price is FOR: a dorm bed (1 guest), a whole listing, a hotel room
         if r.get("member_price_total"):
             o["member_price_total"] = r["member_price_total"]
-        if src == "hostelworld":
+        if src == "hostelworld" and category_of(r) == "hostel":
             o["unit"] = "dorm bed, 1 guest"
             if r.get("private_night") and r.get("nights"):
                 o["private_room_total"] = round(r["private_night"] * r["nights"], 2)
@@ -231,7 +254,8 @@ def _build(rows):
             "n_sources": len({src_id(r) for r in rows}), "sources": sorted({r["source"] for r in rows}), "best": best, "best_basis": best["basis"] if best else None,
             "best_bed": best_bed if best_bed is not best else None,
             "price_min": min(tot) if tot else None, "price_max": max(tot) if tot else None, "spread": round(max(tot) / min(tot), 2) if len(tot) > 1 and min(tot) else None,
-            "offers": sorted(offers, key=lambda o: o["price_total"] or 9e9), "aliases": sorted(set(names))}
+            "offers": sorted(offers, key=lambda o: o["price_total"] or 9e9), "aliases": sorted(set(names)),
+            "members": [{"source": r["source"], "name": r["name"]} for r in rows]}  # which source row is in this hotel (audit trail, lets a UI show what was matched)
 
 
 def package(results, city, checkin, checkout, adults=2):

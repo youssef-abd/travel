@@ -36,7 +36,8 @@ def parse(body, checkin, checkout, nights):
         rows.append({"source": "Agoda", "kind": (info.get("accommodation") or {}).get("accommodationName") or "hotel", "name": info["displayName"].strip(), "currency": "EUR",
                      "nights": nights, "price_total": round(best[0], 2), "price_night": round(best[1] or best[0] / nights, 2),
                      "rating": round(rev["score"] / 2, 2) if rev.get("score") else None,  # Agoda scores are /10
-                     "reviews": rev.get("reviewCount"), "stars": None, "taxes_included": True, "free_cancel": canc == "FreeCancellation",
+                     "reviews": rev.get("reviewCount"), "stars": int(info["rating"]) if (info.get("rating") or 0) >= 1 else None,
+                     "lat": (info.get("geoInfo") or {}).get("latitude"), "lng": (info.get("geoInfo") or {}).get("longitude"), "taxes_included": True, "free_cancel": canc == "FreeCancellation",
                      "checkin": checkin, "checkout": checkout, "link": f"https://www.agoda.com{page}" if page else None})
     return rows
 

@@ -1,14 +1,14 @@
 """python search.py <city> <checkin YYYY-MM-DD> <checkout YYYY-MM-DD> [out.json] [--browser] [--merge] : every source, one failing source never stops the others.
-Plain-HTTP sources run in parallel (~15 s). With --browser the stealth-browser sources (Booking, Agoda, Trip.com, Kayak; local PC only) run one after the other (~40 s each).
+Plain-HTTP sources run in parallel (~15 s). Google Hotels is a browser source since 2026-12-27. With --browser the stealth-browser sources (Booking, Agoda, Trip.com, Kayak; local PC only) run one after the other (~40 s each).
 Rows share: source, kind, name, price_total, price_night, nights, currency EUR, rating (0-5), reviews, stars, link."""
 import importlib, json, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
-SOURCES = ["google_hotels", "xotelo", "hostelworld", "airbnb"]
+SOURCES = ["xotelo", "hostelworld", "airbnb"]
 # the sources that work from a cloud IP (measured 2026-12-27); the others are PC-only (kayak, hotelscom, abritel) or opt-in (lastminute: slow, 4-17 min)
 CLOUD_SOURCES = ["google_hotels", "xotelo", "hostelworld", "airbnb", "booking", "agoda", "tripcom", "accor", "hrs", "trivago", "expedia"]
 SELF_RETRY = {"lastminute"}  # these retry inside their own search(); the runner does not add a second round
-BROWSER_SOURCES = ["booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute", "trivago", "hotelscom", "expedia"]
+BROWSER_SOURCES = ["google_hotels", "booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute", "trivago", "hotelscom", "expedia"]
 
 
 def run(src, city, a, b):

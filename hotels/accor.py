@@ -32,7 +32,7 @@ def parse(bodies, checkin, checkout, nights, adults):
             rows.append({"source": "Accor", "kind": (h.get("lodging") or {}).get("label") or "hotel", "name": h["name"], "currency": p.get("currency", "EUR"), "nights": stay,
                          "price_total": round(total, 2), "price_night": round(total / stay, 2), "member_price_total": round(member, 2) if member and pub else None,
                          "brand": (h.get("brand") or {}).get("label"), "rating": None, "reviews": None, "stars": (h.get("rating") or {}).get("stars"),
-                         "distance_m": (o.get("distance") or {}).get("meters"), "taxes_included": "inclus" in (p.get("formattedTaxType") or "").lower(),
+                         "distance_m": (o.get("distance") or {}).get("meters"), "postcode": loc.get("zipCode"), "taxes_included": "inclus" in (p.get("formattedTaxType") or "").lower(),
                          "checkin": checkin, "checkout": checkout, "link": f"https://all.accor.com/hotel/{h['id']}/index.fr.shtml"})
     return rows
 

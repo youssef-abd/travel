@@ -33,7 +33,8 @@ def search(city, checkin, checkout, adults=1):
                          "currency": "EUR", "nights": nights, "price_night": night, "price_total": round(night * nights, 2),
                          "dorm_night": dorm, "private_night": priv,  # dorm = one bed, private = one room
                          "rating": round(rate["overall"] / 20, 2) if rate.get("overall") else None,  # 0-5 scale like the other sources
-                         "reviews": int(rate["numberOfRatings"]) if rate.get("numberOfRatings") else None, "stars": None,
+                         "reviews": int(rate["numberOfRatings"]) if rate.get("numberOfRatings") else None, "stars": int(p["starRating"]) if p.get("starRating") else None,
+                         "lat": p.get("latitude"), "lng": p.get("longitude"),
                          "free_cancel": bool(p.get("freeCancellationAvailable")), "checkin": checkin, "checkout": checkout,
                          "link": f"https://www.hostelworld.com/hostels/p/{p['id']}/?from={checkin}&to={checkout}&guests={adults}"})
         if not (d.get("pagination") or {}).get("next"):
