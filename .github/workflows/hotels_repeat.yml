@@ -1,0 +1,23 @@
+name: hotels_repeat
+on:
+  workflow_dispatch:
+    inputs:
+      city: { description: "city", default: "Lyon" }
+      attempts: { description: "attempts per source", default: "4" }
+      sources: { description: "JSON list of sources", default: '["booking","abritel","lastminute"]' }
+jobs:
+  repeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        src: ${{ fromJSON(inputs.sources) }}
+        headful: ["", "1"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi pyairbnb "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python cloud_repeat.py "${{ matrix.src }}" "${{ inputs.city }}" "${{ inputs.attempts }}"
+        env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.headful }}" }

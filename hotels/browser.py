@@ -41,7 +41,8 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
 
     r = StealthyFetcher.fetch(url, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, solve_cloudflare=cloudflare, timeout=200000, page_action=act)
     if r.status != 200:
-        raise RuntimeError(f"HTTP {r.status}")
+        title = (__import__("re").findall(r"<title>(.*?)</title>", r.html_content or "", __import__("re").S) or [""])[0][:60]
+        raise RuntimeError(f"HTTP {r.status} {title}".strip())
     if state["err"] and not hits and not state["html"]:
         raise RuntimeError(state["err"])
     return state["html"] or r.html_content, hits
