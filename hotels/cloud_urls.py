@@ -12,11 +12,15 @@ CASES = {
  "www.hotels.com/ home": "https://www.hotels.com/",
  "expedia.fr home": "https://www.expedia.fr/",
 }
+K = "hotels/lyon-c32643/2027-02-10/2027-02-12/2adults"
+KAYAK = {d: f"https://{d}/{K}" for d in ("www.kayak.fr", "www.kayak.com", "www.momondo.fr", "www.momondo.com", "www.hotelscombined.fr", "www.hotelscombined.com", "www.cheapflights.fr")}
+if len(sys.argv) > 1 and sys.argv[1] == "kayak":
+    CASES = KAYAK
 for name, url in CASES.items():
     t = time.time()
     try:
-        r = StealthyFetcher.fetch(url, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, timeout=90000, page_action=lambda p: time.sleep(10))
+        r = StealthyFetcher.fetch(url, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, timeout=90000, page_action=lambda p: time.sleep(25 if len(sys.argv) > 1 else 10))
         h = r.html_content or ""
-        print(f"CASE {name} status={r.status} cards={h.count('lodging-card-responsive')} len={len(h)} title={(re.findall(r'<title>(.*?)</title>', h, re.S) or [''])[0][:50]!r} secs={int(time.time()-t)}", flush=True)
+        print(f"CASE {name} status={r.status} cards={h.count('lodging-card-responsive')} len={len(h)} final={r.url[:70]} polled={'hotels/poll' in h} title={(re.findall(r'<title>(.*?)</title>', h, re.S) or [''])[0][:50]!r} secs={int(time.time()-t)}", flush=True)
     except Exception as e:
         print(f"CASE {name} ERR {type(e).__name__} {str(e)[:100]}", flush=True)

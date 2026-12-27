@@ -1,6 +1,8 @@
 name: hotels_urls
 on:
   workflow_dispatch:
+    inputs:
+      set: { description: "empty = Hotels.com domains, kayak = Kayak-engine domains", default: "" }
 jobs:
   urls:
     runs-on: ubuntu-latest
@@ -13,5 +15,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install "scrapling[fetchers]" && scrapling install
-      - run: cd hotels && xvfb-run -a python cloud_urls.py
+      - run: cd hotels && xvfb-run -a python cloud_urls.py ${{ inputs.set }}
         env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.headful }}" }
