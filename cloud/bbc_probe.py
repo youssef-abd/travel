@@ -21,4 +21,4 @@ def run(o, d, others):
 try:
     run(sys.argv[1], sys.argv[2], sys.argv[3:])
 except Exception as e:
-    print("FAIL", type(e).__name__, str(e)[:200])
+    print("FAIL", type(e).__name__, str(e)[:420])

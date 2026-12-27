@@ -21,13 +21,24 @@ def _consent(pg):
             pass
 
 
+def _diag(pg):
+    """What the page shows, for the error message only (url path, hosts of its iframes, first words of the text)."""
+    try:
+        frames = sorted({U.urlparse(f.url).netloc for f in pg.frames if f.url.startswith("http")})
+        txt = re.sub(r"\s+", " ", pg.inner_text("body"))[:160]
+        return f"[{U.urlparse(pg.url).path[:30]} | frames {','.join(frames)[:90]} | {txt}]"
+    except Exception:
+        return "[no diag]"
+
+
 def _check(pg, where):
     try:
         txt = pg.inner_text("body")[:900]
     except Exception:
         return
-    if CHECK.search(txt):
-        raise RuntimeError(f"BLOCKED: BlaBlaCar shows a check ({where}) to this runner; nothing is clicked")
+    m = CHECK.search(txt)
+    if m:
+        raise RuntimeError(f"BLOCKED: BlaBlaCar shows a check ({where}, matched '{m.group(0)}') to this runner; nothing is clicked " + _diag(pg))
 
 
 def _fill(pg, testid, city):
@@ -50,6 +61,16 @@ def mint(origin="Lyon", dest="Paris", log=lambda m: None):
     trips, sugg = [], []
     with InvisiblePlaywright(seed=int(time.time()) % 100000) as browser:
         pg = browser.new_page()
+        try:
+            return _mint(pg, origin, dest, log, trips, sugg)
+        except Exception as e:
+            if "[" not in str(e)[-200:]:
+                raise type(e)(str(e)[:150] + " " + _diag(pg)) from None
+            raise
+
+
+def _mint(pg, origin, dest, log, trips, sugg):
+    if True:
         pg.on("request", lambda r: trips.append(r) if "edge.blablacar.fr/trip/search" in r.url else
               sugg.append(r) if "edge.blablacar.fr" in r.url and re.search(r"suggest|autocomplete|place", r.url, re.I) else None)
         pg.goto("https://www.blablacar.fr/bus", wait_until="domcontentloaded", timeout=60000)
