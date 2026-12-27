@@ -57,7 +57,7 @@ def trivago(page):
     watch(page, ["trivago"]); time.sleep(8); state(page, "t1_home")
     for fr in page.frames:
         try:
-            fr.locator("button:visible, a:visible, [role=button]:visible", has_text=re.compile("essentiels uniquement|essential only", re.I)).first.click(timeout=3000); say("consent clicked"); break
+            fr.locator("button:visible, a:visible, [role=button]:visible", has_text=re.compile("essentiels uniquement|essential cookies only|essential only", re.I)).first.click(timeout=3000); say("consent clicked"); break
         except Exception:
             pass
     time.sleep(2); state(page, "t2_consent")
