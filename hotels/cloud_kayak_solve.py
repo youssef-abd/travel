@@ -45,7 +45,7 @@ def audio_answer(page, b):
     import subprocess, numpy as np
     from faster_whisper import WhisperModel
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "res_solve_audio.mp3", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
-    segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe(np.frombuffer(pcm, dtype=np.float32), beam_size=5)
+    segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe(np.frombuffer(pcm, dtype=np.float32), beam_size=5, language="en")
     text = " ".join(x.text for x in segs); answer = re.sub(r"[^\w ]", "", text).strip().lower(); say("heard", info.language, repr(text), "->", repr(answer))
     b.locator("#audio-response").fill(answer); time.sleep(1); b.locator("#recaptcha-verify-button").click(timeout=5000); time.sleep(6)
     return answer
@@ -65,7 +65,9 @@ def act(page):
                 audio_answer(page, b); state(page, f"r{rnd}_verified")
             a = frame(page, "recaptcha/enterprise/anchor")
             say("anchor checked:", a.locator("#recaptcha-anchor").get_attribute("aria-checked") if a else None, "| token length:", page.evaluate("() => (document.querySelector('textarea[name=g-recaptcha-response]')||{value:''}).value.length"))
-            page.get_by_role("button", name="Continuer").first.click(timeout=5000); time.sleep(10); state(page, f"r{rnd}_continue")
+            try: page.get_by_role("button", name="Continuer").first.click(timeout=8000)
+            except Exception as e: say("Continuer click failed", str(e)[:60])
+            time.sleep(10); state(page, f"r{rnd}_continue")
             txt = page.inner_text("body")[:400]
             if "security/check" not in page.url:
                 say("PASSED in round", rnd, page.url[:100]); break
