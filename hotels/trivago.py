@@ -60,6 +60,13 @@ def _drive(city, checkin, checkout, pages):
                 page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); time.sleep(6)
                 if "search=" in page.url or "/lm/" in page.url or "/srl" in page.url:
                     break
+            else:  # still on the home page: submit from the destination box too, then give up loudly
+                try:
+                    page.locator("#input-auto-complete").first.press("Enter"); time.sleep(8)
+                except Exception:
+                    pass
+                if not ("search=" in page.url or "/lm/" in page.url or "/srl" in page.url):
+                    raise RuntimeError("the Search button did not leave the home page")
             time.sleep(6)
 
         if page.locator('[data-testid="calendar-button-next"]').count():  # page variant (seen from the cloud IP): the calendar opens right after the city, dates first
