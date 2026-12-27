@@ -77,35 +77,86 @@ def parse(bodies, checkin, checkout, nights, adults):
     return rows
 
 
+ATTEMPTS, WAITS, BUDGET_S = 4, (45, 90, 150), 20 * 60  # fresh browser per attempt; growing pauses so a Cloudflare hold on the runner IP can lapse; never more than ~20 min in total
+
+
+def _has_cards(body):
+    import json
+    try:
+        return bool(_cards(json.loads(body)))
+    except Exception:
+        return False
+
+
 def search(city, checkin, checkout, adults=2):
+    """Retries until every result page (1-5, 20 hotels each, or fewer when the city has fewer pages) has answered, or ATTEMPTS / BUDGET_S run out.
+    Each attempt opens a fresh browser and only asks for the pages still missing (answers of earlier attempts are kept); an attempt that saw nothing at all
+    (Cloudflare, blocked) waits longer before the next one. The parser drops duplicate hotels, so merging attempts is safe. Returns the rows it has (partial when it gave up)."""
+    import time
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
     code, _ = destination(city)
     url = (f"https://www.lastminute.com/s/tsx?destination={quote(code)}&dateFrom={checkin}&dateTo={checkout}&pageType=search&searchMode=HO&sort=recommended"
            f"&source=csw&businessProfileId=HOLIDAYSLASTMINUTECOUK&adults={adults}")
-    def pages(page, hits):  # the first 20 hotels sit in the page's own data stream; the numbered buttons fire the clean products call (20 per page)
-        import time
-        got = lambda: sum(1 for u, _, _ in hits if "/s/tsx/api/search/" in u)
-        for n in (2, 3, 4, 5, 1):
-            for _ in range(3):  # a click can miss (overlay, slow render): retry, and wait for ITS answer instead of a fixed sleep
-                before = got()
-                try:
-                    b = page.locator(f'button[aria-label="Page {n}"]').first
-                    b.scroll_into_view_if_needed(timeout=5000); b.click(timeout=5000)
-                except Exception:
-                    time.sleep(3); continue
-                for _ in range(20):
-                    if got() > before:
+    t0, bodies, status, last = time.time(), [], {}, "no attempt ran"  # status[n] = "ok" (page n answered with hotels) | "na" (the site has no page n) | "fail"
+    PAGES = (2, 3, 4, 5, 1)
+    for attempt in range(1, ATTEMPTS + 1):
+        todo = [n for n in PAGES if status.get(n) not in ("ok", "na")]
+        if not todo:
+            break
+        walk = [n for n in range(2, max([n for n in todo if n > 1] or [1]) + 1)] + ([1] if 1 in todo else [])  # click through 2..N in order (the pager may only show neighbours)
+
+        def pages(page, hits):
+            try:
+                page.wait_for_selector('button[aria-label="Page 2"]', timeout=20000)
+            except Exception:
+                pass
+            for n in walk:
+                btn = page.locator(f'button[aria-label="Page {n}"]')
+                if btn.count() == 0:
+                    if n in todo:
+                        status[n] = "na"
+                    continue
+                for _ in range(3):  # a click can miss (overlay, slow render): retry, and wait for ITS answer instead of a fixed sleep
+                    before = len(hits)
+                    try:
+                        b = btn.first
+                        b.scroll_into_view_if_needed(timeout=5000); b.click(timeout=5000)
+                    except Exception:
+                        time.sleep(3); continue
+                    for _ in range(20):
+                        if len(hits) > before:
+                            break
+                        time.sleep(1)
+                    if any(_has_cards(h[2]) for h in hits[before:]):
+                        if n in todo:
+                            status[n] = "ok"
                         break
-                    time.sleep(1)
-                if got() > before:
-                    break
-            time.sleep(1)
-    page_html, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False)
-    rows = parse([b for _, _, b in hits], checkin, checkout, nights, adults)
+                else:
+                    if n in todo:
+                        status[n] = "fail"
+                time.sleep(1)
+        try:
+            page_html, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False)
+        except Exception as e:
+            page_html, hits, last = "", [], f"{type(e).__name__}: {str(e)[:100]}"
+        bodies += [b for _, _, b in hits if _has_cards(b)]
+        rows = parse(bodies, checkin, checkout, nights, adults)
+        if not hits:
+            import re
+            title = (re.findall(r"<title>(.*?)</title>", page_html or "", re.S) or ["no title"])[0][:60]
+            last = last if page_html == "" else f"page title {title!r}, no search calls seen, {len(page_html)} bytes"
+        missing = [n for n in PAGES if status.get(n) not in ("ok", "na")]
+        print(f"lastminute attempt {attempt}/{ATTEMPTS}: {len(rows)} hotels, pages ok={sorted(n for n, v in status.items() if v == 'ok')} missing={sorted(missing)} ({int(time.time() - t0)} s)", flush=True)
+        if rows and not missing:
+            return rows
+        if attempt < ATTEMPTS and time.time() - t0 + WAITS[attempt - 1] < BUDGET_S:
+            time.sleep(WAITS[attempt - 1] if not rows else WAITS[attempt - 1] // 3)
+        else:
+            break
+    rows = parse(bodies, checkin, checkout, nights, adults)
     if not rows:
-        import re
-        title = (re.findall(r"<title>(.*?)</title>", page_html or "", re.S) or ["no title"])[0][:60]
-        raise RuntimeError(f"Lastminute: no hotel cards came back (page title {title!r}, {len(hits)} search calls seen, {len(page_html or '')} bytes)")
+        raise RuntimeError(f"Lastminute: no hotel cards came back after {attempt} attempts ({last})")
+    print(f"lastminute: gave up with {len(rows)} hotels, pages still missing: {[n for n in PAGES if status.get(n) not in ('ok', 'na')]}", flush=True)
     return rows

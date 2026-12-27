@@ -5,6 +5,7 @@ import importlib, json, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 SOURCES = ["google_hotels", "xotelo", "hostelworld", "airbnb"]
+SELF_RETRY = {"lastminute"}  # these retry inside their own search(); the runner does not add a second round
 BROWSER_SOURCES = ["booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute", "trivago", "hotelscom", "expedia"]
 
 
@@ -15,12 +16,12 @@ def run(src, city, a, b):
         tries += 1
         try:
             rows = importlib.import_module(src).search(city, a, b)
-            if rows or src not in BROWSER_SOURCES or tries >= 2:
+            if rows or src not in BROWSER_SOURCES or src in SELF_RETRY or tries >= 2:
                 return {"source": src, "city": city, "rows": rows, "tries": tries, "ms": int((time.time() - t) * 1000)}
             err = "no rows"
         except Exception as e:
             err = f"{type(e).__name__}: {str(e)[:200]}"
-            if src not in BROWSER_SOURCES or tries >= 2 or "HTTP 429" in err or "HTTP 403" in err:
+            if src not in BROWSER_SOURCES or src in SELF_RETRY or tries >= 2 or "HTTP 429" in err or "HTTP 403" in err:
                 return {"source": src, "city": city, "error": err, "tries": tries, "ms": int((time.time() - t) * 1000)}
         time.sleep(15)
 
