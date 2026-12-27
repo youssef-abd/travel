@@ -76,7 +76,7 @@ def trivago(page):
     except Exception as e:
         say("DOM dump failed", str(e)[:80])
     try:
-        page.locator('[role="option"], li, div[class]').filter(has_text=re.compile(r"(City|Ville|Stadt|Ciudad|Città) ·")).filter(has_text=re.compile("Lyon", re.I)).last.click(timeout=5000); say("clicked suggestion")
+        page.locator('li[data-testid="suggested-item"]').filter(has_text=re.compile("Lyon", re.I)).first.click(timeout=5000); say("clicked suggestion")
     except Exception as e:
         say("SUGGESTION CLICK FAILED", str(e)[:100]); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
     time.sleep(2); state(page, "t3b_picked")
