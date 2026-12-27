@@ -70,7 +70,7 @@ def trivago(page):
         say("SUGGEST-DOM", json.dumps(page.evaluate("""() => {
             const out = [];
             const leaf = [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && /(City|Ville) ·/.test(e.innerText || '')).slice(0, 2);
-            for (const e of leaf) { const chain = []; let n = e; for (let i = 0; i < 6 && n; i++, n = n.parentElement) { const r = n.getBoundingClientRect(); chain.push([n.tagName, n.getAttribute('role') || '', n.getAttribute('data-testid') || '', n.id || '', Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), (n.innerText || '').slice(0, 30).replace(/\n/g, '|')]); } out.push(chain); }
+            for (const e of leaf) { const chain = []; let n = e; for (let i = 0; i < 6 && n; i++, n = n.parentElement) { const r = n.getBoundingClientRect(); chain.push([n.tagName, n.getAttribute('role') || '', n.getAttribute('data-testid') || '', n.id || '', Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), (n.innerText || '').slice(0, 30).split(String.fromCharCode(10)).join('|')]); } out.push(chain); }
             out.push(['active', document.activeElement.tagName, document.activeElement.id, document.activeElement.getAttribute('role') || '']);
             return out; }"""))[:1800])
     except Exception as e:
