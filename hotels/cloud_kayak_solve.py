@@ -37,8 +37,21 @@ def act(page):
         x, y = box["x"] + 28, box["y"] + 38
         page.mouse.move(x - 120, y - 80); time.sleep(0.4); page.mouse.move(x - 10, y - 5, steps=12); time.sleep(0.3)
         page.mouse.click(x, y, delay=random.randint(60, 140)); time.sleep(6); state(page, "1_clicked")
+        b = frame(page, "recaptcha/enterprise/bframe")
+        if b and b.locator(".rc-imageselect-challenge").count():
+            b.locator("#recaptcha-audio-button").click(timeout=5000); time.sleep(5); state(page, "2_audio")
+            if b.locator(".rc-doscaptcha-header").count():
+                say("AUDIO BLOCKED by Google (automated queries)"); return
+            src = b.locator("#audio-source").get_attribute("src", timeout=5000)
+            say("audio src", (src or "")[:80])
+            data = page.request.get(src, timeout=30000).body(); open("res_solve_audio.mp3", "wb").write(data); say("audio bytes", len(data))
+            from faster_whisper import WhisperModel
+            segs, info = WhisperModel("small", device="cpu", compute_type="int8").transcribe("res_solve_audio.mp3", beam_size=5)
+            text = " ".join(x.text for x in segs); say("heard", info.language, repr(text))
+            answer = re.sub(r"[^\w ]", "", text).strip().lower()
+            b.locator("#audio-response").fill(answer); time.sleep(1); b.locator("#recaptcha-verify-button").click(timeout=5000); time.sleep(6); state(page, "3_verified")
         for lab in ("Continuer",):
-            try: page.get_by_role("button", name=lab).first.click(timeout=4000); say("clicked", lab); time.sleep(10); state(page, "2_continue")
+            try: page.get_by_role("button", name=lab).first.click(timeout=4000); say("clicked", lab); time.sleep(10); state(page, "4_continue")
             except Exception as e: say("no", lab, str(e)[:60])
         html = page.content(); say("final", page.url[:100], "cards" if "hotel" in html.lower() and "security/check" not in page.url else "still check")
     except Exception as e: say("ERR", type(e).__name__, str(e)[:150])
