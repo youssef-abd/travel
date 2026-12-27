@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock 3 · Taste, framed sheet</title>
+<meta name="description" content="Mock of a lodging price tool: hotels, hostels and apartments in one list with the same stay priced at every seller.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #f5f5f2;            /* the frame, tinted one step toward stone (the face of this build) */
+  --surface: #ffffff; --raised: #f4f6f8; --active: #ebe9e3; --border: #e8eaec; --rule: #f0f1f2; --control: #cdced1;
+  --text: #131416; --muted: #5d5f60; --accent: #1b6c80; --accent-pale: #e3f0f3; --accent-ink: #0f3f4b;
+  --positive: #1e7b4f; --negative: #c4242a; --warning: #92400e;
+  --chart-1: #1b6c80; --chart-2: #2f70bb; --chart-3: #a86f0c; --bar: #d4d6d9;
+  --pill-hotel-bg: #e3f0f3; --pill-hotel-ink: #0f3f4b; --pill-hostel-bg: #fffbeb; --pill-hostel-ink: #92400e; --pill-apartment-bg: #dcfae5; --pill-apartment-ink: #04250e;
+  --pill-neutral-bg: #ebedee; --pill-neutral-ink: #353736;
+  --radius-card: 8px; --radius-control: 6px; --radius-sheet: 16px; --sheet-inset: 8px;
+  --row-height: 48px; --sidebar-width: 228px; --gap: 24px; --pad: 24px; --control-height: 32px;
+  --fs-title: 22px; --fs-section: 16px; --fs-kpi: 28px; --fs-body: 14px; --fs-small: 12px;
+  --font: "IBM Plex Sans", Inter, system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 400 var(--fs-body)/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; font-family: var(--mono); font-feature-settings: "zero" 0; }
+
+/* the L-shaped frame: sidebar and top bar on one tint, no rule between them */
+.app { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr); height: 100vh; min-height: 0; }
+.side { grid-row: 1 / 3; padding: 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 8px; padding: 6px 8px 14px; font-weight: 600; font-size: var(--fs-section); letter-spacing: -.01em; }
+.brand i { width: 18px; height: 18px; border-radius: 5px; background: var(--text); display: block; }
+.nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px; border-radius: var(--radius-control); text-decoration: none; color: var(--muted); font-weight: 500; }
+.nav a svg { width: 16px; height: 16px; flex: none; }
+.nav a:hover { background: var(--active); color: var(--text); }
+.nav a[aria-current="page"] { background: var(--active); color: var(--text); }
+.nav a:active { background: var(--border); }
+.trip { margin-top: auto; padding: 12px 8px; color: var(--muted); font-size: var(--fs-small); line-height: 1.5; }
+.trip b { display: block; color: var(--text); font-weight: 600; font-size: var(--fs-body); }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 0; }
+.search { margin: 0 auto; width: min(548px, 100%); height: var(--control-height); display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--surface); border: 1px solid var(--control); border-radius: var(--radius-control); }
+.search svg { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; }
+.search input::placeholder { color: var(--muted); }
+.search:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search kbd { font: 500 var(--fs-small)/1 var(--mono); color: var(--muted); background: var(--raised); border: 1px solid var(--border); border-radius: 4px; padding: 3px 6px; }
+.btn { height: var(--control-height); padding: 0 12px; border-radius: var(--radius-control); border: 1px solid var(--control); background: var(--surface); font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.btn:hover { background: var(--raised); } .btn:active { background: var(--active); }
+.btn.primary { background: var(--text); border-color: var(--text); color: var(--surface); } .btn.primary:hover { background: #2a2c2f; }
+.btn svg { width: 14px; height: 14px; }
+
+/* the white sheet, inset 8px from the right and bottom, 1px edge, 16px corners, no shadow */
+.sheet { grid-column: 2; grid-row: 2; margin: 0 var(--sheet-inset) var(--sheet-inset) 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sheet); overflow: auto; padding: var(--pad); scroll-behavior: smooth; }
+.title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; }
+h1 { margin: 0; font-size: var(--fs-title); line-height: 28px; font-weight: 600; letter-spacing: -.012em; }
+.meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.finding { margin: 12px 0 0; max-width: 78ch; }
+.finding b { font-weight: 600; }
+.finding .num { font-weight: 500; }
+
+/* count cards = the type filter */
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: var(--gap); max-width: 760px; }
+.count { height: 61px; padding: 12px; text-align: left; background: var(--surface); border: 1px solid var(--control); border-radius: var(--radius-card); cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+.count span { font-size: 13px; color: var(--muted); } .count b { font-size: var(--fs-section); font-weight: 600; font-variant-numeric: tabular-nums; }
+.count:hover { background: var(--raised); }
+.count[aria-pressed="true"] { border: 1.5px solid var(--accent); background: var(--accent-pale); padding: 11.5px; }
+.count[aria-pressed="true"] span { color: var(--accent-ink); }
+.tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: var(--gap) 0 8px; }
+.tools label { font-size: var(--fs-small); color: var(--muted); display: flex; align-items: center; gap: 8px; }
+select { height: var(--control-height); padding: 0 28px 0 10px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--surface); cursor: pointer; }
+.tools .spacer { margin-left: auto; color: var(--muted); font-size: var(--fs-small); }
+
+/* table: rules and alignment, no zebra, no header band */
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { height: 36px; text-align: left; font-size: var(--fs-small); font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--border); padding: 0 12px; white-space: nowrap; }
+th.r, td.r { text-align: right; }
+td { height: var(--row-height); padding: 0 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+tr.row { cursor: pointer; } tr.row:hover td { background: var(--raised); } tr.row:active td { background: var(--active); }
+tr.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+td.name { font-weight: 500; } td.name small { display: block; font-weight: 400; color: var(--muted); font-size: var(--fs-small); margin-top: -1px; overflow: hidden; text-overflow: ellipsis; }
+td.name > div { overflow: hidden; text-overflow: ellipsis; }
+.pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font-size: var(--fs-small); font-weight: 500; }
+.pill.hotel { background: var(--pill-hotel-bg); color: var(--pill-hotel-ink); } .pill.hostel { background: var(--pill-hostel-bg); color: var(--pill-hostel-ink); } .pill.apartment { background: var(--pill-apartment-bg); color: var(--pill-apartment-ink); }
+.pill.n { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
+td .sub { color: var(--muted); font-size: var(--fs-small); }
+.go { color: var(--accent); font-weight: 500; text-decoration: none; } .go:hover { text-decoration: underline; }
+.more { padding: 14px 12px; color: var(--muted); font-size: var(--fs-small); }
+
+/* detail */
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 12px; } .crumbs a { color: var(--muted); text-decoration: none; } .crumbs a:hover { color: var(--text); text-decoration: underline; }
+.obj { border: 1px solid var(--border); border-radius: var(--radius-card); padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 88px; }
+.obj h1 { font-size: 18px; line-height: 24px; } .obj .meta { font-size: 13px; margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.obj .acts { display: flex; gap: 8px; }
+.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border); margin: 16px 0 14px; }
+.tabs button { background: none; border: 0; padding: 8px 0 10px; color: var(--muted); font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button:hover { color: var(--text); } .tabs button[aria-selected="true"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.card { border: 1px solid var(--border); border-radius: var(--radius-card); padding: 14px; min-width: 0; }
+.card h2 { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.card .fig { font-size: var(--fs-kpi); font-weight: 400; line-height: 36px; letter-spacing: -.01em; }
+.card .fig small { font-size: var(--fs-body); color: var(--muted); font-family: var(--font); letter-spacing: 0; }
+.card .note { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; }
+.bars { display: grid; gap: 10px; margin-top: 12px; }
+.bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 76px; gap: 12px; align-items: center; font-size: 13px; }
+.bar .t { height: 14px; background: var(--raised); border-radius: 3px; overflow: hidden; } .bar .t i { display: block; height: 100%; background: var(--bar); border-radius: 3px; transform-origin: left; animation: grow 500ms cubic-bezier(.16, 1, .3, 1) both; }
+.bar.best .t i { background: var(--chart-1); } .bar.odd .t i { background: var(--bar); opacity: .45; }
+.bar .v { text-align: right; } .bar .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes grow { from { transform: scaleX(0); } }
+.mapbox { margin-top: 8px; background: var(--raised); border-radius: 6px; } .mapbox svg { width: 100%; height: auto; }
+.dot { fill: var(--bar); } .dot.me { fill: var(--accent); }
+.empty { padding: 56px 0; max-width: 46ch; } .empty h2 { margin: 0 0 6px; font-size: var(--fs-section); } .empty p { margin: 0 0 14px; color: var(--muted); }
+.sk td div { height: 12px; border-radius: 3px; background: var(--active); animation: pulse 1.3s ease-in-out infinite alternate; } @keyframes pulse { from { opacity: .4; } }
+.states { position: fixed; z-index: 5; right: 20px; bottom: 20px; display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: var(--text); color: var(--surface); border-radius: 8px; font-size: var(--fs-small); }
+.states button { height: 24px; border-radius: 5px; border: 0; padding: 0 8px; background: transparent; color: var(--surface); cursor: pointer; } .states button[aria-pressed="true"] { background: #3b3d40; } .states button:hover { background: #2a2c2f; }
+
+@media (max-width: 64rem) { .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr); } .side { display: none; } .sheet { grid-column: 1; margin: 0 var(--sheet-inset) var(--sheet-inset); }
+  .topbar { padding-left: 16px; } .col-seller, .col-pill { display: none; } }
+@media (max-width: 40rem) { .counts { grid-template-columns: repeat(4, 112px); overflow-x: auto; max-width: none; } .sheet { padding: 16px; } .search kbd { display: none; } .grid > * { grid-column: span 6; } .bar { grid-template-columns: 84px minmax(0, 1fr) 70px; } .states { display: none; }
+  .col-total { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><i></i>Stays</div>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Results</a>
+      <a href="#/sellers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Sellers</a>
+      <a href="#/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Map</a>
+    </nav>
+    <div class="trip"><b id="tripcity"></b><span id="tripdates"></span></div>
+  </aside>
+  <header class="topbar">
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" placeholder="Search places in this trip" autocomplete="off"><kbd>/</kbd></label>
+    <a class="btn" href="#/">Change trip</a>
+  </header>
+  <main class="sheet" id="sheet"></main>
+</div>
+<div class="states" role="group" aria-label="Preview a state"><span>Mock state</span></div>
+
+<script src="sample.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const S = { cat: "all", sort: "price", q: "", view: "full" };
+$("#tripcity").textContent = U.city; $("#tripdates").textContent = `${U.dates}, ${U.nights} nights, 2 guests`;
+(function r() { const p = new URLSearchParams((location.hash.split("?")[1]) || ""); S.cat = p.get("type") || "all"; S.sort = p.get("sort") || "price"; S.q = p.get("q") || ""; })();
+const route = () => (location.hash.split("?")[0].replace(/^#\/?/, "")) || "";
+function setHash(r) { const p = new URLSearchParams(); if (S.cat !== "all") p.set("type", S.cat); if (S.sort !== "price") p.set("sort", S.sort); if (S.q) p.set("q", S.q); history.replaceState(null, "", "#/" + (r || "") + (p.toString() ? "?" + p : "")); }
+$("#q").value = S.q; $("#q").addEventListener("input", (e) => { S.q = e.target.value; if (route()) location.hash = "#/"; setHash(""); view(); });
+addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("#q").focus(); } });
+
+const states = [["full", "Results"], ["loading", "Loading"], ["empty", "Empty"], ["error", "Error"]];
+states.forEach(([v, l]) => { const b = document.createElement("button"); b.textContent = l; b.setAttribute("aria-pressed", String(v === "full")); b.dataset.v = v; b.onclick = () => { S.view = v; document.querySelectorAll(".states button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (route()) location.hash = "#/"; view(); }; $(".states").appendChild(b); });
+
+/* the one finding, computed from the rows: what choosing the cheapest seller saves on places priced by 2+ sellers */
+function finding() {
+  const multi = U.hotels.filter((h) => U.sellers(h).filter((o) => !o.high).length > 1 && h.best_basis !== "bed");
+  const gaps = multi.map((h) => { const L = U.sellers(h).filter((o) => !o.high); return L[L.length - 1].price_total - L[0].price_total; }).sort((a, b) => a - b);
+  const med = gaps[Math.floor(gaps.length / 2)], top = multi.map((h) => { const L = U.sellers(h).filter((o) => !o.high); return { h, g: L[L.length - 1].price_total - L[0].price_total, c: L[0].seller, d: L[L.length - 1].seller }; }).sort((a, b) => b.g - a.g)[0];
+  return `Across the <b class="num">${multi.length}</b> places priced by two or more sellers, the cheapest seller saves a median of <b class="num">${U.eur(med)}</b> on the stay. The widest gap is <b class="num">${U.eur(top.g)}</b> at ${U.esc(top.h.name)}: ${U.esc(top.c)} against ${U.esc(top.d)}.`;
+}
+const FIND = finding();
+
+function sellerLabel(h) { const L = U.sellers(h); return L[0].seller; }
+function view() {
+  const r = route(), el = $("#sheet");
+  document.querySelectorAll(".nav a").forEach((a, i) => a.setAttribute("aria-current", String(i === 0 && !r.startsWith("sellers") ? "page" : i === 1 && r.startsWith("sellers") ? "page" : false)));
+  if (r.startsWith("place/")) return detail(r.slice(6));
+  if (r === "sellers") return sellersView();
+  list();
+}
+function list() {
+  const el = $("#sheet"); const L = S.view === "empty" ? [] : U.list(S.cat, S.sort, S.q);
+  el.innerHTML = `<div class="title"><div><h1>Berlin</h1><div class="meta">${U.dates}, ${U.nights} nights, 2 guests. ${U.lodgings.toLocaleString()} places from ${U.okSources} sellers, ${U.hotels.length} shown.</div></div>
+      <a class="btn primary" href="#/place/${U.list("all", "price", "").find((h) => h.best_basis !== "bed").id}">Open the cheapest room</a></div>
+    <p class="finding">${FIND}</p>
+    <div class="counts" role="group" aria-label="Type">${[["all", "All places"], ["hotel", "Hotels"], ["hostel", "Hostels"], ["apartment", "Apartments"]].map(([v, l]) => `<button class="count" data-v="${v}" aria-pressed="${S.cat === v}"><span>${l}</span><b>${U.count(v)}</b></button>`).join("")}</div>
+    <div class="tools"><label>Sort by <select id="sort">${[["price", "Price, lowest first"], ["rating", "Rating"], ["sources", "Most sellers"]].map(([v, l]) => `<option value="${v}" ${S.sort === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <span class="spacer">Prices are for the whole stay unless marked per bed</span></div>
+    <div id="tbl"></div>`;
+  el.querySelectorAll(".count").forEach((b) => b.onclick = () => { S.cat = b.dataset.v; setHash(""); list(); });
+  $("#sort").onchange = (e) => { S.sort = e.target.value; setHash(""); list(); };
+  const t = $("#tbl");
+  const head = `<thead><tr><th style="width:36%">Place</th><th class="col-pill" style="width:11%">Type</th><th class="col-seller" style="width:16%">Cheapest seller</th><th style="width:9%" class="r">Sellers</th><th class="r" style="width:13%">Per night</th><th class="r col-total" style="width:15%">Stay total</th></tr></thead>`;
+  if (S.view === "loading") { t.innerHTML = `<table>${head}<tbody>${Array.from({ length: 8 }, () => `<tr class="sk">${"<td><div></div></td>".repeat(6)}</tr>`).join("")}</tbody></table>`; return; }
+  if (S.view === "error") { t.innerHTML = `<div class="empty"><h2>The search did not finish</h2><p>Two sellers stopped answering, so no list could be built. Nothing was lost, run the search again.</p><button class="btn primary" id="retry">Run again</button></div>`; $("#retry").onclick = () => { S.view = "full"; document.querySelectorAll(".states button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "full"))); list(); }; return; }
+  if (!L.length) { t.innerHTML = `<div class="empty"><h2>No place matches</h2><p>${S.q ? `Nothing is called “${U.esc(S.q)}” in this view.` : "No place of this type was found for these dates."} Clear the filters to see all ${U.count("all")} places.</p><button class="btn" id="clr">Clear filters</button></div>`; $("#clr").onclick = () => { S.cat = "all"; S.q = ""; S.view = "full"; $("#q").value = ""; document.querySelectorAll(".states button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "full"))); setHash(""); list(); }; return; }
+  t.innerHTML = `<table>${head}<tbody>${L.map((h) => `<tr class="row" tabindex="0" data-id="${h.id}"><td class="name"><div>${U.esc(h.name)}</div><small>${[h.stars ? h.stars + " stars" : "", h.rating ? U.rating(h) + " rating, " + (h.reviews || 0).toLocaleString() + " reviews" : "no rating yet"].filter(Boolean).join(", ")}</small></td>
+    <td class="col-pill"><span class="pill ${h.category}">${U.LABEL[h.category]}</span></td><td class="col-seller">${U.esc(sellerLabel(h))}</td><td class="r num">${U.sellers(h).length}</td>
+    <td class="r num">${U.eur(U.night(h))}${h.best_basis === "bed" ? ' <span class="sub">per bed</span>' : ""}</td><td class="r num col-total">${U.eur(h.best.price_total)}</td></tr>`).join("")}</tbody></table><div class="more">Showing ${L.length} of ${U.count("all")} places in this sample.</div>`;
+  t.querySelectorAll(".row").forEach((r) => { r.onclick = () => (location.hash = "#/place/" + r.dataset.id); r.onkeydown = (e) => { if (e.key === "Enter") r.click(); }; });
+}
+function detail(id) {
+  const h = U.hotels.find((x) => x.id === id); if (!h) { location.hash = "#/"; return; }
+  const Sl = U.sellers(h), ok = Sl.filter((o) => !o.high), best = ok[0], dear = ok[ok.length - 1], max = Math.max(...ok.map((o) => o.price_total)), pos = U.xy(h);
+  const dots = U.hotels.map((x) => { const p = U.xy(x); return `<circle class="dot ${x.id === h.id ? "me" : ""}" cx="${6 + p.x * 188}" cy="${6 + p.y * 108}" r="${x.id === h.id ? 5 : 2.6}"/>`; }).join("");
+  $("#sheet").innerHTML = `<div class="crumbs"><a href="#/">Results</a> / ${U.esc(h.name)}</div>
+    <div class="obj"><div><h1>${U.esc(h.name)}</h1><div class="meta"><span class="pill ${h.category}">${U.LABEL[h.category]}</span>${h.stars ? `<span>${h.stars} stars</span>` : ""}<span>${h.rating ? U.rating(h) + " from " + (h.reviews || 0).toLocaleString() + " reviews" : "No rating yet"}</span><span>${U.basisNote(h)}</span></div></div>
+      <div class="acts"><a class="btn" href="#/">Back to results</a><a class="btn primary" target="_blank" rel="noopener" href="${U.esc(best.link || "#")}">Open on ${U.esc(best.open)}</a></div></div>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Prices</button><button role="tab" aria-selected="false" disabled title="Not in this mock">Photos</button><button role="tab" aria-selected="false" disabled title="Not in this mock">Reviews</button></div>
+    <div class="grid">
+      <section class="card s2"><h2>Best price, ${U.nights} nights</h2><div class="fig num">${U.eur(best.price_total)}</div><div class="note"><span class="num">${U.eur(U.night(h))}</span> ${h.best_basis === "bed" ? "per bed, night" : "a night"} at ${U.esc(best.seller)}</div></section>
+      <section class="card s2"><h2>Gap between sellers</h2><div class="fig num">${ok.length > 1 ? U.eur(dear.price_total - best.price_total) : "0 €"}</div><div class="note">${ok.length > 1 ? `Dearest is ${U.esc(dear.seller)} at <span class="num">${U.eur(dear.price_total)}</span>` : "Only one seller lists it"}</div></section>
+      <section class="card s2"><h2>Sellers compared</h2><div class="fig num">${Sl.length}</div><div class="note">${U.trip.meta.sources.length} sellers searched, ${h.n_sources} found this place</div></section>
+      <section class="card s4"><h2>Price at each seller, whole stay</h2><div class="bars">${Sl.map((o, i) => `<div class="bar ${i === 0 ? "best" : ""} ${o.high ? "odd" : ""}"><span class="w">${U.esc(o.seller)}</span><span class="t"><i style="width:${o.high ? 100 : (o.price_total / max) * 100}%"></i></span><span class="v num">${U.eur(o.price_total)}</span></div>`).join("")}</div></section>
+      <section class="card s2"><h2>Where it is among the ${U.hotels.length} shown</h2><div class="mapbox"><svg viewBox="0 0 200 120" role="img" aria-label="Position of this place among the others">${dots}</svg></div><div class="note">Positions from coordinates, no street map in this mock.</div></section>
+      <section class="card s6"><h2>Sellers, cheapest first</h2><table><thead><tr><th style="width:34%">Seller</th><th class="r" style="width:20%">Stay total</th><th class="r" style="width:20%">Against cheapest</th><th style="width:26%" class="r">Link</th></tr></thead><tbody>
+        ${Sl.map((o, i) => `<tr><td>${U.esc(o.seller)}${o.high ? ' <span class="pill n">not counted</span>' : o.viaNote ? ` <span class="sub">${U.esc(o.viaNote)}</span>` : ""}</td><td class="r num">${U.eur(o.price_total)}</td><td class="r num">${i === 0 ? "cheapest" : "+" + U.eur(o.diff)}</td><td class="r"><a class="go" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}">Open on ${U.esc(o.open)}</a></td></tr>`).join("")}</tbody></table></section>
+    </div>`;
+  $("#sheet").scrollTop = 0;
+}
+function sellersView() {
+  const rows = U.trip.meta.sources;
+  $("#sheet").innerHTML = `<div class="title"><div><h1>Sellers</h1><div class="meta">What each seller returned for this trip</div></div></div>
+    <table style="margin-top:24px;max-width:560px"><thead><tr><th>Seller</th><th class="r">Rows returned</th><th class="r">Status</th></tr></thead><tbody>${rows.map((s) => `<tr><td>${U.esc(s.source)}</td><td class="r num">${s.rows}</td><td class="r"><span class="pill ${s.ok ? "apartment" : "n"}">${s.ok ? "Answered" : "Failed"}</span></td></tr>`).join("")}</tbody></table>`;
+}
+addEventListener("hashchange", view); view();
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock 7 · Dataviz, prices as charts</title>
+<meta name="description" content="Mock of a lodging price view led by charts: price by type, who is cheapest, and the gap between sellers.">
+<style>
+/* Palette: dataviz skill reference instance. Categorical slots 1-3 (blue, orange, aqua) validated all-pairs in light and dark
+   with scripts/validate_palette.js. Light-mode contrast WARN on orange and aqua is relieved by direct row labels + a table view. */
+.viz { color-scheme: light;
+  --surface: #ffffff; --plane: #f9f9f9; --ink: #191919; --ink-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,.10);
+  --hotel: #257de0; --hostel: #f47230; --apartment: #00b894; --one: #257de0; --lo: #1757ac; --hi: #84b9f3; --good-ink: #006c10; --chip: #f2f2f2; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .viz { color-scheme: dark;
+  --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,.10);
+  --hotel: #338ced; --hostel: #e76624; --apartment: #00a888; --one: #338ced; --lo: #6aabf1; --hi: #1757ac; --good-ink: #53c556; --chip: #262626; } }
+:root[data-theme="dark"] .viz { color-scheme: dark;
+  --surface: #191919; --plane: #0b0b0b; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,.10);
+  --hotel: #338ced; --hostel: #e76624; --apartment: #00a888; --one: #338ced; --lo: #6aabf1; --hi: #1757ac; --good-ink: #53c556; --chip: #262626; }
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz { font: 400 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--plane); min-height: 100vh; padding: 28px 16px 64px; }
+.page { width: min(1060px, 100%); margin: 0 auto; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--one); outline-offset: 2px; border-radius: 6px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; } .sub { color: var(--ink-2); margin-top: 2px; }
+.hero { text-align: right; } .hero b { display: block; font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -.03em; } .hero span { color: var(--ink-2); display: block; max-width: 34ch; margin-left: auto; margin-top: 4px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); padding: 14px 16px; } .tile span { color: var(--ink-2); font-size: 13px; display: block; } .tile b { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.chip { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--chip); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; } .chip i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); } .chip .n { color: var(--ink-2); font-weight: 400; } .chip[aria-pressed="true"] .n { color: inherit; opacity: .7; }
+.spacer { flex: 1; }
+
+.card { background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px var(--ring); padding: 18px 18px 14px; min-width: 0; }
+.card h2 { margin: 0; font-size: 15px; font-weight: 600; } .card .q { color: var(--ink-2); margin: 2px 0 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+@media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } .hero { text-align: left; } .hero span { margin-left: 0; } }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink-2); margin-bottom: 6px; } .legend span { display: inline-flex; align-items: center; gap: 6px; } .legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+svg { display: block; width: 100%; overflow: visible; } svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink-2); }
+svg .t1 { fill: var(--ink); } svg .grid { stroke: var(--grid); stroke-width: 1; } svg .axis { stroke: var(--axis); stroke-width: 1; }
+.dot { stroke: var(--surface); stroke-width: 2; } .hit { fill: transparent; } .row-hit:focus-visible { outline: 2px solid var(--one); }
+.note { color: var(--ink-2); font-size: 12px; margin: 8px 0 0; }
+.tv { overflow: auto; max-height: 380px; } table { width: 100%; border-collapse: collapse; font-size: 13px; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; } th { color: var(--ink-2); font-weight: 500; position: sticky; top: 0; background: var(--surface); } td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--ink); border-radius: 10px; padding: 10px 12px; font-size: 13px; box-shadow: 0 0 0 1px var(--ring), 0 8px 24px rgba(0,0,0,.18); max-width: 260px; opacity: 0; transition: opacity 100ms ease; }
+.tip.on { opacity: 1; } .tip b { display: block; font-weight: 600; margin-bottom: 4px; } .tip .r { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-2); } .tip .r em { font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.demo { position: fixed; z-index: 15; right: 12px; bottom: 12px; display: flex; gap: 2px; padding: 4px; background: var(--ink); border-radius: 10px; } .demo button { border: 0; background: none; color: var(--surface); height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12px; } .demo button[aria-pressed="true"] { background: rgba(128,128,128,.4); }
+.state { padding: 40px 16px; text-align: center; color: var(--ink-2); } .state h2 { color: var(--ink); font-size: 16px; margin: 0 0 6px; } .state button { margin-top: 10px; height: 34px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--ink); color: var(--surface); font-weight: 500; }
+.sk { height: 160px; border-radius: 10px; background: linear-gradient(90deg, var(--chip), var(--surface), var(--chip)); background-size: 200% 100%; animation: sh 1.4s linear infinite; } @keyframes sh { to { background-position: -200% 0; } }
+@media (max-width: 640px) { .demo { display: none; } .hero b { font-size: 48px; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } .tip { transition: none; } }
+@media (forced-colors: active) { .dot { stroke: Canvas; } }
+</style>
+</head>
+<body>
+<div class="viz" id="viz"><div class="page" id="page"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="demo" id="demo" role="group" aria-label="Preview a state"></div></div>
+<script src="sample.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const S = { cat: "all", table: false, view: "full", dark: matchMedia("(prefers-color-scheme: dark)").matches };
+const CATS = [["all", "All"], ["hotel", "Hotels"], ["hostel", "Hostels"], ["apartment", "Apartments"]];
+const COLOR = { hotel: "var(--hotel)", hostel: "var(--hostel)", apartment: "var(--apartment)" };
+const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : 0; };
+const nice = (max, n = 5) => { const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; return { st, top: Math.ceil(max / st) * st }; };
+const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
+const short = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+const esc = U.esc;
+
+/* data, from the same 52 places as the other mocks */
+function model() {
+  const all = U.hotels.filter((h) => h.best_basis !== "bed"); /* a per-bed dorm price is not a room price */
+  const pool = S.cat === "all" ? all : all.filter((h) => h.category === S.cat);
+  const cats = (S.cat === "all" ? ["hotel", "hostel", "apartment"] : [S.cat]);
+  const contested = pool.map((h) => { const ok = U.sellers(h).filter((o) => !o.high); return { h, ok }; }).filter((x) => x.ok.length >= 2);
+  const gaps = contested.map(({ h, ok }) => ({ h, lo: ok[0], hi: ok[ok.length - 1], gap: ok[ok.length - 1].price_total - ok[0].price_total })).sort((a, b) => b.gap - a.gap);
+  const wins = {}; contested.forEach(({ ok }) => { wins[ok[0].seller] = (wins[ok[0].seller] || 0) + 1; });
+  const ranked = Object.entries(wins).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return { all, pool, cats, contested, gaps, ranked };
+}
+
+/* tooltip */
+const tip = $("#tip");
+function showTip(html, x, y) { tip.innerHTML = html; tip.classList.add("on"); const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + "px"; tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, y + 14)) + "px"; }
+const hideTip = () => tip.classList.remove("on");
+function bindTips(root) { root.querySelectorAll("[data-tip]").forEach((el) => { const html = () => el.getAttribute("data-tip");
+  el.addEventListener("pointermove", (e) => showTip(html(), e.clientX, e.clientY)); el.addEventListener("pointerleave", hideTip);
+  el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); showTip(html(), r.left + r.width / 2, r.top); }); el.addEventListener("blur", hideTip); }); }
+const tipHtml = (title, rows) => `<b>${esc(title)}</b>${rows.map(([k, v]) => `<div class="r"><span>${k}</span><em>${v}</em></div>`).join("")}`;
+
+/* chart 1: price a night by type (bee swarm: dots never sit on top of each other) */
+function strip(w) {
+  const m = model(), rows = m.cats, ml = w < 520 ? 84 : 110, mr = 20, mt = 8, mb = 30, R = 5, D = 11.5;
+  const vals = m.pool.map((h) => U.night(h)).sort((a, b) => a - b), p92 = vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.92))] || 1;
+  const mx = nice(Math.max(1, Math.min(vals[vals.length - 1] || 1, p92 * 1.25)), w < 520 ? 4 : 6), x = (v) => ml + (Math.min(v, mx.top) / mx.top) * (w - ml - mr);
+  const out = m.pool.filter((h) => U.night(h) > mx.top);
+  const lay = rows.map((c) => { const hs = m.pool.filter((h) => h.category === c && U.night(h) <= mx.top).sort((a, b) => U.night(a) - U.night(b)), placed = [];
+    hs.forEach((h) => { const px = x(U.night(h)); let off = 0, k = 0; const ok = (o) => placed.every((q) => Math.hypot(q.px - px, q.o - o) >= D);
+      while (!ok(off) && k < 14) { k++; off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 6; } placed.push({ h, px, o: off }); });
+    const mo = Math.max(0, ...placed.map((q) => Math.abs(q.o))); return { c, placed, rh: Math.max(66, 2 * mo + 46) }; });
+  const H = mt + lay.reduce((t, r) => t + r.rh, 0) + mb; let g = "", y0 = mt;
+  for (let v = 0; v <= mx.top; v += mx.st) g += `<line class="grid" x1="${x(v)}" x2="${x(v)}" y1="${mt}" y2="${H - mb}"/><text x="${x(v)}" y="${H - 10}" text-anchor="middle">${U.eur(v)}</text>`;
+  lay.forEach((r, i) => { const c = r.c, cy = y0 + r.rh / 2 + 6, all = m.pool.filter((h) => h.category === c), md = median(all.map((h) => U.night(h)));
+    g += `<circle cx="${w < 520 ? 5 : ml - 100}" cy="${cy - 4}" r="5" fill="${COLOR[c]}"/><text class="t1" x="${w < 520 ? 14 : ml - 90}" y="${cy}">${U.LABEL[c]}s</text><text x="${w < 520 ? 14 : ml - 90}" y="${cy + 16}">${all.length} places</text>`;
+    if (i < lay.length - 1) g += `<line class="axis" x1="${ml}" x2="${w - mr}" y1="${y0 + r.rh}" y2="${y0 + r.rh}"/>`;
+    r.placed.forEach((q) => { g += `<g><circle class="dot" cx="${q.px}" cy="${cy + q.o}" r="${R}" fill="${COLOR[c]}"/><circle class="hit" cx="${q.px}" cy="${cy + q.o}" r="9" data-tip="${esc(tipHtml(q.h.name, [["Type", U.LABEL[c]], ["A night", U.eur(U.night(q.h))], ["Cheapest at", esc(U.sellers(q.h)[0].seller)], ["Sellers", U.sellers(q.h).length], q.h.rating ? ["Rating", U.rating(q.h)] : null].filter(Boolean)))}"/></g>`; });
+    if (all.length) g += `<line x1="${x(md)}" x2="${x(md)}" y1="${y0 + 4}" y2="${y0 + 18}" stroke="var(--ink-2)" stroke-width="1.5"/><text class="t1" x="${x(md) + 5}" y="${y0 + 16}">median ${U.eur(md)}</text>`;
+    y0 += r.rh; });
+  const cap = out.length ? `<p class="note">${out.length} place${out.length > 1 ? "s" : ""} above ${U.eur(mx.top)} a night ${out.length > 1 ? "are" : "is"} off the scale, see the table view.</p>` : "";
+  return `<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="Price a night for each place, grouped by type. Each dot is one place. Medians: ${rows.map((c) => U.LABEL[c] + "s " + U.eur(median(m.pool.filter((h) => h.category === c).map((h) => U.night(h))))).join(", ")}.">${g}</svg>${cap}`;
+}
+/* chart 2: who is cheapest (ranked bars, one hue) */
+function ranked(w) {
+  const m = model(), L = m.ranked.slice(0, 8), rh = 32, ml = w < 520 ? 92 : 112, mr = 36, H = L.length * rh + 6, mx = Math.max(1, ...L.map((r) => r[1])), x = (v) => ml + (v / mx) * (w - ml - mr);
+  if (!L.length) return `<div class="state">No place has two or more sellers here.</div>`;
+  let g = ""; L.forEach(([s, n], i) => { const y = i * rh + 4, x1 = x(n), r = 4;
+    g += `<g class="row-hit" tabindex="0" data-tip="${esc(tipHtml(s, [["Cheapest at", n + " place" + (n > 1 ? "s" : "")], ["Of places priced by 2+ sellers", m.contested.length]]))}" aria-label="${esc(s)}, cheapest at ${n} places"><rect class="hit" x="0" y="${y}" width="${w}" height="${rh - 4}"/>
+      <text class="t1" x="0" y="${y + 17}">${esc(short(s, 17))}</text><path d="M${ml} ${y + 4}H${x1 - r}a${r} ${r} 0 0 1 ${r} ${r}v${rh - 16 - 2 * r + 4}a${r} ${r} 0 0 1 -${r} ${r}H${ml}Z" fill="var(--one)"/><text class="t1" x="${x1 + 8}" y="${y + 17}">${n}</text></g>`; });
+  g += `<line class="axis" x1="${ml}" x2="${ml}" y1="0" y2="${H - 4}"/>`;
+  return `<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="Number of places each seller is cheapest at: ${L.map(([s, n]) => s + " " + n).join(", ")}.">${g}</svg>`;
+}
+/* chart 3: dumbbell, cheapest vs dearest seller for the same stay */
+function dumbbell(w) {
+  const m = model(), L = m.gaps.slice(0, 10), rh = 34, ml = w < 520 ? 112 : 190, mr = 64, mt = 6, mb = 26, H = mt + L.length * rh + mb;
+  if (!L.length) return `<div class="state">No place has two or more sellers here.</div>`;
+  const mx = nice(Math.max(...L.map((r) => r.hi.price_total)), w < 520 ? 3 : 5), x = (v) => ml + (v / mx.top) * (w - ml - mr); let g = "";
+  for (let v = 0; v <= mx.top; v += mx.st) g += `<line class="grid" x1="${x(v)}" x2="${x(v)}" y1="${mt}" y2="${H - mb}"/><text x="${x(v)}" y="${H - 8}" text-anchor="middle">${U.eur(v)}</text>`;
+  L.forEach((r, i) => { const cy = mt + i * rh + rh / 2;
+    g += `<g class="row-hit" tabindex="0" aria-label="${esc(r.h.name)}, ${U.eur(r.lo.price_total)} at ${esc(r.lo.seller)} to ${U.eur(r.hi.price_total)} at ${esc(r.hi.seller)}" data-tip="${esc(tipHtml(r.h.name, [["Cheapest", esc(r.lo.seller) + " " + U.eur(r.lo.price_total)], ["Dearest", esc(r.hi.seller) + " " + U.eur(r.hi.price_total)], ["Gap", U.eur(r.gap)], ["For", U.nights + " nights"]]))}">
+      <rect class="hit" x="0" y="${cy - rh / 2}" width="${w}" height="${rh}"/><text class="t1" x="0" y="${cy + 4}">${esc(short(r.h.name, w < 520 ? 17 : 29))}</text>
+      <line x1="${x(r.lo.price_total)}" x2="${x(r.hi.price_total)}" y1="${cy}" y2="${cy}" stroke="var(--axis)" stroke-width="2" stroke-linecap="round"/>
+      <circle class="dot" cx="${x(r.lo.price_total)}" cy="${cy}" r="5" fill="var(--lo)"/><circle class="dot" cx="${x(r.hi.price_total)}" cy="${cy}" r="5" fill="var(--hi)"/>
+      <text class="t1" x="${x(r.hi.price_total) + 12}" y="${cy + 4}">+${U.eur(r.gap)}</text></g>`; });
+  return `<svg viewBox="0 0 ${w} ${H}" role="img" aria-label="For the ${L.length} places with the widest gap, the cheapest and the dearest seller for the same stay. Largest gap: ${esc(L[0].h.name)}, ${U.eur(L[0].gap)}.">${g}</svg>`;
+}
+
+/* table views, one per chart */
+function table(kind) {
+  const m = model();
+  if (kind === "strip") return `<div class="tv"><table><thead><tr><th>Place</th><th>Type</th><th class="r">A night</th><th>Cheapest at</th><th class="r">Sellers</th></tr></thead><tbody>${[...m.pool].sort((a, b) => U.night(a) - U.night(b)).map((h) => `<tr><td>${esc(h.name)}</td><td>${U.LABEL[h.category]}</td><td class="r">${U.eur(U.night(h))}</td><td>${esc(U.sellers(h)[0].seller)}</td><td class="r">${U.sellers(h).length}</td></tr>`).join("")}</tbody></table></div>`;
+  if (kind === "ranked") return `<div class="tv"><table><thead><tr><th>Seller</th><th class="r">Places cheapest at</th></tr></thead><tbody>${m.ranked.map(([s, n]) => `<tr><td>${esc(s)}</td><td class="r">${n}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="tv"><table><thead><tr><th>Place</th><th>Cheapest</th><th class="r">Price</th><th>Dearest</th><th class="r">Price</th><th class="r">Gap</th></tr></thead><tbody>${m.gaps.map((r) => `<tr><td>${esc(r.h.name)}</td><td>${esc(r.lo.seller)}</td><td class="r">${U.eur(r.lo.price_total)}</td><td>${esc(r.hi.seller)}</td><td class="r">${U.eur(r.hi.price_total)}</td><td class="r">${U.eur(r.gap)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+/* page */
+function frame() {
+  const m = model(), all = model.call(null), full = (() => { const c = S.cat; S.cat = "all"; const r = model(); S.cat = c; return r; })();
+  const saving = median(full.gaps.map((g) => g.gap)), cheap = U.list("all", "price", "").find((h) => h.best_basis !== "bed");
+  $("#page").innerHTML = `<header><div><h1>${U.city}, prices at a glance</h1><div class="sub">${U.dates}, ${U.nights} nights, 2 guests, ${U.count("all")} places from ${U.okSources} sellers</div></div>
+    <div class="hero"><b class="num">${U.eur(saving)}</b><span>median gap between the cheapest and the dearest seller for the same stay, over ${full.contested.length} places priced by two or more sellers</span></div></header>
+    <div class="tiles"><div class="tile"><span>Places</span><b>${U.count("all")}</b></div><div class="tile"><span>Sellers that answered</span><b>${U.okSources} of ${U.totalSources}</b></div><div class="tile"><span>Cheapest room a night</span><b>${U.eur(U.night(cheap))}</b></div><div class="tile"><span>Priced by 2+ sellers</span><b>${full.contested.length}</b></div></div>
+    <div class="filters" role="group" aria-label="Filters">${CATS.map(([v, t]) => `<button class="chip" data-v="${v}" aria-pressed="${S.cat === v}">${v === "all" ? "" : `<i style="background:${COLOR[v]}"></i>`}${t}<span class="n">${U.count(v)}</span></button>`).join("")}<span class="spacer"></span>
+      <button class="chip" id="tv" aria-pressed="${S.table}">Table view</button><button class="chip" id="th" aria-pressed="${S.dark}">Dark</button></div>
+    <div id="charts"></div>`;
+  document.querySelectorAll(".filters [data-v]").forEach((b) => b.onclick = () => { S.cat = b.dataset.v; frame(); });
+  $("#tv").onclick = () => { S.table = !S.table; frame(); };
+  $("#th").onclick = () => { S.dark = !S.dark; document.documentElement.dataset.theme = S.dark ? "dark" : "light"; $("#th").setAttribute("aria-pressed", String(S.dark)); };
+  charts();
+}
+function charts() {
+  const c = $("#charts");
+  if (S.view === "loading") { c.innerHTML = `<div class="card"><div class="sk"></div></div><div class="grid2"><div class="card"><div class="sk"></div></div><div class="card"><div class="sk"></div></div></div>`; return; }
+  if (S.view === "error") { c.innerHTML = `<div class="card"><div class="state" role="alert"><h2>Two sellers did not answer</h2>The charts below would be missing their prices. Try again.<br><button id="rt">Try again</button></div></div>`; $("#rt").onclick = () => setView("full"); return; }
+  if (S.view === "empty") { c.innerHTML = `<div class="card"><div class="state"><h2>No place to chart</h2>Nothing matches these filters.<br><button id="cl">Show all</button></div></div>`; $("#cl").onclick = () => { S.cat = "all"; setView("full"); }; return; }
+  const w1 = $("#page").clientWidth - 38;
+  const w2 = Math.max(280, (w1 + 38 - (innerWidth > 800 ? 16 : 0)) / (innerWidth > 800 ? 2 : 1) - 38);
+  const m = model();
+  c.innerHTML = `<section class="card" aria-labelledby="h1"><h2 id="h1">Price a night, by type</h2><p class="q">Where does each place sit? Each dot is one place at its cheapest seller.</p>
+      <div class="legend">${m.cats.map((k) => `<span><i style="background:${COLOR[k]}"></i>${U.LABEL[k]}s</span>`).join("")}</div>${S.table ? table("strip") : strip(w1)}<p class="note">Hostel dorm beds are left out: a price per person is not a room price.</p></section>
+    <div class="grid2"><section class="card" aria-labelledby="h2"><h2 id="h2">Who has the cheapest price</h2><p class="q">Places each seller is cheapest at, among the ${m.contested.length} priced by two or more.</p>${S.table ? table("ranked") : ranked(w2)}</section>
+      <section class="card" aria-labelledby="h3"><h2 id="h3">Where comparing pays most</h2><p class="q">The ten widest gaps, cheapest against dearest seller for the same ${U.nights} nights.</p>
+        ${S.table ? "" : `<div class="legend"><span><i style="background:var(--lo)"></i>Cheapest seller</span><span><i style="background:var(--hi)"></i>Dearest seller</span></div>`}${S.table ? table("gap") : dumbbell(w2)}</section></div>`;
+  bindTips(c);
+}
+function setView(v) { S.view = v; document.querySelectorAll("#demo button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === v))); charts(); }
+["full", "loading", "empty", "error"].forEach((v) => { const b = document.createElement("button"); b.dataset.v = v; b.textContent = { full: "Results", loading: "Loading", empty: "Empty", error: "Error" }[v]; b.setAttribute("aria-pressed", String(v === "full")); b.onclick = () => setView(v); $("#demo").appendChild(b); });
+if (S.dark) document.documentElement.dataset.theme = "dark";
+frame(); let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(charts, 120); });
+</script>
+</body>
+</html>

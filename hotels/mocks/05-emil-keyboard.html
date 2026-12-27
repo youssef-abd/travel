@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock 5 · Emil design engineering, keyboard first</title>
+<meta name="description" content="Mock of a lodging price tool built for speed: keyboard navigation, no animation on key presses, crisp press feedback.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FAFAF9; --panel: #FFFFFF; --ink: #1C1917; --ink-2: #57534E; --ink-3: #78716C; --line: #E7E5E4; --hover: #F5F5F4; --sel: #EEF2FF;
+  --accent: #4F46E5; --accent-ink: #FFFFFF; --good: #15803D; --warn: #B45309;
+  --hotel: #1D4ED8; --hostel: #C2410C; --apartment: #047857;
+  /* Emil: custom curves, the built-in ones are too weak */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font: 400 14px/1.45 var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+svg { display: block; }
+.num { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.shell { height: 100%; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr); }
+/* top bar */
+.bar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.trip { display: flex; flex-direction: column; min-width: 150px; } .trip b { font-size: 15px; font-weight: 600; letter-spacing: -.01em; } .trip span { color: var(--ink-3); font-size: 13px; }
+
+/* Emil: tabs with a perfect colour change. A duplicate list is clipped to the active tab and the clip animates. */
+.tabs { position: relative; display: inline-flex; background: var(--hover); border-radius: 10px; padding: 3px; }
+.tabs ul { display: flex; list-style: none; margin: 0; padding: 0; }
+.tabs button { position: relative; border: 0; background: none; padding: 0 14px; height: 32px; border-radius: 8px; font-weight: 500; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tabs .n { color: var(--ink-3); font-weight: 400; }
+.tabs .on { position: absolute; inset: 3px; pointer-events: none; clip-path: inset(0 var(--cr, 75%) 0 var(--cl, 0) round 8px); transition: clip-path 220ms var(--ease-in-out); background: var(--ink); }
+.tabs .on button { color: #fff; } .tabs .on .n { color: #D6D3D1; }
+.tabs.instant .on { transition: none; }
+.tabs button:active { transform: scale(.97); transition: transform 120ms var(--ease-out); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); height: 34px; padding: 0 12px; color: var(--ink-2); font-weight: 500; transition: background-color 120ms ease; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg button:active { transform: scale(.97); transition: transform 120ms var(--ease-out); }
+.find { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-width: 220px; flex: 0 1 280px; }
+.find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
+.find svg { width: 16px; height: 16px; color: var(--ink-3); flex: none; } .find input { border: 0; outline: 0; background: none; width: 100%; min-width: 0; }
+kbd { font: 500 11px/1 var(--font); color: var(--ink-3); border: 1px solid var(--line); border-bottom-width: 2px; background: var(--panel); border-radius: 5px; padding: 3px 5px; }
+
+/* body: list + detail */
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; min-height: 0; }
+.list { overflow: auto; padding: 8px; scroll-padding: 8px; }
+.row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 10px; }
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--hover); } }
+.row[aria-selected="true"] { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
+.row:active { transform: scale(.995); }
+.ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--hover); }
+.ic svg { width: 16px; height: 16px; } .ic.hotel { color: var(--hotel); background: #EFF6FF; } .ic.hostel { color: var(--hostel); background: #FFF7ED; } .ic.apartment { color: var(--apartment); background: #ECFDF5; }
+.nm { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mt { color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc { text-align: right; } .pc b { display: block; font-weight: 600; font-size: 15px; letter-spacing: -.01em; } .pc span { color: var(--ink-3); font-size: 12px; }
+.ladder { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 8px; } .ladder i { width: 4px; height: 12px; border-radius: 2px; background: var(--line); } .ladder i.best { background: var(--accent); }
+.list .grp { padding: 12px 12px 4px; color: var(--ink-3); font-size: 12px; font-weight: 500; }
+
+/* detail */
+.detail { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; min-height: 0; position: relative; }
+.det { padding: 20px; }
+.det.pop { animation: pop 180ms var(--ease-out) both; } /* pointer opens animate; keyboard opens do not */
+@keyframes pop { from { opacity: 0; transform: translateX(8px); } }
+.det h2 { margin: 8px 0 2px; font-size: 20px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 2px 8px 2px 6px; border-radius: 999px; background: var(--hover); }
+.badge svg { width: 13px; height: 13px; } .badge.hotel { color: var(--hotel); background: #EFF6FF; } .badge.hostel { color: var(--hostel); background: #FFF7ED; } .badge.apartment { color: var(--apartment); background: #ECFDF5; }
+.big { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 2px; } .big b { font-size: 34px; font-weight: 600; letter-spacing: -.03em; } .big span { color: var(--ink-3); }
+.sub { color: var(--ink-2); }
+.sec { margin: 22px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.offers { display: grid; gap: 2px; }
+.off { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px; border-radius: 10px; text-decoration: none; color: inherit; }
+@media (hover: hover) and (pointer: fine) { .off:hover { background: var(--hover); } }
+.off:active { transform: scale(.98); transition: transform 120ms var(--ease-out); }
+.off .t { height: 6px; border-radius: 3px; background: var(--hover); overflow: hidden; margin-top: 6px; } .off .t i { display: block; height: 100%; background: #A8A29E; border-radius: 3px; transform-origin: left; } .off.best .t i { background: var(--accent); } .off.high .t i { background: #D6D3D1; }
+.off .pr { font-weight: 600; text-align: right; } .off .df { color: var(--ink-3); font-size: 12px; text-align: right; min-width: 56px; }
+.off .sn { font-weight: 500; } .off .sn small { color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+.cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 42px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+.cta:active { transform: scale(.97); } @media (hover: hover) and (pointer: fine) { .cta:hover { background: #4338CA; } } .cta svg { width: 16px; height: 16px; }
+.none { display: grid; place-items: center; height: 100%; color: var(--ink-3); text-align: center; padding: 24px; }
+
+/* Emil: tooltip, origin aware, then no delay and no animation for the next one */
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 6px; opacity: 0; transform: scale(.97); transform-origin: var(--ox, 50%) 100%; transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out); white-space: nowrap; }
+.tip.show { opacity: 1; transform: none; } .tip.instant { transition-duration: 0ms; }
+
+.foot { display: flex; gap: 18px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--panel); color: var(--ink-3); font-size: 12px; align-items: center; }
+.foot span { display: inline-flex; gap: 6px; align-items: center; }
+.state { padding: 48px 24px; text-align: center; color: var(--ink-2); } .state h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); } .state p { margin: 0 0 14px; }
+.btn { height: 36px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 500; transition: transform 120ms var(--ease-out); } .btn:active { transform: scale(.97); }
+.sk { height: 56px; margin: 6px 0; border-radius: 10px; background: linear-gradient(90deg, var(--hover), #fff, var(--hover)); background-size: 200% 100%; animation: sh 1.2s linear infinite; } @keyframes sh { to { background-position: -200% 0; } }
+.demo { position: fixed; right: 12px; bottom: 44px; z-index: 40; display: flex; gap: 2px; padding: 4px; background: var(--ink); border-radius: 10px; } .demo button { border: 0; background: none; color: #fff; height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12px; } .demo button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
+
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; position: relative; }
+  .detail { position: absolute; inset: 0; border-left: 0; transform: translateX(100%); transition: transform 260ms var(--ease-drawer); z-index: 5; }
+  .detail.open { transform: none; } .detail.instant { transition: none; }
+  .find { margin-left: 0; flex: 1 1 100%; min-width: 0; } .foot { display: none; } .demo { display: none; }
+  .back { display: inline-flex !important; }
+}
+.back { display: none; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 6px; border: 0; background: none; font-weight: 500; color: var(--accent); margin: 8px 8px 0; } .back:active { transform: scale(.97); } .back svg { width: 18px; height: 18px; }
+@media (max-width: 560px) { .bar { gap: 10px; padding: 10px 12px; } .tabs button { padding: 0 10px; } .tabs .n { display: none; } .tabs { max-width: 100%; } .list { padding: 6px; } .row { padding: 10px 8px; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="shell" id="shell"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="demo" id="demo" role="group" aria-label="Preview a state"></div>
+<script src="sample.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const S = { cat: "all", sort: "price", q: "", sel: null, view: "full", kb: false };
+const CATS = [["all", "All"], ["hotel", "Hotels"], ["hostel", "Hostels"], ["apartment", "Apartments"]];
+const SORTS = [["price", "Price"], ["rating", "Rating"], ["sources", "Sellers"]];
+const shell = $("#shell");
+shell.innerHTML = `<header class="bar"><div class="trip"><b>${U.city}</b><span>${U.dates}, ${U.nights} nights, 2 guests</span></div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Type of place"><ul>${CATS.map(([v, t]) => `<li><button role="tab" data-v="${v}">${t} <span class="n num">${U.count(v)}</span></button></li>`).join("")}</ul>
+    <div class="on" aria-hidden="true"><ul>${CATS.map(([v, t]) => `<li><button tabindex="-1">${t} <span class="n num">${U.count(v)}</span></button></li>`).join("")}</ul></div></div>
+  <div class="seg" id="sort" role="group" aria-label="Sort by">${SORTS.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === "price"}">${t}</button>`).join("")}</div>
+  <label class="find">${U.ICON.search}<span class="vh">Search places</span><input id="q" type="search" placeholder="Search places" autocomplete="off"><kbd>/</kbd></label></header>
+  <div class="main"><div class="list" id="list" role="listbox" aria-label="Places" tabindex="0"></div><aside class="detail" id="detail" aria-label="Place details"></aside></div>
+  <footer class="foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open seller</span><span><kbd>1</kbd>–<kbd>4</kbd> type</span><span><kbd>S</kbd> sort</span><span><kbd>/</kbd> search</span><span><kbd>Esc</kbd> back</span></footer>`;
+
+/* tabs: the clip follows the active tab, no animation when the key is pressed */
+function placeClip(instant) {
+  const t = $("#tabs"), btn = [...t.querySelectorAll(":scope > ul button")], i = CATS.findIndex(([v]) => v === S.cat), b = btn[i], tr = t.getBoundingClientRect(), br = b.getBoundingClientRect();
+  const left = br.left - tr.left - 3, right = tr.right - br.right - 3;
+  t.classList.toggle("instant", !!instant);
+  t.style.setProperty("--cl", left + "px"); t.style.setProperty("--cr", right + "px");
+  btn.forEach((x, k) => x.setAttribute("aria-selected", String(k === i)));
+}
+const data = () => S.view === "empty" ? [] : U.list(S.cat, S.sort, S.q);
+function drawList() {
+  const l = $("#list");
+  if (S.view === "loading") { l.innerHTML = '<div class="sk"></div>'.repeat(9); return; }
+  if (S.view === "error") { l.innerHTML = `<div class="state" role="alert"><h3>Two sellers did not answer</h3><p>The rest are listed. Try the search again.</p><button class="btn" id="rt">Try again</button></div>`; $("#rt").onclick = () => setView("full"); return; }
+  const d = data();
+  if (!d.length) { l.innerHTML = `<div class="state"><h3>No place found</h3><p>${S.q ? "Nothing matches “" + U.esc(S.q) + "”." : "No place of this type."}</p><button class="btn" id="cl">Clear filters</button></div>`; $("#cl").onclick = () => { S.cat = "all"; S.q = ""; $("#q").value = ""; setView("full"); sync(true); }; return; }
+  if (!d.find((h) => h.id === S.sel)) S.sel = d[0].id;
+  l.innerHTML = d.map((h) => { const L = U.sellers(h), ok = L.filter((o) => !o.high), mx = ok.length ? Math.max(...ok.map((o) => o.price_total)) : 1;
+    return `<button class="row" role="option" id="r-${h.id}" data-id="${h.id}" aria-selected="${h.id === S.sel}"><span class="ic ${h.category}" title="${U.LABEL[h.category]}">${U.ICON[h.category]}<span class="vh">${U.LABEL[h.category]}</span></span>
+      <span style="min-width:0"><span class="nm" style="display:block">${U.esc(h.name)}</span><span class="mt" style="display:block">${[h.stars ? h.stars + " stars" : "", h.rating ? U.rating(h) + " rating" : "", U.basisNote(h)].filter(Boolean).join(", ")}</span></span>
+      <span class="pc"><b class="num"><span class="ladder" aria-hidden="true">${L.slice(0, 6).map((o, i) => `<i class="${i === 0 ? "best" : ""}" style="height:${Math.max(5, 12 * (o.high ? 1 : o.price_total / mx))}px"></i>`).join("")}</span>${U.eur(U.night(h))}</b><span>${U.sellers(h).length} seller${U.sellers(h).length > 1 ? "s" : ""}, ${h.best_basis === "bed" ? "per bed" : "a night"}</span></span></button>`; }).join("");
+  l.querySelectorAll(".row").forEach((r) => { r.onclick = () => pick(r.dataset.id, false); });
+}
+function drawDetail(animate) {
+  const el = $("#detail"), h = U.hotels.find((x) => x.id === S.sel);
+  if (!h || S.view !== "full" || !data().length) { el.innerHTML = `<div class="none"><div>Pick a place to compare its sellers.</div></div>`; return; }
+  const L = U.sellers(h), ok = L.filter((o) => !o.high), max = Math.max(...ok.map((o) => o.price_total));
+  el.innerHTML = `<button class="back" id="bk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Places</button>
+  <div class="det ${animate ? "pop" : ""}"><span class="badge ${h.category}">${U.ICON[h.category]}${U.LABEL[h.category]}</span><h2>${U.esc(h.name)}</h2>
+    <div class="sub">${[h.stars ? h.stars + " stars" : "", h.rating ? U.rating(h) + " from " + (h.reviews || 0).toLocaleString() + " reviews" : ""].filter(Boolean).join(", ")}</div>
+    <div class="big"><b class="num">${U.eur(U.night(h))}</b><span>${h.best_basis === "bed" ? "per bed, night" : "a night"}</span></div>
+    <div class="sub num">${U.eur(h.best.price_total)} for ${U.nights} nights, ${U.basisNote(h)}</div>
+    <div class="sec">${L.length > 1 ? "Same stay at " + L.length + " sellers" : "One seller lists this place"}</div>
+    <div class="offers">${L.map((o, i) => `<a class="off ${i === 0 ? "best" : ""} ${o.high ? "high" : ""}" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}" ${o.viaNote ? `data-tip="Opens ${U.esc(o.open)} ${U.esc(o.viaNote)}"` : `data-tip="Opens ${U.esc(o.open)}"`}>
+      <span><span class="sn">${U.esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : ""}</span><span class="t" style="display:block"><i style="width:${o.high ? 100 : (o.price_total / max) * 100}%"></i></span></span>
+      <span class="df num">${i === 0 ? "cheapest" : o.high ? "" : "+" + U.eur(o.diff)}</span><span class="pr num">${U.eur(o.price_total)}</span></a>`).join("")}</div>
+    <a class="cta" target="_blank" rel="noopener" href="${U.esc(L[0].link || "#")}">Open on ${U.esc(L[0].open)} ${U.ICON.link}</a></div>`;
+  $("#bk").onclick = () => closeDetail();
+  bindTips(el);
+}
+function sync(instant) { placeClip(instant); $("#sort").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.sort))); }
+function setView(v) { S.view = v; document.querySelectorAll("#demo button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === v))); drawList(); drawDetail(false); }
+function pick(id, kb) { S.sel = id; S.kb = kb; document.querySelectorAll(".row").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.id === id)));
+  const r = $("#r-" + id); r && r.scrollIntoView({ block: "nearest" }); drawDetail(!kb); /* keyboard opens are instant, pointer opens ease in */
+  if (matchMedia("(max-width:900px)").matches) { const d = $("#detail"); d.classList.toggle("instant", kb); d.classList.add("open"); } }
+function closeDetail() { $("#detail").classList.remove("open"); }
+function refresh(instant = false) { drawList(); drawDetail(false); sync(instant); }
+
+/* controls */
+$("#tabs").querySelectorAll(":scope > ul button").forEach((b) => b.onclick = () => { S.cat = b.dataset.v; refresh(false); });
+$("#sort").querySelectorAll("button").forEach((b) => b.onclick = () => { S.sort = b.dataset.v; refresh(true); });
+$("#q").oninput = (e) => { S.q = e.target.value; refresh(true); };
+["full", "loading", "empty", "error"].forEach((v) => { const b = document.createElement("button"); b.dataset.v = v; b.textContent = { full: "Results", loading: "Loading", empty: "Empty", error: "Error" }[v]; b.setAttribute("aria-pressed", String(v === "full")); b.onclick = () => setView(v); $("#demo").appendChild(b); });
+
+/* keyboard: nothing here animates */
+addEventListener("keydown", (e) => {
+  const typing = e.target.matches("input");
+  if (e.key === "/" && !typing) { e.preventDefault(); $("#q").focus(); return; }
+  if (e.key === "Escape") { if (typing) { e.target.blur(); } else closeDetail(); return; }
+  if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const d = data(); const i = d.findIndex((h) => h.id === S.sel);
+  if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); if (d[i + 1]) pick(d[i + 1].id, true); }
+  else if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); if (d[i - 1]) pick(d[i - 1].id, true); }
+  else if (e.key === "Enter") { const h = U.hotels.find((x) => x.id === S.sel); if (h) { const L = U.sellers(h); if (L[0] && L[0].link) open(L[0].link, "_blank", "noopener"); } }
+  else if (/^[1-4]$/.test(e.key)) { S.cat = CATS[+e.key - 1][0]; refresh(true); }
+  else if (e.key.toLowerCase() === "s") { S.sort = SORTS[(SORTS.findIndex(([v]) => v === S.sort) + 1) % SORTS.length][0]; refresh(true); }
+});
+
+/* tooltips: a delay for the first, none for the next while one is open */
+const tip = $("#tip"); let tipTimer, tipOpen = false, tipClose;
+function showTip(a) { const r = a.getBoundingClientRect(); tip.textContent = a.dataset.tip; tip.classList.toggle("instant", tipOpen);
+  const w = tip.offsetWidth || 120; const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)); tip.style.left = left + "px"; tip.style.top = (r.top - 34) + "px"; tip.style.setProperty("--ox", (r.left + r.width / 2 - left) + "px");
+  tip.classList.add("show"); tipOpen = true; clearTimeout(tipClose); }
+function hideTip() { clearTimeout(tipTimer); tip.classList.remove("show"); tipClose = setTimeout(() => { tipOpen = false; }, 250); }
+function bindTips(root) { if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return; root.querySelectorAll("[data-tip]").forEach((a) => { a.onmouseenter = () => { clearTimeout(tipTimer); tipTimer = setTimeout(() => showTip(a), tipOpen ? 0 : 500); }; a.onmouseleave = hideTip; a.onfocus = () => showTip(a); a.onblur = hideTip; }); }
+
+refresh(true); drawDetail(false); addEventListener("resize", () => placeClip(true));
+document.fonts && document.fonts.ready.then(() => placeClip(true));
+</script>
+</body>
+</html>

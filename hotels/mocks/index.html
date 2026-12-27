@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lodging UI mocks, seven looks</title>
+<meta name="description" content="Seven mocks of the lodging price view, one per design skill, all on the same real Berlin data.">
+<style>
+:root { --text: #fff; --text2: rgba(235,235,245,.72); --glass: rgba(255,255,255,.12); --edge: rgba(255,255,255,.24); --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; --out: cubic-bezier(.22,1,.36,1); }
+* { box-sizing: border-box; }
+html { background: #0c0b1d; }
+body { margin: 0; min-height: 100vh; font: 400 16px/1.5 var(--font); color: var(--text); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(60% 45% at 12% 0%, #4a2f9e 0%, transparent 70%), radial-gradient(50% 40% at 95% 10%, #0a6cb3 0%, transparent 70%), radial-gradient(60% 50% at 70% 100%, #a2336e 0%, transparent 70%), #0c0b1d; background-attachment: fixed; }
+.wrap { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 56px 0 96px; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; }
+.lead { color: var(--text2); max-width: 62ch; margin: 14px 0 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 36px; }
+.fact { padding: 6px 14px; border-radius: 999px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); font-size: .875rem; color: var(--text2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 18px; }
+.card { position: relative; display: flex; flex-direction: column; text-decoration: none; color: inherit; border-radius: 24px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge), 0 20px 40px -24px rgb(0 0 0 / .6); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); overflow: hidden; transition: transform 240ms var(--out), box-shadow 240ms var(--out); }
+@media (hover: hover) and (pointer: fine) { .card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4), 0 28px 48px -22px rgb(0 0 0 / .7); } }
+.card:active { transform: scale(.985); transition-duration: 120ms; }
+.card:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #111; }
+.shot iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; pointer-events: none; background: #fff; }
+.info { padding: 16px 18px 18px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.num { font-size: .8125rem; color: var(--text2); } .num b { color: var(--text); font-weight: 600; }
+.badge { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / .9); color: #1a1530; }
+.info h2 { margin: 6px 0 2px; font-size: 1.1875rem; letter-spacing: -.015em; font-weight: 600; }
+.skill { font-size: .8125rem; color: var(--text2); }
+.info p { margin: 8px 0 0; color: var(--text2); font-size: .9375rem; }
+.go { margin-top: 12px; font-weight: 600; font-size: .9375rem; display: inline-flex; gap: 6px; align-items: center; } .go svg { width: 16px; height: 16px; transition: transform 200ms var(--out); } .card:hover .go svg { transform: translateX(3px); }
+.first { grid-column: 1 / -1; }
+@media (min-width: 760px) { .first { flex-direction: row; } .first .shot { flex: 1.5; aspect-ratio: auto; min-height: 340px; } .first .info { flex: 1; padding: 28px; display: flex; flex-direction: column; justify-content: center; } .first h2 { font-size: 1.75rem; letter-spacing: -.03em; } }
+.foot { margin-top: 36px; color: var(--text2); font-size: .875rem; max-width: 70ch; }
+@media (prefers-reduced-motion: reduce) { .card, .go svg { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .card { background: #241d4a; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Seven looks for the lodging view</h1>
+  <p class="lead">One mock per design skill. All of them show the same 52 real places from the Berlin run (5 to 8 March 2027): one list, a hotel / hostel / apartment marker on each, the cheapest price, and the same stay priced at every seller.</p>
+  <div class="facts"><span class="fact">52 places</span><span class="fact">34 hotels, 8 hostels, 10 apartments</span><span class="fact">10 sellers</span><span class="fact">Real data, no photos</span></div>
+  <main class="grid" id="grid"></main>
+  <p class="foot">These are mocks, not the app. Each is one self-contained page on <code>sample.js</code> and <code>common.js</code>, so a pick can be rebuilt against the live <code>hotels.json</code> without redoing the design. Try the state buttons (Results, Loading, Empty, Error) at the corner of each mock.</p>
+</div>
+<script>
+const MOCKS = [
+  ["01-apple-glass.html", "Apple glass", "apple-design", "Glass cards over a colour wallpaper, spring sheets you can drag and flick, segmented controls that move like iOS.", "Start here"],
+  ["02-hallmark-atelier.html", "Atelier ledger", "hallmark", "Warm paper and a ruled ledger. A blotter strip marks the type, and a ladder of ticks shows how far each seller sits from the cheapest."],
+  ["03-taste-framed-sheet.html", "Framed sheet", "taste-skill", "A work tool: sidebar, a white sheet, a dense table and a detail page with a computed finding in one sentence."],
+  ["04-uiux-aurora.html", "Aurora mobile", "ui-ux-pro-max", "Phone-first soft gradients, big thumb targets, bottom navigation and one orange button to open the seller."],
+  ["05-emil-keyboard.html", "Keyboard first", "emil-design-eng", "Built for speed: arrow keys, 1 to 4 for type, no animation on key presses, press feedback on everything you click."],
+  ["06-motion-cards.html", "Cards that open", "design-motion-principles", "Each card opens into its detail, the price counts up and the seller bars grow. Motion does the explaining."],
+  ["07-dataviz-prices.html", "Prices as charts", "dataviz", "Leads with charts: price by type, who is cheapest, and where comparing sellers saves most. Light, dark and a table view."]
+];
+const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const g = document.getElementById("grid");
+g.innerHTML = MOCKS.map(([f, t, sk, d, b], i) => `<a class="card ${i === 0 ? "first" : ""}" href="${f}"><div class="shot"><iframe src="${f}" title="Preview of ${t}" loading="eager" tabindex="-1" aria-hidden="true"></iframe></div>
+  <div class="info"><div class="top"><span class="num"><b>${i + 1}</b> of ${MOCKS.length}</span>${b ? `<span class="badge">${b}</span>` : ""}</div><h2>${t}</h2><div class="skill">Skill: ${sk}</div><p>${d}</p><span class="go">Open the mock ${arrow}</span></div></a>`).join("");
+function fit() { document.querySelectorAll(".shot").forEach((s) => { const f = s.firstElementChild, k = s.clientWidth / 1280; f.style.transform = `scale(${k})`; if (s.clientHeight > 800 * k) { /* wide first card: scale to cover */ const c = Math.max(k, s.clientHeight / 800); f.style.transform = `scale(${c})`; } }); }
+new ResizeObserver(fit).observe(g); addEventListener("load", fit); fit();
+</script>
+</body>
+</html>

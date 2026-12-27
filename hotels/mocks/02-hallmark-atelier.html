@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock 2 · Hallmark, Atelier ledger</title>
+<meta name="description" content="Mock of a lodging price ledger: hotels, hostels and apartments in one list, each with the sellers compared.">
+<link rel="preconnect" href="https://api.fontshare.com"><link href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: editorial · theme: Atelier (deal 1/3, seed hotel-price-comparison-tool-ce58-174de396-2026-12-27-r0)
+ * nav: top bar, wordmark and the search facts · signature: the price ladder, one tick per seller on a shared rule · states: full, loading, empty, error
+ * axes: light/roman-serif/cool · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, one slate signal under 4% of the screen could read inert on a table; the blotter strips and the ladder ticks carry the only other marks */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display: 2.074rem; --text-title: 1.1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px;
+  --color-paper: oklch(94.5% 0.010 76); --color-paper-2: oklch(91.8% 0.013 74); --color-paper-3: oklch(88% 0.015 72);
+  --color-ink: oklch(19% 0.024 52); --color-ink-2: oklch(31% 0.018 54); --color-muted: oklch(47% 0.014 60);
+  --color-rule: oklch(81% 0.011 70);
+  --color-accent: oklch(41% 0.075 248); --color-accent-ink: oklch(96% 0.008 76); --color-focus: oklch(50% 0.095 248);
+  --color-card: oklch(97.6% 0.007 82); --color-card-edge: oklch(86% 0.012 72); --color-pencil: oklch(52% 0.010 62);
+  --stain-1: oklch(70% 0.075 14); --stain-2: oklch(66% 0.055 132); --stain-3: oklch(60% 0.080 58); --stain-4: oklch(68% 0.045 206);
+  --font-display: "Sentient", Georgia, serif; --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --radius-card: 0; --radius-pill: 3px; --rule-hair: 1px; --rule-head: 1px;
+  --tracking-display: -0.018em; --display-weight: 300; --serif-small: 400;
+  --col-name: minmax(0, 2.2fr); --col-type: 7.5rem; --col-ladder: minmax(0, 1.5fr); --col-night: 7.5rem; --col-total: 7rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink-2); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0; text-wrap: balance; color: var(--color-ink); }
+h1 { font-size: var(--text-display); max-width: 20ch; } h3 { font-weight: var(--serif-small); font-size: var(--text-title); line-height: 1.2; letter-spacing: 0; }
+p { margin: 0; text-wrap: pretty; }
+button, input, select { font: inherit; color: inherit; }
+svg { display: block; }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+.num { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 60rem) { :root { --gutter: 24px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+
+/* top bar */
+.top { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.top .container { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); min-height: 56px; }
+.mark { font-family: var(--font-display); font-weight: var(--serif-small); font-size: var(--text-lg); color: var(--color-ink); text-decoration: none; }
+.facts { font-size: var(--text-sm); color: var(--color-muted); text-align: right; }
+
+/* heading block */
+.head { padding-block: var(--space-xl) var(--space-lg); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-lg); align-items: end; }
+.head p { color: var(--color-muted); font-size: var(--text-sm); margin-top: var(--space-xs); max-width: 62ch; }
+.sellers { font-size: var(--text-sm); }
+.sellers summary { cursor: pointer; color: var(--color-ink-2); text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; list-style: none; border-radius: var(--radius-pill); padding: var(--space-2xs) 0; }
+.sellers summary::-webkit-details-marker { display: none; }
+.sellers summary:hover { color: var(--color-ink); }
+.sellers ul { margin: var(--space-xs) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-3xs) var(--space-lg); color: var(--color-muted); }
+.sellers li { display: flex; justify-content: space-between; gap: var(--space-md); }
+
+/* controls: hairline outlined, hover fills ink; chosen is pressed in with an ink ring */
+.bar { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); align-items: center; padding-block: var(--space-md); border-top: var(--rule-head) solid var(--color-ink); }
+.group { display: flex; gap: var(--space-xs); flex-wrap: wrap; align-items: center; }
+.group > span { font-size: var(--text-sm); color: var(--color-muted); margin-right: var(--space-2xs); }
+.chip { min-height: 36px; padding: 0 var(--space-md); background: transparent; border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-pill); cursor: pointer; font-size: var(--text-sm);
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.chip:hover { background: var(--color-ink); color: var(--color-paper); }
+.chip:active { transform: translateY(1px); }
+.chip[aria-pressed="true"] { background: var(--color-paper-2); box-shadow: inset 1px 1px 0 color-mix(in oklab, var(--color-ink) 18%, transparent), 0 0 0 1px var(--color-ink); }
+.chip[aria-pressed="true"]:hover { color: var(--color-ink); background: var(--color-paper-3); }
+.chip .n { color: var(--color-muted); margin-left: var(--space-2xs); }
+.chip:hover .n { color: inherit; }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.find { margin-left: auto; display: flex; flex-direction: column; min-width: min(100%, 15rem); }
+.find input { height: 36px; background: transparent; border: 0; border-bottom: var(--rule-hair) solid var(--color-ink); border-radius: 0; padding: 0 var(--space-2xs); outline: none; }
+.find input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.find input::placeholder { color: var(--color-pencil); }
+.find label { font-size: var(--text-xs); color: var(--color-muted); }
+
+/* the ledger */
+.ledger { padding-bottom: var(--space-3xl); }
+.row, .cols { display: grid; grid-template-columns: var(--col-name) var(--col-type) var(--col-ladder) var(--col-night) var(--col-total); column-gap: var(--gap-columns); align-items: center; }
+.cols { padding: var(--space-xs) var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.cols .r, .row .r { text-align: right; }
+.item { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.row { width: 100%; padding: var(--space-md) var(--space-xs); background: none; border: 0; text-align: left; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.row:hover { background: var(--color-paper-2); }
+.row:active { background: var(--color-paper-3); }
+.row .name { display: flex; gap: var(--space-md); align-items: center; min-width: 0; }
+.row h3 { overflow-wrap: anywhere; }
+.row .sub { font-size: var(--text-sm); color: var(--color-muted); margin-top: var(--space-3xs); }
+/* the blotter strip: a slim cotton tab with a pointed tip and the item's stain at the tip, the category marker */
+.strip { flex: none; width: 14px; height: 42px; background: var(--color-card); clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%); position: relative; box-shadow: inset 1px 1px 0 var(--color-card-edge); }
+.strip::after { content: ""; position: absolute; inset: 52% 0 0; background: var(--s); opacity: .85; }
+.strip[data-c="hotel"] { --s: var(--stain-4); } .strip[data-c="hostel"] { --s: var(--stain-3); } .strip[data-c="apartment"] { --s: var(--stain-2); }
+.type { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); }
+.type svg { width: 18px; height: 18px; flex: none; color: var(--color-ink-2); }
+.type small { display: block; color: var(--color-muted); font-size: var(--text-xs); }
+/* signature: the price ladder, a rule with one tick per seller; the cheapest is the tall ink tick */
+.ladder { position: relative; height: 22px; margin-block: var(--space-3xs); }
+.ladder::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; border-top: var(--rule-hair) solid var(--color-rule); }
+.ladder i { position: absolute; top: 5px; left: calc(var(--p) * 1%); width: 1px; height: 12px; background: var(--color-muted); }
+.ladder i.min { top: 2px; height: 18px; width: 2px; background: var(--color-ink); }
+.ladder i.hi { background: var(--color-error); opacity: .55; }
+.lad-cap { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--color-muted); }
+.one { font-size: var(--text-sm); color: var(--color-pencil); }
+.night { font-family: var(--font-display); font-weight: var(--serif-small); font-size: var(--text-xl); color: var(--color-ink); line-height: 1; }
+.night small, .total small { display: block; font-family: var(--font-body); font-size: var(--text-xs); color: var(--color-muted); margin-top: var(--space-2xs); }
+.total { color: var(--color-ink-2); font-size: var(--text-md); }
+
+/* the opened row: ruled lines to read the sellers on */
+.open { padding: var(--space-xs) var(--space-xs) var(--space-lg); animation: fade var(--dur-short) var(--ease-out) both; }
+.open[hidden] { display: none; }
+@keyframes fade { from { opacity: 0; } }
+.lines { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 3fr); gap: var(--gap-columns); }
+.side { font-size: var(--text-sm); color: var(--color-muted); display: grid; gap: var(--space-xs); align-content: start; }
+.side b { font-family: var(--font-display); font-weight: var(--serif-small); color: var(--color-ink); font-size: var(--text-lg); }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) 6rem 6rem 11rem; gap: var(--space-md); align-items: baseline; padding: var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.offer:first-child { border-top: var(--rule-head) solid var(--color-ink); }
+.offer .who { color: var(--color-ink); } .offer .who small { color: var(--color-muted); margin-left: var(--space-xs); }
+.offer .gap { color: var(--color-muted); } .offer.best .gap { color: var(--color-success); }
+.offer.odd { color: var(--color-muted); } .offer.odd .who small { color: var(--color-error); }
+.go { white-space: nowrap; color: var(--color-ink); text-decoration-color: var(--color-accent); text-align: right; border-radius: var(--radius-pill); }
+.go:hover { color: var(--color-accent); }
+
+/* states */
+.note { padding: var(--space-3xl) 0; display: grid; gap: var(--space-md); justify-items: start; max-width: 46ch; }
+.note h2 { font-size: var(--text-2xl); max-width: 22ch; } .note p { color: var(--color-muted); }
+.sk { padding: var(--space-md) var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; grid-template-columns: var(--col-name) var(--col-type) var(--col-ladder) var(--col-night) var(--col-total); column-gap: var(--gap-columns); align-items: center; }
+.sk span { display: block; height: 14px; background: var(--color-paper-3); animation: pulse 1.4s var(--ease-out) infinite alternate; }
+.sk span:first-child { height: 20px; width: 70%; }
+@keyframes pulse { from { opacity: .35; } to { opacity: 1; } }
+.states { border-top: var(--rule-hair) solid var(--color-rule); padding-block: var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.states .container { display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; }
+
+@media (max-width: 64rem) {
+  :root { --col-type: 6.5rem; --col-night: 6rem; --col-total: 5.5rem; }
+  .row, .cols, .sk { grid-template-columns: minmax(0, 1fr) var(--col-night) var(--col-total); }
+  .row .type, .cols .c-type, .row .lad, .cols .c-lad, .sk span:nth-child(2), .sk span:nth-child(3) { display: none; }
+  .lines { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .head { grid-template-columns: minmax(0, 1fr); } .find { margin-left: 0; width: 100%; }
+  .row, .cols, .sk { grid-template-columns: minmax(0, 1fr) var(--col-night); } .row .tot, .cols .c-tot, .sk span:nth-child(5) { display: none; }
+  .offer { grid-template-columns: minmax(0, 1fr) auto; } .offer .gap, .offer .go { grid-column: span 1; }
+  .sellers ul { grid-template-columns: 1fr; } .facts { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="container"><a class="mark" href="#">Stays</a><p class="facts" id="facts"></p></div></header>
+
+<main class="container">
+  <section class="head">
+    <div><h1 id="h1"></h1><p id="lede"></p></div>
+    <details class="sellers"><summary>Which sellers answered</summary><ul id="srcs"></ul></details>
+  </section>
+
+  <div class="bar" role="toolbar" aria-label="Filter">
+    <div class="group" id="cats"><span>Type</span></div>
+    <div class="group" id="sorts"><span>Sort by</span></div>
+    <div class="find"><label for="q">Find a place</label><input id="q" type="search" autocomplete="off" placeholder="Name"></div>
+  </div>
+
+  <section class="ledger" aria-live="polite">
+    <div class="cols" role="row"><span>Place</span><span class="c-type">Type</span><span class="c-lad">Sellers, cheapest to dearest</span><span class="r">Per night</span><span class="r c-tot">Whole stay</span></div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<div class="states"><div class="container"><span>Mock, real prices from one Berlin run. Preview a state:</span><span class="group" id="st"></span></div></div>
+
+<script src="sample.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const ST = { full: "Results", loading: "Loading", empty: "Nothing found", error: "Error" };
+const S = { cat: "all", sort: "price", q: "", view: "full", open: null };
+/* state lives in the URL */
+(function read() { const p = new URLSearchParams(location.hash.slice(1)); S.cat = p.get("type") || "all"; S.sort = p.get("sort") || "price"; S.q = p.get("q") || ""; })();
+function write() { const p = new URLSearchParams(); if (S.cat !== "all") p.set("type", S.cat); if (S.sort !== "price") p.set("sort", S.sort); if (S.q) p.set("q", S.q); history.replaceState(null, "", "#" + p); }
+
+$("#h1").textContent = `${U.city}, ${U.dates}`;
+$("#facts").textContent = `${U.nights} nights, 2 guests, prices in euros for the whole stay`;
+$("#lede").textContent = `${U.lodgings.toLocaleString()} places found, ${U.trip.hotels.length} shown here. Each is merged from every seller that listed it.`;
+$("#srcs").innerHTML = U.trip.meta.sources.map((s) => `<li><span>${U.esc(s.source)}</span><span class="num">${s.ok ? s.rows : "failed"}</span></li>`).join("");
+
+function chips(root, items, key, after) {
+  items.forEach(([v, label, n]) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.v = v; b.innerHTML = `${label}${n != null ? `<span class="n num">${n}</span>` : ""}`; b.setAttribute("aria-pressed", String(S[key] === v));
+    b.onclick = () => { S[key] = v; root.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); write(); after(); }; root.appendChild(b); });
+}
+chips($("#cats"), [["all", "All", U.count("all")], ["hotel", "Hotels", U.count("hotel")], ["hostel", "Hostels", U.count("hostel")], ["apartment", "Apartments", U.count("apartment")]], "cat", render);
+chips($("#sorts"), [["price", "Price"], ["rating", "Rating"], ["sources", "Sellers compared"]], "sort", render);
+chips($("#st"), Object.entries(ST).map(([k, v]) => [k, v]), "view", () => { S.open = null; render(); });
+$("#q").value = S.q; $("#q").oninput = (e) => { S.q = e.target.value; write(); render(); };
+
+function ladder(h) {
+  const L = U.sellers(h); if (L.length < 2) return `<span class="one">One seller</span>`;
+  const ok = L.filter((o) => !o.high), lo = ok[0].price_total, hi = ok[ok.length - 1].price_total, span = hi - lo || 1;
+  return `<div class="ladder" role="img" aria-label="${L.length} sellers from ${U.eur(lo)} to ${U.eur(hi)}">${L.map((o, i) => `<i class="${i === 0 ? "min" : o.high ? "hi" : ""}" style="--p:${o.high ? 100 : ((o.price_total - lo) / span) * 100}"></i>`).join("")}</div>
+    <div class="lad-cap num"><span>${U.eur(lo)}</span><span>${ok.length > 1 ? U.eur(hi) : ""}</span></div>`;
+}
+function offers(h) {
+  return U.sellers(h).map((o, i) => `<div class="offer ${i === 0 ? "best" : ""} ${o.high ? "odd" : ""}"><span class="who">${U.esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : o.viaNote ? `<small>${U.esc(o.viaNote)}</small>` : ""}</span>
+    <span class="num">${U.eur(o.price_total)}</span><span class="gap num">${i === 0 ? "cheapest" : "+" + U.eur(o.diff)}</span><a class="go" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}">Open on ${U.esc(o.open)}</a></div>`).join("");
+}
+function render() {
+  const list = $("#list");
+  if (S.view === "loading") { list.innerHTML = Array.from({ length: 7 }, () => `<div class="sk"><span></span><span></span><span></span><span></span><span></span></div>`).join(""); return; }
+  if (S.view === "error") { list.innerHTML = `<div class="note"><h2>The search did not finish</h2><p>Two sellers stopped answering and no list could be built from the rest. Nothing was lost, the search can run again.</p><button class="chip" type="button" id="retry">Run the search again</button></div>`; $("#retry").onclick = () => { S.view = "full"; document.querySelectorAll("#st .chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "full"))); render(); }; return; }
+  const l = S.view === "empty" ? [] : U.list(S.cat, S.sort, S.q);
+  if (!l.length) { list.innerHTML = `<div class="note"><h2>Nothing matches</h2><p>${S.q ? `No place is called “${U.esc(S.q)}” in this type.` : "No place of this type was found for these dates."} Clear the filters to see all ${U.count("all")}.</p><button class="chip" type="button" id="clr">Clear filters</button></div>`;
+    $("#clr").onclick = () => { S.cat = "all"; S.q = ""; S.view = "full"; $("#q").value = ""; document.querySelectorAll("#cats .chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "all"))); document.querySelectorAll("#st .chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "full"))); write(); render(); }; return; }
+  list.innerHTML = l.map((h) => `<div class="item"><button class="row" type="button" aria-expanded="${S.open === h.id}" data-id="${h.id}">
+      <span class="name"><span class="strip" data-c="${h.category}" aria-hidden="true"></span><span><h3>${U.esc(h.name)}</h3><p class="sub">${[h.stars ? h.stars + " stars" : "", h.rating ? U.rating(h) + " from " + (h.reviews || 0).toLocaleString() + " reviews" : ""].filter(Boolean).join(", ") || "No rating yet"}</p></span></span>
+      <span class="type">${U.ICON[h.category]}<span>${U.LABEL[h.category]}<small>${U.basisNote(h)}</small></span></span>
+      <span class="lad">${ladder(h)}</span>
+      <span class="night num r">${U.eur(U.night(h))}<small>${h.best_basis === "bed" ? "per bed, night" : "per night"}</small></span>
+      <span class="total num r tot">${U.eur(h.best.price_total)}<small>${h.n_sources} ${h.n_sources === 1 ? "seller" : "sellers"}</small></span></button>
+    <div class="open" ${S.open === h.id ? "" : "hidden"}><div class="lines"><div class="side"><b>${U.esc(h.name)}</b><span>${U.LABEL[h.category]}, ${U.basisNote(h)}. Best price is the cheapest of ${U.sellers(h).length} sellers.</span><span>A price far above the others is listed but never counted.</span></div><div>${offers(h)}</div></div></div></div>`).join("");
+}
+$("#list").addEventListener("click", (e) => { const r = e.target.closest(".row"); if (!r) return; S.open = S.open === r.dataset.id ? null : r.dataset.id; document.querySelectorAll(".row").forEach((x) => { const o = x.dataset.id === S.open; x.setAttribute("aria-expanded", String(o)); x.parentElement.querySelector(".open").hidden = !o; }); });
+render();
+</script>
+</body>
+</html>

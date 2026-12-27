@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mock 4 · UI/UX Pro Max, Aurora mobile</title>
+<meta name="description" content="Mock of a mobile lodging price app: hotels, hostels and apartments in one list, each priced at every seller.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* from the skill's design system: Aurora UI, sky blue with an adventure orange, Outfit */
+  --color-primary: #0EA5E9; --color-on-primary: #0F172A; --color-secondary: #38BDF8;
+  --color-accent: #EA580C; --color-on-accent: #000000;
+  --color-background: #F0F9FF; --color-foreground: #0C4A6E; --color-card: #FFFFFF; --color-muted: #E8F2F8; --color-muted-foreground: #475569;
+  --color-border: #BAE6FD; --color-destructive: #DC2626; --color-ring: #0C4A6E;
+  --cat-hotel: #0369A1; --cat-hotel-bg: #E0F2FE; --cat-hostel: #9A3412; --cat-hostel-bg: #FFEDD5; --cat-apartment: #047857; --cat-apartment-bg: #D1FAE5;
+  --aurora-1: #BAE6FD; --aurora-2: #FFE4D1; --aurora-3: #CFFAFE;
+  --font: "Outfit", system-ui, sans-serif;
+  --r-lg: 22px; --r-md: 14px; --r-pill: 999px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+  --dur-fast: 160ms; --dur: 300ms; --ease: cubic-bezier(.22,1,.36,1);
+  --nav-h: 64px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { color-scheme: light; }
+body { margin: 0; font: 400 1rem/1.5 var(--font); color: var(--color-foreground); background: #DCEFFB; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--color-ring); outline-offset: 2px; border-radius: 8px; }
+svg { display: block; }
+.num { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the phone-sized column, centred on a desktop, the whole screen on a phone */
+.stage { min-height: 100vh; display: grid; place-items: start center; padding: 0; background:
+  radial-gradient(60% 40% at 15% 5%, var(--aurora-1), transparent 70%), radial-gradient(50% 40% at 90% 15%, var(--aurora-2), transparent 70%), radial-gradient(60% 50% at 70% 95%, var(--aurora-3), transparent 70%), #DCEFFB; }
+.app { position: relative; width: min(440px, 100%); min-height: 100vh; background: var(--color-background); display: flex; flex-direction: column; overflow-x: clip; }
+@media (min-width: 560px) { .stage { padding: 24px 0; } .app { min-height: calc(100vh - 48px); border-radius: 34px; border: 1px solid var(--color-border); box-shadow: 0 30px 60px -24px rgba(12,74,110,.35); } }
+
+.aurora { position: relative; isolation: isolate; padding: calc(var(--sp-5) + env(safe-area-inset-top)) var(--sp-4) var(--sp-5); }
+.aurora::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -48px;
+  background: radial-gradient(80% 90% at 10% 0%, var(--aurora-1), transparent 70%), radial-gradient(70% 90% at 100% 10%, var(--aurora-2), transparent 70%), radial-gradient(70% 80% at 60% 100%, var(--aurora-3), transparent 70%);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; }
+.top h1 { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+.sub { color: var(--color-muted-foreground); font-size: .9375rem; margin-top: var(--sp-1); }
+.iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-pill); border: 1px solid var(--color-border); background: rgba(255,255,255,.8); cursor: pointer; transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast); }
+.iconbtn:hover { background: #fff; } .iconbtn:active { transform: scale(.94); } .iconbtn svg { width: 20px; height: 20px; }
+.savebox { margin-top: var(--sp-4); background: #fff; border: 1px solid var(--color-border); border-radius: var(--r-lg); padding: var(--sp-4); }
+.savebox p { margin: 0; font-size: .9375rem; } .savebox b { font-weight: 600; }
+.savebox .big { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; }
+
+.panel { padding: var(--sp-4) var(--sp-4) calc(var(--nav-h) + var(--sp-6)); flex: 1; }
+.lab { font-size: .875rem; font-weight: 600; color: var(--color-muted-foreground); margin: var(--sp-4) 0 var(--sp-2); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }  /* wraps, never clipped */
+.chip { min-height: 44px; padding: 0 var(--sp-4); display: inline-flex; align-items: center; gap: var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--color-border); background: var(--color-card); font-weight: 500; cursor: pointer; transition: background-color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease); }
+.chip svg { width: 18px; height: 18px; } .chip:hover { border-color: var(--color-primary); } .chip:active { transform: scale(.96); }
+.chip[aria-pressed="true"] { background: var(--color-foreground); border-color: var(--color-foreground); color: #fff; }
+.chip .n { opacity: .7; font-weight: 400; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.seg .chip { justify-content: center; }
+.find { display: flex; align-items: center; gap: var(--sp-2); min-height: 48px; background: #fff; border: 1px solid var(--color-border); border-radius: var(--r-pill); padding: 0 var(--sp-4); margin-top: var(--sp-4); }
+.find svg { width: 18px; height: 18px; color: var(--color-muted-foreground); flex: none; } .find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; min-height: 44px; }
+.find:focus-within { outline: 3px solid var(--color-ring); outline-offset: 2px; }
+.count { margin: var(--sp-5) 0 var(--sp-3); font-size: .9375rem; color: var(--color-muted-foreground); }
+
+.card { display: block; width: 100%; text-align: left; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--r-lg); padding: var(--sp-4); margin-bottom: var(--sp-3); cursor: pointer; text-decoration: none;
+  box-shadow: 0 8px 24px -16px rgba(12,74,110,.4); transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast); animation: in var(--dur) var(--ease) both; animation-delay: calc(var(--i) * 60ms); }
+.card:hover { border-color: var(--color-primary); } .card:active { transform: scale(.985); }
+@keyframes in { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+.row1 { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.cat { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 var(--sp-3) 0 10px; border-radius: var(--r-pill); font-size: .8125rem; font-weight: 600; }
+.cat svg { width: 16px; height: 16px; }
+.cat.hotel { background: var(--cat-hotel-bg); color: var(--cat-hotel); } .cat.hostel { background: var(--cat-hostel-bg); color: var(--cat-hostel); } .cat.apartment { background: var(--cat-apartment-bg); color: var(--cat-apartment); }
+.rate { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: .9375rem; } .rate svg { width: 15px; height: 15px; color: #B45309; }
+.card h2 { margin: var(--sp-3) 0 2px; font-size: 1.1875rem; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+.meta { color: var(--color-muted-foreground); font-size: .9375rem; }
+.pr { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-4); }
+.pr .p { font-size: 1.875rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; } .pr .p small { font-size: .9375rem; font-weight: 400; color: var(--color-muted-foreground); letter-spacing: 0; }
+.pr .t { color: var(--color-muted-foreground); font-size: .875rem; margin-top: 4px; }
+.pr .s { text-align: right; font-size: .875rem; color: var(--color-muted-foreground); } .pr .s b { display: block; color: var(--color-foreground); font-weight: 600; font-size: .9375rem; }
+
+/* bottom nav, 3 items */
+.nav { position: sticky; bottom: 0; z-index: 20; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(255,255,255,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--color-border); }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; text-decoration: none; font-size: .75rem; font-weight: 500; color: var(--color-muted-foreground); }
+.nav a svg { width: 22px; height: 22px; } .nav a[aria-current="page"] { color: var(--color-foreground); font-weight: 600; }
+.nav a:active { transform: scale(.94); }
+
+/* detail */
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--sp-3) 0 var(--sp-2); border: 0; background: rgba(255,255,255,.8); border-radius: var(--r-pill); font-weight: 500; cursor: pointer; text-decoration: none; }
+.back svg { width: 20px; height: 20px; }
+.hero { display: flex; flex-direction: column; align-items: flex-start; }
+.hero > * { max-width: 100%; } .hero .bigp { align-self: stretch; }
+.hero h1 { margin: var(--sp-4) 0 var(--sp-1); font-size: 1.625rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.bigp { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); margin-top: var(--sp-4); background: #fff; border: 1px solid var(--color-border); border-radius: var(--r-lg); padding: var(--sp-4); }
+.bigp .p { font-size: 2.5rem; font-weight: 700; letter-spacing: -.04em; line-height: 1; } .bigp small { color: var(--color-muted-foreground); font-size: .9375rem; display: block; margin-top: 6px; }
+.chart { background: #fff; border: 1px solid var(--color-border); border-radius: var(--r-lg); padding: var(--sp-4); margin-top: var(--sp-4); }
+.chart h3 { margin: 0 0 var(--sp-3); font-size: 1rem; font-weight: 600; } .chart .hint { font-size: .875rem; color: var(--color-muted-foreground); margin: 0 0 var(--sp-3); }
+.bars { display: grid; gap: var(--sp-3); list-style: none; padding: 0; margin: 0; }
+.bars li { display: grid; gap: 4px; }
+.bars .l { display: flex; justify-content: space-between; gap: var(--sp-3); font-size: .9375rem; } .bars .l b { font-weight: 600; } .bars .l span:last-child { font-weight: 600; }
+.bars .l small { color: var(--color-muted-foreground); font-weight: 400; }
+.bars .tr { height: 12px; border-radius: 6px; background: var(--color-muted); overflow: hidden; } .bars .tr i { display: block; height: 100%; border-radius: 6px; background: #94A3B8; transform-origin: left; animation: grow .6s var(--ease) both; }
+.bars li.best .tr i { background: var(--color-primary); } .bars li.odd .tr i { background: #CBD5E1; }
+@keyframes grow { from { transform: scaleX(0); } }
+.sellers { margin-top: var(--sp-4); display: grid; gap: var(--sp-2); }
+.sl { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 56px; padding: var(--sp-2) var(--sp-4); background: #fff; border: 1px solid var(--color-border); border-radius: var(--r-md); text-decoration: none; transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast); }
+.sl:hover { border-color: var(--color-primary); } .sl:active { transform: scale(.985); } .sl b { font-weight: 600; } .sl small { display: block; color: var(--color-muted-foreground); font-size: .8125rem; } .sl .r { text-align: right; font-weight: 600; } .sl .r small { font-weight: 400; }
+.cta { position: sticky; bottom: calc(var(--nav-h) + var(--sp-3)); margin: var(--sp-5) 0 0; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 52px; border-radius: var(--r-pill); background: var(--color-accent); color: var(--color-on-accent); font-weight: 600; text-decoration: none; box-shadow: 0 12px 24px -12px rgba(234,88,12,.7); transition: transform var(--dur-fast) var(--ease), filter var(--dur-fast); }
+.cta:hover { filter: brightness(1.06); } .cta:active { transform: scale(.98); } .cta svg { width: 18px; height: 18px; }
+
+.empty { text-align: center; padding: var(--sp-6) var(--sp-4); background: #fff; border: 1px dashed var(--color-border); border-radius: var(--r-lg); }
+.empty h2 { margin: 0 0 var(--sp-2); font-size: 1.25rem; } .empty p { margin: 0 0 var(--sp-4); color: var(--color-muted-foreground); }
+.btn { min-height: 48px; padding: 0 var(--sp-5); border-radius: var(--r-pill); border: 0; background: var(--color-foreground); color: #fff; font-weight: 600; cursor: pointer; } .btn:active { transform: scale(.97); }
+.sk { height: 148px; border-radius: var(--r-lg); background: linear-gradient(90deg, var(--color-muted), #fff, var(--color-muted)); background-size: 200% 100%; animation: sh 1.4s linear infinite; margin-bottom: var(--sp-3); } @keyframes sh { to { background-position: -200% 0; } }
+.demo { position: fixed; z-index: 30; left: 12px; bottom: 12px; display: flex; gap: 4px; padding: 6px; background: var(--color-foreground); border-radius: 12px; } .demo button { min-height: 32px; padding: 0 10px; border-radius: 8px; border: 0; background: none; color: #fff; font-size: .75rem; cursor: pointer; } .demo button[aria-pressed="true"] { background: rgba(255,255,255,.2); }
+@media (max-width: 559px) { .demo { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div class="stage"><div class="app" id="app"></div></div>
+<div class="demo" id="demo" role="group" aria-label="Preview a state"></div>
+<script src="sample.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), A = $("#app");
+const S = { cat: "all", sort: "price", q: "", view: "full" };
+const I = { back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>', list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  map: U.ICON.pin, bars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>', ext: U.ICON.link, filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>' };
+const route = () => location.hash.replace(/^#\/?/, "");
+const nav = (cur) => `<nav class="nav" aria-label="Main"><a href="#/" ${cur === "list" ? 'aria-current="page"' : ""}>${I.list}Results</a><a href="#/map" ${cur === "map" ? 'aria-current="page"' : ""}>${I.map}Map</a><a href="#/sellers" ${cur === "sellers" ? 'aria-current="page"' : ""}>${I.bars}Sellers</a></nav>`;
+["full", "loading", "empty", "error"].forEach((v) => { const b = document.createElement("button"); b.textContent = { full: "Results", loading: "Loading", empty: "Empty", error: "Error" }[v]; b.dataset.v = v; b.setAttribute("aria-pressed", String(v === "full")); b.onclick = () => { S.view = v; document.querySelectorAll("#demo button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (route()) location.hash = "#/"; draw(); }; $("#demo").appendChild(b); });
+
+function draw() { const r = route(); if (r.startsWith("place/")) return detail(r.slice(6)); if (r === "map") return mapView(); if (r === "sellers") return sellersView(); list(); }
+function list() {
+  const l = S.view === "empty" ? [] : U.list(S.cat, S.sort, S.q);
+  const best = U.list("all", "price", "").find((h) => h.best_basis !== "bed");
+  A.innerHTML = `<header class="aurora"><div class="top"><div><h1>${U.city}</h1><div class="sub">${U.dates}, ${U.nights} nights, 2 guests</div></div><button class="iconbtn" aria-label="Change trip">${U.ICON.search}</button></div>
+      <div class="savebox"><p>Cheapest room right now</p><p class="big num">${U.eur(best.best.price_total)} <span style="font-size:1rem;font-weight:400">for ${U.nights} nights</span></p><p>${U.esc(best.name)}, ${U.esc(U.sellers(best)[0].seller)}</p></div></header>
+    <main class="panel"><div class="lab" id="tl">Type</div><div class="chips" role="group" aria-labelledby="tl">${[["all", "All", ""], ["hotel", "Hotels", U.ICON.hotel], ["hostel", "Hostels", U.ICON.hostel], ["apartment", "Apartments", U.ICON.apartment]].map(([v, t, ic]) => `<button class="chip" data-k="cat" data-v="${v}" aria-pressed="${S.cat === v}">${ic}${t}<span class="n num">${U.count(v)}</span></button>`).join("")}</div>
+      <div class="lab" id="sl">Sort by</div><div class="seg" role="group" aria-labelledby="sl">${[["price", "Price"], ["rating", "Rating"], ["sources", "Sellers"]].map(([v, t]) => `<button class="chip" data-k="sort" data-v="${v}" aria-pressed="${S.sort === v}">${t}</button>`).join("")}</div>
+      <label class="find">${U.ICON.search}<span class="vh">Search places</span><input id="q" type="search" placeholder="Search by name" autocomplete="off" value="${U.esc(S.q)}"></label>
+      <div class="count" aria-live="polite" id="cnt"></div><div id="cards"></div></main>${nav("list")}`;
+  A.querySelectorAll(".chip").forEach((b) => b.onclick = () => { S[b.dataset.k] = b.dataset.v; A.querySelectorAll(`.chip[data-k="${b.dataset.k}"]`).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); cards(); });
+  $("#q").oninput = (e) => { S.q = e.target.value; cards(); };
+  cards();
+}
+function cards() {
+  const el = $("#cards"), c = $("#cnt");
+  if (S.view === "loading") { c.textContent = "Searching 10 sellers…"; el.innerHTML = '<div class="sk" aria-hidden="true"></div>'.repeat(4); return; }
+  if (S.view === "error") { c.textContent = ""; el.innerHTML = `<div class="empty" role="alert"><h2>We could not finish the search</h2><p>Two sellers did not answer in time. Nothing is lost, try again.</p><button class="btn" id="rt">Try again</button></div>`; $("#rt").onclick = () => { S.view = "full"; document.querySelectorAll("#demo button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "full"))); draw(); }; return; }
+  const l = S.view === "empty" ? [] : U.list(S.cat, S.sort, S.q);
+  c.textContent = l.length ? `${l.length} places, cheapest first` : "";
+  if (S.sort !== "price") c.textContent = `${l.length} places`;
+  if (!l.length) { el.innerHTML = `<div class="empty"><h2>No place found</h2><p>${S.q ? "Nothing matches “" + U.esc(S.q) + "”." : "No place of this type for these dates."} Clear the filters to see all ${U.count("all")}.</p><button class="btn" id="clr">Clear filters</button></div>`; $("#clr").onclick = () => { S.cat = "all"; S.q = ""; S.view = "full"; document.querySelectorAll("#demo button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === "full"))); list(); }; return; }
+  el.innerHTML = l.map((h, i) => `<a class="card" style="--i:${Math.min(i, 8)}" href="#/place/${h.id}"><div class="row1"><span class="cat ${h.category}">${U.ICON[h.category]}${U.LABEL[h.category]}</span><span class="rate">${h.rating ? U.ICON.star + U.rating(h) : ""}</span></div>
+    <h2>${U.esc(h.name)}</h2><div class="meta">${[h.stars ? h.stars + " stars" : "", U.basisNote(h)].filter(Boolean).join(", ")}</div>
+    <div class="pr"><div><div class="p num">${U.eur(U.night(h))}<small> ${h.best_basis === "bed" ? "per bed, night" : "a night"}</small></div><div class="t num">${U.eur(h.best.price_total)} for ${U.nights} nights</div></div>
+    <div class="s"><b>${U.esc(U.sellers(h)[0].seller)}</b>${U.sellers(h).length > 1 ? `cheapest of ${U.sellers(h).length}` : "1 seller"}</div></div></a>`).join("");
+}
+function detail(id) {
+  const h = U.hotels.find((x) => x.id === id); if (!h) { location.hash = "#/"; return; }
+  const L = U.sellers(h), ok = L.filter((o) => !o.high), max = Math.max(...ok.map((o) => o.price_total));
+  A.innerHTML = `<header class="aurora hero"><a class="back" href="#/">${I.back}Results</a><span class="cat ${h.category}" style="margin-top:12px">${U.ICON[h.category]}${U.LABEL[h.category]}</span>
+      <h1>${U.esc(h.name)}</h1><div class="meta">${[h.stars ? h.stars + " stars" : "", h.rating ? U.rating(h) + " from " + (h.reviews || 0).toLocaleString() + " reviews" : ""].filter(Boolean).join(", ")}</div>
+      <div class="bigp"><div><div class="p num">${U.eur(U.night(h))}</div><small>${h.best_basis === "bed" ? "per bed, night" : "a night"}, ${U.basisNote(h)}</small></div><div style="text-align:right"><div style="font-weight:600" class="num">${U.eur(h.best.price_total)}</div><small>${U.nights} nights</small></div></div></header>
+    <main class="panel"><section class="chart" aria-labelledby="ch"><h3 id="ch">Price at each seller</h3><p class="hint">Whole stay, cheapest first. ${ok.length > 1 ? `The gap from cheapest to dearest is ${U.eur(ok[ok.length - 1].price_total - ok[0].price_total)}.` : "Only one seller lists this place."}</p>
+      <ul class="bars">${L.map((o, i) => `<li class="${i === 0 ? "best" : ""} ${o.high ? "odd" : ""}"><div class="l"><span><b>${U.esc(o.seller)}</b> ${o.high ? "<small>looks wrong, not counted</small>" : i === 0 ? "<small>cheapest</small>" : "<small>+" + U.eur(o.diff) + "</small>"}</span><span class="num">${U.eur(o.price_total)}</span></div><div class="tr"><i style="width:${o.high ? 100 : (o.price_total / max) * 100}%"></i></div></li>`).join("")}</ul></section>
+      <div class="lab">Open a seller</div><div class="sellers">${L.slice(0, 6).map((o) => `<a class="sl" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}"><span><b>${U.esc(o.seller)}</b><small>${o.viaNote ? U.esc(o.viaNote) : "direct link"}</small></span><span class="r num">${U.eur(o.price_total)}<small>opens ${U.esc(o.open)}</small></span></a>`).join("")}</div>
+      <a class="cta" target="_blank" rel="noopener" href="${U.esc(L[0].link || "#")}">Open on ${U.esc(L[0].open)} ${I.ext}</a></main>${nav("list")}`;
+  scrollTo(0, 0);
+}
+function mapView() {
+  const dots = U.hotels.map((h) => { const p = U.xy(h); return `<a href="#/place/${h.id}" aria-label="${U.esc(h.name)}, ${U.eur(h.best.price_total)}"><circle cx="${14 + p.x * 292}" cy="${14 + p.y * 232}" r="9" fill="${h.category === "hotel" ? "#0369A1" : h.category === "hostel" ? "#C2410C" : "#047857"}" opacity=".85"/><text x="${14 + p.x * 292}" y="${18 + p.y * 232}" font-size="8" text-anchor="middle" fill="#fff" font-weight="600">${Math.round(U.night(h))}</text></a>`; }).join("");
+  A.innerHTML = `<header class="aurora"><div class="top"><div><h1>Map</h1><div class="sub">Price a night at each place</div></div></div></header><main class="panel"><div class="chart" style="margin-top:0"><svg viewBox="0 0 320 260" role="img" aria-label="Places placed by coordinates, price a night inside each dot">${dots}</svg>
+    <p class="hint" style="margin:12px 0 0">Blue hotels, orange hostels, green apartments. Positions come from coordinates, no street map in this mock.</p></div></main>${nav("map")}`;
+}
+function sellersView() {
+  A.innerHTML = `<header class="aurora"><div class="top"><div><h1>Sellers</h1><div class="sub">What each one returned</div></div></div></header><main class="panel"><div class="sellers" style="margin-top:0">${U.trip.meta.sources.map((s) => `<div class="sl"><span><b>${U.esc(s.source)}</b></span><span class="r num">${s.ok ? s.rows + " places" : "failed"}</span></div>`).join("")}</div></main>${nav("sellers")}`;
+}
+addEventListener("hashchange", draw); draw();
+</script>
+</body>
+</html>
