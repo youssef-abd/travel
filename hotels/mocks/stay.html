@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Stay · find where to sleep (mock)</title>
+<link rel="stylesheet" href="stay.css">
+</head>
+<body>
+<div class="wall"></div>
+<div class="app" id="app">
+  <header class="bar">
+    <a class="brand" href="#/"><i></i>Stay</a>
+    <nav class="tabs glass" id="tabs" aria-label="Sections"></nav>
+    <button class="demoBtn" id="demoBtn" type="button" aria-expanded="false" aria-controls="demo"></button>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<nav class="dock" id="dock" aria-label="Sections"></nav>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <div class="shead" id="shead"></div>
+  <div class="sbody" id="sbody"></div>
+</section>
+<section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"></section>
+
+<aside class="demo glass" id="demo" aria-label="Demo controls"></aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script src="stay-data-berlin.js"></script>
+<script src="stay-data-lisbon.js"></script>
+<script src="stay-data-paris.js"></script>
+<script src="stay-core.js"></script>
+<script src="stay.js"></script>
+</body>
+</html>
