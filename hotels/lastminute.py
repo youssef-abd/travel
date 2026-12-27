@@ -102,7 +102,7 @@ def search(city, checkin, checkout, adults=2):
                 if got() > before:
                     break
             time.sleep(1)
-    _, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages)
+    _, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False)
     rows = parse([b for _, _, b in hits], checkin, checkout, nights, adults)
     if not rows:
         raise RuntimeError("Lastminute: no hotel cards came back (blocked, Cloudflare or layout changed?)")

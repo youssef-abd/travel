@@ -3,9 +3,9 @@ Rules (same as Travel/CLAUDE.md): one page open per search, never click a captch
 import os, time
 
 
-def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None, cloudflare=False, after=None):
+def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None, cloudflare=False, after=None, headful=None):
     """Open `url` once. Returns (page_html, hits): hits = [(url, post_data, body)] of every XHR/fetch answer whose URL contains one of `match`.
-    `cloudflare=True` lets Scrapling pass a Cloudflare 'checking your browser' page (nothing else is solved). `essential_cookies` = regex of the 'essential cookies only' / 'reject' button of the site's cookie overlay: the VISIBLE match is clicked (in the page or its frames) so the overlay stops
+    `headful=False` forces the hidden browser even when HOTELS_HEADFUL=1 (Lastminute: hidden 5/5 on the cloud, visible 3/5). `cloudflare=True` lets Scrapling pass a Cloudflare 'checking your browser' page (nothing else is solved). `essential_cookies` = regex of the 'essential cookies only' / 'reject' button of the site's cookie overlay: the VISIBLE match is clicked (in the page or its frames) so the overlay stops
     covering the page; never 'accept all'. `after(page, hits)` runs once the first results are in (e.g. click the page 2, 3... buttons). Waits up to `wait` s (stops early when until(hits) is true), then scrolls `scrolls` times (lazy lists) giving each scroll 4 s."""
     from scrapling.fetchers import StealthyFetcher
     hits, state = [], {"html": "", "err": None}
@@ -39,7 +39,7 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
         except Exception as e:  # Scrapling swallows errors raised inside page_action
             state["err"] = f"{type(e).__name__}: {str(e)[:150]}"
 
-    r = StealthyFetcher.fetch(url, headless=not os.environ.get("HOTELS_HEADFUL"), network_idle=False, solve_cloudflare=cloudflare, timeout=200000, page_action=act)
+    r = StealthyFetcher.fetch(url, headless=not (os.environ.get("HOTELS_HEADFUL") and headful is not False), network_idle=False, solve_cloudflare=cloudflare, timeout=200000, page_action=act)
     if r.status != 200:
         title = (__import__("re").findall(r"<title>(.*?)</title>", r.html_content or "", __import__("re").S) or [""])[0][:60]
         raise RuntimeError(f"HTTP {r.status} {title}".strip())
