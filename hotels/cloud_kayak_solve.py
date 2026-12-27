@@ -42,9 +42,20 @@ def act(page):
             b.locator("#recaptcha-audio-button").click(timeout=5000); time.sleep(5); state(page, "2_audio")
             if b.locator(".rc-doscaptcha-header").count():
                 say("AUDIO BLOCKED by Google (automated queries)"); return
-            src = b.locator("#audio-source").get_attribute("src", timeout=5000)
-            say("audio src", (src or "")[:80])
-            data = page.request.get(src, timeout=30000).body(); open("res_solve_audio.mp3", "wb").write(data); say("audio bytes", len(data))
+            data = b""
+            for attempt in range(1, 4):  # fetch the clip from inside Google's own frame (what the page's player does); an empty answer -> ask for a new clip
+                src = b.locator("#audio-source").get_attribute("src", timeout=5000)
+                say("audio src", attempt, (src or "")[:60])
+                try:
+                    import base64
+                    b64 = b.evaluate("async (u) => { const r = await fetch(u, {credentials: 'include'}); const buf = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const x of buf) s += String.fromCharCode(x); return r.status + ':' + btoa(s); }", src)
+                    st, _, payload = b64.partition(":"); data = base64.b64decode(payload); say("fetch status", st, "bytes", len(data))
+                except Exception as e:
+                    say("frame fetch failed", str(e)[:80]); data = page.request.get(src, timeout=30000).body(); say("request bytes", len(data))
+                if len(data) > 5000: break
+                b.locator("#recaptcha-reload-button").click(timeout=4000); time.sleep(4)
+            open("res_solve_audio.mp3", "wb").write(data)
+            if len(data) <= 5000: say("no usable audio"); return
             from faster_whisper import WhisperModel
             import subprocess, numpy as np  # decode with the runner's ffmpeg (faster-whisper's own decoder clashed with the installed PyAV)
             pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", "res_solve_audio.mp3", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout
