@@ -86,11 +86,22 @@ def search(city, checkin, checkout, adults=2):
            f"&source=csw&businessProfileId=HOLIDAYSLASTMINUTECOUK&adults={adults}")
     def pages(page, hits):  # the first 20 hotels sit in the page's own data stream; the numbered buttons fire the clean products call (20 per page)
         import time
+        got = lambda: sum(1 for u, _, _ in hits if "/s/tsx/api/search/" in u)
         for n in (2, 3, 4, 5, 1):
-            try:
-                page.locator(f'button[aria-label="Page {n}"]').first.click(timeout=4000); time.sleep(5)
-            except Exception:
-                break
+            for _ in range(3):  # a click can miss (overlay, slow render): retry, and wait for ITS answer instead of a fixed sleep
+                before = got()
+                try:
+                    b = page.locator(f'button[aria-label="Page {n}"]').first
+                    b.scroll_into_view_if_needed(timeout=5000); b.click(timeout=5000)
+                except Exception:
+                    time.sleep(3); continue
+                for _ in range(20):
+                    if got() > before:
+                        break
+                    time.sleep(1)
+                if got() > before:
+                    break
+            time.sleep(1)
     _, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages)
     rows = parse([b for _, _, b in hits], checkin, checkout, nights, adults)
     if not rows:

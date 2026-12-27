@@ -9,11 +9,20 @@ BROWSER_SOURCES = ["booking", "agoda", "tripcom", "kayak", "abritel", "accor", "
 
 
 def run(src, city, a, b):
-    t = time.time()
-    try:
-        return {"source": src, "city": city, "rows": importlib.import_module(src).search(city, a, b), "ms": int((time.time() - t) * 1000)}
-    except Exception as e:
-        return {"source": src, "city": city, "error": f"{type(e).__name__}: {str(e)[:200]}", "ms": int((time.time() - t) * 1000)}
+    """One source. A browser source that fails or comes back empty gets ONE more try after a pause (flaky pages, slow clicks); an IP block (HTTP 429/403) is never retried: that only hammers the site."""
+    t = time.time(); tries = 0
+    while True:
+        tries += 1
+        try:
+            rows = importlib.import_module(src).search(city, a, b)
+            if rows or src not in BROWSER_SOURCES or tries >= 2:
+                return {"source": src, "city": city, "rows": rows, "tries": tries, "ms": int((time.time() - t) * 1000)}
+            err = "no rows"
+        except Exception as e:
+            err = f"{type(e).__name__}: {str(e)[:200]}"
+            if src not in BROWSER_SOURCES or tries >= 2 or "HTTP 429" in err or "HTTP 403" in err:
+                return {"source": src, "city": city, "error": err, "tries": tries, "ms": int((time.time() - t) * 1000)}
+        time.sleep(15)
 
 
 def search(city, a, b, browser=False):
