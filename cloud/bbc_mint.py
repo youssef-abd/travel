@@ -5,7 +5,8 @@ and does one search. The request it makes is copied (headers, cookies, place-sea
 Rules: nothing is ever clicked or solved on a check (if one shows, raise BLOCKED and let the circuit breaker cool down); cookie panel only through its own reject/close control."""
 import re, time, urllib.parse as U
 
-CHECK = re.compile(r"suspendue|captcha|v[ée]rif|slider|robot|DataDome|are you a person", re.I)
+# explicit block phrases only: a plain "vérifié" (verified reviews) on a normal results page must not count as a check
+CHECK = re.compile(r"session suspendue|captcha|slide to|faites glisser|je ne suis pas un robot|are you a person|datadome|v[ée]rification de s[ée]curit[ée]|access denied", re.I)
 DROP = {"host", "cookie", "content-length", "accept-encoding", "connection"}
 
 
@@ -32,13 +33,14 @@ def _diag(pg):
 
 
 def _check(pg, where):
-    try:
+    try:  # DataDome puts its check in an iframe from its own domain
+        hit = next((f.url for f in pg.frames if re.search(r"captcha-delivery|datadome", f.url, re.I)), None)
         txt = pg.inner_text("body")[:900]
     except Exception:
         return
-    m = CHECK.search(txt)
-    if m:
-        raise RuntimeError(f"BLOCKED: BlaBlaCar shows a check ({where}, matched '{m.group(0)}') to this runner; nothing is clicked " + _diag(pg))
+    m = CHECK.search(txt) if not hit else None
+    if hit or m:
+        raise RuntimeError(f"BLOCKED: BlaBlaCar shows a check ({where}, {'DataDome frame' if hit else repr(m.group(0))}) to this runner; nothing is clicked " + _diag(pg))
 
 
 def _fill(pg, testid, city):
