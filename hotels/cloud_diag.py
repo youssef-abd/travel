@@ -80,24 +80,33 @@ def trivago(page):
     except Exception as e:
         say("SUGGESTION CLICK FAILED", str(e)[:100]); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
     time.sleep(2); state(page, "t3b_picked")
-    try:
-        page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); say("clicked search")
-    except Exception as e:
-        say("SEARCH BTN FAILED", str(e)[:120])
-    time.sleep(10); state(page, "t4_results")
-    for day in ("2027-02-10", "2027-02-12"):
-        sel = f'[data-testid="valid-calendar-day-{day}"]'
-        for _ in range(16):
-            if page.locator(sel).count():
-                break
+    cal = page.locator('[data-testid="calendar-button-next"]').count(); say("calendar open right after the city:", cal)
+
+    def pick_days():
+        for day in ("2027-02-10", "2027-02-12"):
+            sel = f'[data-testid="valid-calendar-day-{day}"]'
+            for _ in range(16):
+                if page.locator(sel).count():
+                    break
+                try:
+                    page.locator('[data-testid="calendar-button-next"]').first.click(timeout=3000); time.sleep(0.6)
+                except Exception as e:
+                    say("NEXT FAILED", str(e)[:100]); return
             try:
-                page.locator('[data-testid="calendar-button-next"]').first.click(timeout=3000); time.sleep(0.6)
+                page.locator(sel).first.click(timeout=4000); say("clicked", day)
             except Exception as e:
-                say("NEXT FAILED", str(e)[:100]); break
+                say("DAY FAILED", day, str(e)[:100]); return
+
+    def search():
         try:
-            page.locator(sel).first.click(timeout=4000); say("clicked", day)
+            page.get_by_role("button", name=re.compile("Rechercher|Search", re.I)).first.click(timeout=5000); say("clicked search")
         except Exception as e:
-            say("DAY FAILED", day, str(e)[:100])
+            say("SEARCH BTN FAILED", str(e)[:120])
+        time.sleep(10)
+    if cal:
+        pick_days(); state(page, "t4a_days_picked"); search()
+    else:
+        search(); pick_days()
     time.sleep(13); state(page, "t5_dated")
     for r in resp:
         if "graphql" in r[3] and not re.search(r"LogUserAction|accommodationImages|getAdvertiserDetails", r[3]):
