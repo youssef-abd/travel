@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lodging UI mocks, variations of 1 and 6</title>
+<title>Lodging UI mocks: glass cards that open, and the earlier variations</title>
 <meta name="description" content="Three variations of the Apple glass mock and three of the cards-that-open mock, on the same real Berlin data.">
 <style>
 :root { --text: #fff; --text2: rgba(235,235,245,.72); --glass: rgba(255,255,255,.12); --edge: rgba(255,255,255,.24); --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; --out: cubic-bezier(.22,1,.36,1); }
@@ -47,9 +47,12 @@ h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-s
 <body>
 <div class="wrap">
   <a class="back" href="index.html">All seven mocks</a>
-  <h1>Variations of mock 1 and mock 6</h1>
-  <p class="lead">Six separate variations, three of each, no blends. Each one keeps its original's idea and changes one big decision. Same 52 real places from the Berlin run (5 to 8 March 2027), so the only thing that changes is the design.</p>
+  <h1>Glass cards that open</h1>
+  <p class="lead">The chosen direction: the glass cards of mock 1 with the way a card opens in mock 6 (the card grows into its panel, the price counts up, the seller bars fill). Six colourways of it first, then the six earlier variations below. Same 52 real places from the Berlin run (5 to 8 March 2027). In each colourway the dots in the corner try the others without leaving the page.</p>
   <div class="facts"><span class="fact">52 places</span><span class="fact">34 hotels, 8 hostels, 10 apartments</span><span class="fact">Real data, no photos</span></div>
+
+  <div class="group"><h2>Glass cards that open, six colours</h2><a href="06-motion-cards.html">Motion from mock 6</a><p>Same cards, same opening motion in every one. Only the light changes: the wallpaper the glass sits on, the accent of the buttons and bars, and the tint of the panel.</p></div>
+  <main class="grid three" id="g0"></main>
 
   <div class="group"><h2>Apple glass, three ways</h2><a href="01-apple-glass.html">Original: mock 1</a><p>Glass panels, spring motion and a draggable sheet are the constants. What changes is the light, the layout and what is in the centre.</p></div>
   <main class="grid three" id="g1"></main>
@@ -60,6 +63,14 @@ h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-s
   <p class="foot">Mocks, not the app. Pick one (or say which parts of one you like) and I build the real view on the live <code>hotels.json</code>. In every one, click a place to see the sellers side by side.</p>
 </div>
 <script>
+const KOLOR = [
+  ["k-aurora.html", "Aurora", "The original colours of mock 1: violet, blue, magenta and teal behind the glass. Blue buttons.", "Click a card, then try the dots."],
+  ["k-ocean.html", "Ocean", "Deep blue and sea green. Cool and calm, cyan accent.", "Click a card."],
+  ["k-sunset.html", "Sunset", "Orange, pink and violet. The warmest of the six, coral accent.", "Click a card."],
+  ["k-jade.html", "Jade", "Emerald with a lime glow. Fresh, green accent.", "Click a card."],
+  ["k-graphite.html", "Graphite", "Near black with a hint of colour. The quietest, slate accent.", "Click a card."],
+  ["k-pearl.html", "Pearl", "Light glass on a pale pastel wallpaper, dark ink. The daytime one.", "Click a card."]
+];
 const GLASS = [
   ["g1-glass-light.html", "Light glass", "Same glass and springs on a pale pearl wallpaper with dark ink. The calm daytime version.", "Click any card to open the sheet."],
   ["g2-glass-map.html", "Map and sheet", "Apple Maps style: a dot map of the city with a glass sheet that snaps full, half or peek. A pin and its row stay in step.", "Drag the sheet, click a pin."],
@@ -73,7 +84,7 @@ const CARDS = [
 const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function fill(id, list) { document.getElementById(id).innerHTML = list.map(([f, t, d, tip], i) => `<a class="card" href="${f}"><div class="shot"><iframe src="${f}" title="Preview of ${t}" loading="eager" tabindex="-1" aria-hidden="true"></iframe></div>
   <div class="info"><div class="top"><span class="num"><b>${i + 1}</b> of ${list.length}</span></div><h2>${t}</h2><p>${d}</p><div class="skill" style="margin-top:8px">Try: ${tip}</div><span class="go">Open it ${arrow}</span></div></a>`).join(""); }
-fill("g1", GLASS); fill("g2", CARDS);
+fill("g0", KOLOR); fill("g1", GLASS); fill("g2", CARDS);
 function fit() { document.querySelectorAll(".shot").forEach((s) => { const f = s.firstElementChild, k = s.clientWidth / 1280; f.style.transform = `scale(${k})`; }); }
 document.querySelectorAll(".grid").forEach((g) => new ResizeObserver(fit).observe(g)); addEventListener("load", fit); fit();
 </script>

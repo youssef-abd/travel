@@ -12,7 +12,7 @@
     --text: #fff; --text2: rgba(235,235,245,.72); --text3: rgba(235,235,245,.5);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { color-scheme: dark; }
+  html { color-scheme: dark; overflow-x: clip; } body { overflow-x: clip; }
   body { margin: 0; min-height: 100vh; overflow-x: hidden; font: 400 .9375rem/1.45 var(--font); color: var(--text); background: #0a0b1e; -webkit-font-smoothing: antialiased; }
 
   /* the wallpaper the glass sits on: static colour fields (glass needs something to refract) */
@@ -265,7 +265,7 @@ function fill(h) {
   $("#sbody").innerHTML = `<div class="best"><div><div class="lbl">Best price</div><div class="price">${U.eur(U.night(h))}<small>${h.best_basis === "bed" ? "/ bed / night" : "/ night"}</small></div>
       <div class="total">${U.eur(h.best.price_total)} total · ${U.basisNote(h)}</div></div>
       <a class="cta" target="_blank" rel="noopener" href="${U.esc(S[0].link || "#")}">Open on ${U.esc(S[0].open)} ${U.ICON.link}</a></div>
-    <div class="sec"><span>Compared across ${S.length} sellers</span><span>${U.nights} nights</span></div>
+    <div class="sec"><span>Compared across ${S.length} seller${S.length > 1 ? "s" : ""}</span><span>${U.nights} nights</span></div>
     <div class="offers">${S.map((o, i) => `<a class="offer ${i === 0 ? "top" : ""} ${o.high ? "hi" : ""}" target="_blank" rel="noopener" href="${U.esc(o.link || "#")}" style="--w:${o.high ? 100 : Math.max(12, (o.price_total / max) * 100)}%">
       <span class="bar2"></span><span class="nm">${U.esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : o.viaNote ? `<small>${U.esc(o.viaNote)}</small>` : ""}</span>
       <span class="pr">${U.eur(o.price_total)}</span><span class="df">${i === 0 ? "cheapest" : "+" + U.eur(o.diff)}</span></a>`).join("")}</div>
