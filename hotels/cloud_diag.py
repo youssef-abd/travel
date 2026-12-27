@@ -67,6 +67,15 @@ def trivago(page):
         say("INPUT FAILED", str(e)[:120])
     state(page, "t3_typed")
     try:
+        say("SUGGEST-DOM", json.dumps(page.evaluate("""() => {
+            const out = [];
+            const leaf = [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && /(City|Ville) ·/.test(e.innerText || '')).slice(0, 2);
+            for (const e of leaf) { const chain = []; let n = e; for (let i = 0; i < 6 && n; i++, n = n.parentElement) { const r = n.getBoundingClientRect(); chain.push([n.tagName, n.getAttribute('role') || '', n.getAttribute('data-testid') || '', n.id || '', Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), (n.innerText || '').slice(0, 30).replace(/\n/g, '|')]); } out.push(chain); }
+            out.push(['active', document.activeElement.tagName, document.activeElement.id, document.activeElement.getAttribute('role') || '']);
+            return out; }"""))[:1800])
+    except Exception as e:
+        say("DOM dump failed", str(e)[:80])
+    try:
         page.locator('[role="option"], li, div[class]').filter(has_text=re.compile(r"(City|Ville|Stadt|Ciudad|Città) ·")).filter(has_text=re.compile("Lyon", re.I)).last.click(timeout=5000); say("clicked suggestion")
     except Exception as e:
         say("SUGGESTION CLICK FAILED", str(e)[:100]); page.keyboard.press("ArrowDown"); page.keyboard.press("Enter")
