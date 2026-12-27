@@ -1,0 +1,17 @@
+name: hotels_one
+on:
+  workflow_dispatch:
+    inputs:
+      src: { description: "source module, e.g. trivago", default: "trivago" }
+      city: { description: "city", default: "Lyon" }
+      headful: { description: "1 = headful", default: "" }
+jobs:
+  one:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi pyairbnb "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python cloud_probe.py "${{ inputs.src }}" "${{ inputs.city }}" 2027-02-10 2027-02-12
+        env: { PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ inputs.headful }}" }

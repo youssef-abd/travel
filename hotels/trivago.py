@@ -86,7 +86,7 @@ def search(city, checkin, checkout, adults=2, pages=2):
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
-    _, hits = capture("https://www.trivago.fr/", match=("accommodationSearchQuery", "getAdvertiserDetails"), wait=8, essential_cookies=r"essentiels uniquement|essential only",
+    _, hits = capture("https://www.trivago.fr/", match=("accommodationSearchQuery", "getAdvertiserDetails"), wait=8, essential_cookies=r"essentiels uniquement|essential cookies only|essential only",
                       after=_drive(city, checkin, checkout, pages))
     rows = parse(hits, city, checkin, checkout, nights, adults)
     if not rows:
