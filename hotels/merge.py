@@ -67,8 +67,8 @@ def _match(ta, tb, generic=frozenset()):
         return 0.0, 0
     if {t for t in sa if t.isdigit()} != {t for t in sb if t.isdigit()}:
         return 0.0, 0
-    if (sa & VARIANT) != (sb & VARIANT):
-        return 0.0, 0
+    if (sa & VARIANT) != (sb & VARIANT) and ((sa | sb) & CHAINS):
+        return 0.0, 0  # 'ibis' vs 'ibis Styles' are two products; for an independent hotel a trailing Spa / Inn / Resort / Suites is only decoration ('Jupiter Lisboa Hotel - Rooftop & Spa')
     small, big = (sa, sb) if len(sa) <= len(sb) else (sb, sa)
     left, matched, core = set(big), 0, 0
     for t in small:
@@ -95,11 +95,15 @@ def same_hotel(a, b, generic=frozenset()):
     if sc == 0:
         return False
     sa, sb = ra.get("stars"), rb.get("stars")
-    if sa and sb and abs(sa - sb) > 1:
-        return False
     d = dist_m(ra, rb)
+    if sa and sb and abs(sa - sb) > 1 and not (d is not None and d <= 60 and sc >= 0.9 and category_of(ra) == category_of(rb)):
+        return False  # stars differ by 2+: not the same hotel, unless the same spot and a near-identical name say a source has the wrong star value (Agoda 1 for a 4-star)
     if category_of(ra) != category_of(rb):
         return d is not None and d <= 150 and sc >= 0.9  # a hostel and a hotel: only a known position within 150 m and a near-identical name (a lone shared word scores 0.86) make them one place
+    sa_, sb_ = set(a["toks"]), set(b["toks"])
+    small_, big_ = (sa_, sb_) if len(sa_) <= len(sb_) else (sb_, sa_)
+    if d is not None and d <= 60 and len(small_) >= 2 and small_ <= big_ and not any(t.isdigit() for t in big_ - small_):
+        return True  # same spot and one name is entirely inside the other, even when its words are brand-wide ('Altis Avenida' in 'Altis Avenida member of Preferred Hotels & Resorts')
     if d is not None and d <= 60 and sc >= 0.5:
         return True  # the same spot (within 60 m) and a clearly related name: coordinates are better evidence than words
     if core == 0 and sc < 0.85:
@@ -237,13 +241,16 @@ def _build(rows):
     med = sorted(o["price_total"] for o in main)[len(main) // 2] if main else None
     for o in offers:
         o["suspicious_low"] = bool(med and len(main) >= 3 and o["price_total"] and o.get("unit") is None and o["price_total"] < 0.6 * med)
+    for o in offers:  # an offer more than 3x the cheapest OTHER whole-stay offer (HRS: 1998 for a 110 hotel, 12000 for a 340 one) stays listed but never counts for the range
+        others = [p["price_total"] for p in main if p is not o]
+        o["suspicious_high"] = bool(others and o["price_total"] and o.get("unit") is None and "via" not in o and o["price_total"] > 3 * min(others))
     ok = [o for o in allp if not o["suspicious_low"]] or allp
     best = min(ok, key=lambda o: o["price_total"]) if ok else None
     beds = [o for o in offers if o.get("basis") == "bed" and o["price_total"]]
     best_bed = min(beds, key=lambda o: o["price_total"]) if beds else None
     if best is None and best_bed:
         best = best_bed  # a hostel only listed with dorm beds: its price is the bed (best_basis says so)
-    tot = [o["price_total"] for o in main]
+    tot = [o["price_total"] for o in main if not o["suspicious_high"]] or [o["price_total"] for o in main]
     cats = Counter(category_of(r) for r in rows)
     category = "hostel" if cats["hostel"] and cats["hostel"] >= cats["hotel"] else ("apartment" if cats["apartment"] and not cats["hotel"] else "hotel")
     weight = sum(w for _, w in ratings)

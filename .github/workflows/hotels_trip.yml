@@ -28,7 +28,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { src: google_hotels, browser: "1" }
           - { src: xotelo, browser: "" }
           - { src: hostelworld, browser: "" }
           - { src: airbnb, browser: "" }

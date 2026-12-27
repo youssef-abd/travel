@@ -41,4 +41,12 @@ r = merge.package([{"source": "hostelworld", "rows": [row("Hostelworld", "Genera
                    {"source": "hrs", "rows": [row("HRS", "Hotel Test Opera", 48.87, 2.33, 3, price=400.0)]}], "Paris", "2027-02-10", "2027-02-12")
 cat = {h["name"]: (h["category"], h["best_basis"]) for h in r["hotels"]}
 assert cat == {"Generator Paris": ("hostel", "bed"), "Sunny flat near canal": ("apartment", "listing"), "Hotel Test Opera": ("hotel", "room")}, cat
+
+# 7. an absurd high offer (HRS 1998 for a hotel others price near 110) stays listed, never wins, and does not stretch the range
+r = merge.package([{"source": "tripcom", "rows": [row("Trip.com", "Lisbon Arsenal Suites", 38.7, -9.14, price=108.0)]},
+                   {"source": "agoda", "rows": [row("Agoda", "Lisbon Arsenal Suites", 38.7, -9.14, price=112.54)]},
+                   {"source": "hrs", "rows": [row("HRS", "Lisbon Arsenal Suites", 38.7, -9.14, price=1998.0)]}], "Lisbon", "2027-02-10", "2027-02-12")
+h = r["hotels"][0]
+assert len(r["hotels"]) == 1 and h["best"]["price_total"] == 108.0 and h["price_max"] == 112.54 and h["spread"] < 1.1, h
+assert [o["suspicious_high"] for o in h["offers"]] == [False, False, True] and len(h["offers"]) == 3, h["offers"]
 print("test_merge: all cases passed")
