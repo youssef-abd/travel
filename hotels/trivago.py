@@ -20,7 +20,24 @@ def _norm(s):
 
 
 def _drive(city, checkin, checkout, pages):
+    _drive.err = None
     def after(page, hits):
+        try:
+            _flow(page)
+        except Exception as e:  # Scrapling would swallow it: keep it for the error message
+            _drive.err = f"{type(e).__name__}: {str(e)[:900]} (page {page.url[:80]})"
+
+    def _flow(page):
+        # the cookie dialog (Usercentrics) can still be loading when the helper looked for it: wait for it here, click ONLY the essential-cookies button
+        for _ in range(8):
+            if not page.locator("#usercentrics-cmp-ui button:visible").count():
+                if _ >= 2:
+                    break
+                time.sleep(2); continue
+            try:
+                page.locator("#usercentrics-cmp-ui button:visible").filter(has_text=re.compile(r"essentiels uniquement|essential cookies only|essential only|Refuser|Deny", re.I)).first.click(timeout=3000); time.sleep(2)
+            except Exception:
+                time.sleep(2)
         page.locator("#input-auto-complete").first.click(timeout=6000)
         page.keyboard.press("Control+A"); page.keyboard.type(city, delay=180); time.sleep(4)
         try:  # click the first suggestion row that starts with the city (keys alone did not pick it on the English page the cloud sees)
@@ -112,7 +129,7 @@ def search(city, checkin, checkout, adults=2, pages=2):
     rows = parse(hits, city, checkin, checkout, nights, adults)
     if not rows:
         seen = [re.search(r'"searchType":"(\w+)"', p).group(1) + "/" + str(len(b) // 1000) + "kB" for u, p, b in hits if "accommodationSearchQuery" in u and re.search(r'"searchType":"(\w+)"', p)]
-        raise RuntimeError(f"Trivago: no dated deals came back ({len(hits)} calls seen, search calls: {seen or 'none'}; blocked, calendar changed or the city suggestion was wrong?)")
+        raise RuntimeError(f"Trivago: no dated deals came back ({getattr(_drive, 'err', None) or 'no error in the form flow'}; {len(hits)} calls seen, search calls: {seen or 'none'}; blocked, calendar changed or the city suggestion was wrong?)")
     import place
     want = {_norm(city), _norm(place.resolve(city)["name_en"])}
     here = [r for r in rows if _norm(r.get("locality")) in want]
