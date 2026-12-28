@@ -19,13 +19,14 @@ def parse(page, checkin, checkout, nights, adults):
         link = re.search(r'href="(https://www\.booking\.com/hotel/[^"?]+)', c)
         rev = re.search(r"Avec une note de (\d+(?:,\d+)?)", c)
         cnt = re.search(r"([\d\s\u202f\xa0]+) expériences vécues", c)
+        img = re.search(r'<img[^>]+data-testid="image"[^>]+src="([^"]+)"', c) or re.search(r'src="(https://cf\.bstatic\.com/xdata/images/hotel/[^"]+)"', c)
         total = NUM(html.unescape(price.group(1)))
         rows.append({"source": "Booking.com", "kind": "hotel", "name": html.unescape(name.group(1)), "currency": "EUR", "nights": nights, "price_total": total,
                      "price_night": round(total / nights, 2), "rating": round(NUM(rev.group(1)) / 2, 2) if rev else None,  # Booking scores are /10
                      "reviews": int(re.sub(r"\D", "", cnt.group(1))) if cnt else None, "stars": None,
                      "lat": (geo.get(link.group(1).rsplit("/", 1)[-1].split(".")[0]) or (None, None))[0] if link else None,
                      "lng": (geo.get(link.group(1).rsplit("/", 1)[-1].split(".")[0]) or (None, None))[1] if link else None,
-                     "taxes_included": "Taxes et frais compris" in c, "free_cancel": "Annulation gratuite" in c, "checkin": checkin, "checkout": checkout,
+                     "image": html.unescape(img.group(1)) if img else None, "taxes_included": "Taxes et frais compris" in c, "free_cancel": "Annulation gratuite" in c, "checkin": checkin, "checkout": checkout,
                      "link": (link.group(1) + f"?checkin={checkin}&checkout={checkout}&group_adults={adults}") if link else None})
     return rows
 

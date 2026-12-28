@@ -6,6 +6,14 @@ from datetime import date
 API = "https://api.m.hostelworld.com/2.2"
 
 
+def image(p):
+    """first photo of the property, resized by the image host (about 35 KB instead of 700 KB)"""
+    g = (p.get("imagesGallery") or p.get("images") or [None])[0]
+    if not g or not g.get("prefix"):
+        return None
+    return "https://" + g["prefix"] + (",w_480,h_320,c_fill" if "image/upload" in g["prefix"] else "") + (g.get("suffix") or "")
+
+
 def search(city, checkin, checkout, adults=1):
     from curl_cffi import requests as C
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
@@ -35,7 +43,7 @@ def search(city, checkin, checkout, adults=1):
                          "rating": round(rate["overall"] / 20, 2) if rate.get("overall") else None,  # 0-5 scale like the other sources
                          "reviews": int(rate["numberOfRatings"]) if rate.get("numberOfRatings") else None, "stars": int(p["starRating"]) if p.get("starRating") else None,
                          "lat": p.get("latitude"), "lng": p.get("longitude"),
-                         "free_cancel": bool(p.get("freeCancellationAvailable")), "checkin": checkin, "checkout": checkout,
+                         "image": image(p), "free_cancel": bool(p.get("freeCancellationAvailable")), "checkin": checkin, "checkout": checkout,
                          "link": f"https://www.hostelworld.com/hostels/p/{p['id']}/?from={checkin}&to={checkout}&guests={adults}"})
         if not (d.get("pagination") or {}).get("next"):
             break

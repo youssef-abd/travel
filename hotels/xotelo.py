@@ -53,7 +53,8 @@ def search(city, checkin, checkout, adults=2, limit=30):
         return {"source": "Xotelo", "kind": "hotel", "name": h["name"], "currency": "EUR", "nights": nights, "price_night": sellers[best],
                 "price_total": round(sellers[best] * nights, 2), "best_seller": best, "sellers": dict(sorted(sellers.items(), key=lambda kv: kv[1])),
                 "rating": rs.get("rating"), "reviews": rs.get("count"), "stars": None, "checkin": checkin, "checkout": checkout,
-                "lat": geo.get("latitude"), "lng": geo.get("longitude"), "link": h.get("url")}
+                "lat": geo.get("latitude"), "lng": geo.get("longitude"), "link": h.get("url"),
+                "image": (h.get("image") or "").replace("/photo-o/", "/photo-s/") or None}
 
     with ThreadPoolExecutor(4) as ex:
         rows = [r for r in ex.map(one, hotels) if r]

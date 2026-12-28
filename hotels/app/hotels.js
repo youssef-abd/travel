@@ -6,7 +6,7 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   /* map background: OpenFreeMap vector tiles drawn by MapLibre (free, no key, commercial use allowed with credit); the page keeps its own gestures and price pins on top */
-  const MSTY = { streets: "https://tiles.openfreemap.org/styles/bright", dark: "https://tiles.openfreemap.org/styles/fiord" };
+  const MSTY = { streets: "https://tiles.openfreemap.org/styles/positron", dark: "https://tiles.openfreemap.org/styles/fiord" };
   const MATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · Data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
   let glP = null, glLive = null;
   const glLoad = () => glP || (glP = new Promise((res, rej) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); const sc = document.createElement("script"); sc.src = "vendor/maplibre-gl.js"; sc.onload = () => res(window.maplibregl); sc.onerror = () => { glP = null; rej(new Error("maplibre")); }; document.head.appendChild(sc); }));
@@ -36,6 +36,10 @@
   const memo = new Map();
   const views = (key, set) => { const sig = key + "|" + [...set].sort().join(","); if (!memo.has(sig)) memo.set(sig, DATA[key].hotels.map((h) => C.view(h, set)).filter(Boolean)); return memo.get(sig); };
   const allOk = (key) => new Set(DATA[key].meta.sources.filter((s) => s.ok).map((s) => s.source));
+  /* the seller's own photo, loaded straight from its image host without our address as referrer; a photo that fails to load simply disappears */
+  const photo = (v, cls) => (v.image ? `<div class="${cls}"><img src="${esc(v.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>` : "");
+  document.addEventListener("load", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".ph, .sph")) t.classList.add("ok"); }, true);
+  document.addEventListener("error", (e) => { const t = e.target; if (t && t.tagName === "IMG") { const b = t.closest(".ph, .sph"); if (b) b.remove(); } }, true);
   const night = (v, key) => Math.round(v.best.price_total / DATA[key].meta.nights);
   const unit = (v) => v.best_basis === "bed" ? "/ bed / night" : "/ night";
   const basisNote = (v) => v.best_basis === "bed" ? "per person, dorm bed" : v.best_basis === "listing" ? "whole place" : "room for 2";
@@ -321,7 +325,7 @@
 
     const cardHTML = (v, i) => { const S = v._s.filter((o) => !o.high), shown = S.slice(0, 3), on = shortIds.has(v.id), dk = centreKm(v);
       return `<article class="card glass" style="--i:${Math.min(i, 14)}" data-id="${v.id}"><button class="open" type="button" aria-label="Open ${esc(v.name)}, ${eur(night(v, key))} ${unit(v)}"></button>
-        <div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rt"><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()}</small>` : ""}</span>
+        ${photo(v, "ph")}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rt"><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()}</small>` : ""}</span>
           <button class="heart" type="button" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Add to"} shortlist: ${esc(v.name)}">${ICON.heart}</button></span></div>
         <h3>${esc(v.name)}</h3><div class="meta">${v.stars ? `<span class="st">${"★".repeat(v.stars)}</span>` : ""}<span>${basisNote(v)}</span>${dk != null ? `<span>${dk < 10 ? dk.toFixed(1) : Math.round(dk)} km from centre</span>` : ""}</div>
         <div class="priceRow"><div><div class="price">${eur(night(v, key))}<small>${unit(v)}</small></div><div class="total">${eur(v.best.price_total)} for the stay · ${nights} nights</div></div><div class="cnt2"><b>${v.n}</b>${v.n > 1 ? "sellers compared" : "seller, not cross-checked"}</div></div>
@@ -377,7 +381,7 @@
     function mapPaint(l) {
       const pts = l.filter((v) => v.lat != null && v.lng != null).map((v) => { const [x, y] = W0(v.lat, v.lng); return { v, x, y, n: night(v, key) }; }), miss = l.length - pts.length;
       $("#mnote").textContent = !l.length ? "No place matches the filters, so the map is empty." : miss ? `${miss} of ${l.length} places have no coordinates from their sellers, so they are only in the list.` : `All ${l.length} places are on the map. Prices are per night, as in the list.`;
-      if (!M) M = mapInit(); M.pts = pts; M.sorted = pts.slice().sort((a, b) => a.n - b.n); M.W = M.el.clientWidth; M.H = M.el.clientHeight;
+      if (!M) M = mapInit(); M.pts = pts; M.sorted = pts.slice().sort((a, b) => (by[p.sort] || by.price)(a.v, b.v)); M.W = M.el.clientWidth; M.H = M.el.clientHeight;
       if (M.W && M.H) { if (!M.fitted) { if (pts.length) mapFit(false); else if (ctrW) { M.fitted = true; mapGo(ctrW[0], ctrW[1], 11, false); } } else if (pts.length && !pts.some((q) => { const sx = (q.x - M.cx) * 2 ** M.z + M.W / 2, sy = (q.y - M.cy) * 2 ** M.z + M.H / 2; return sx > 0 && sx < M.W && sy > 0 && sy < M.H; })) mapFit(true); }
       mapDraw();
     }
@@ -405,18 +409,19 @@
           host.appendChild(im); S.tiles.set(kk, im); }
         im.style.transform = `translate(${(i * ts - S.cx * sc + S.W / 2).toFixed(1)}px,${(j * ts - S.cy * sc + S.H / 2).toFixed(1)}px) scale(${k})`; }
       S.need = need; clearTimeout(S.pr); S.pr = setTimeout(() => { S.tiles.forEach((im, kk) => { if (!S.need.has(kk)) { im.remove(); S.tiles.delete(kk); } }); }, 700);
-      const R = 44, vis = []; S.sorted.forEach((q) => { const sx = (q.x - S.cx) * sc + S.W / 2, sy = (q.y - S.cy) * sc + S.H / 2; if (sx > -30 && sx < S.W + 30 && sy > -30 && sy < S.H + 30) vis.push({ q, sx, sy }); });
-      const cl = []; vis.forEach((a) => { let h = null; for (const c of cl) if (Math.abs(c.sx - a.sx) < R && Math.abs(c.sy - a.sy) < R * .8) { h = c; break; } if (h) h.m.push(a); else cl.push({ sx: a.sx, sy: a.sy, m: [a] }); });
-      /* second pass: bubbles that still overlap on screen merge too, so nothing sits on top of anything */
-      const rad = (c) => (c.m.length === 1 ? 28 : 40), cen = (c) => [c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, c.m.reduce((t, a) => t + a.sy, 0) / c.m.length];
-      for (let again = true, g = 0; again && g < 6; g++) { again = false; for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { const x = cen(cl[i]), y = cen(cl[j]); if (Math.hypot(x[0] - y[0], x[1] - y[1]) < (rad(cl[i]) + rad(cl[j])) * .9) { cl[i].m.push(...cl[j].m); cl[i].m.sort((u, v) => u.q.n - v.q.n); cl.splice(j, 1); j--; again = true; } } }
-      S.cl = cl;
-      let html = ""; if (ctrW) { const x = (ctrW[0] - S.cx) * sc + S.W / 2, y = (ctrW[1] - S.cy) * sc + S.H / 2; if (x > -20 && x < S.W + 20 && y > -20 && y < S.H + 20) html += `<span class="mk ctr" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-hidden="true"><i>Centre</i></span>`; }
+      const vis = []; S.sorted.forEach((q) => { const sx = (q.x - S.cx) * sc + S.W / 2, sy = (q.y - S.cy) * sc + S.H / 2; if (sx > -30 && sx < S.W + 30 && sy > -30 && sy < S.H + 30) vis.push({ q, sx, sy }); });
+      /* no clusters: the first places in the current sort order get a price pill, and a pill never covers another; the rest are small dots you can still tap */
+      S.cl = []; const taken = []; let html = "", dots = "", pills = "";
+      const hit = (r) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+      if (ctrW) { const x = (ctrW[0] - S.cx) * sc + S.W / 2, y = (ctrW[1] - S.cy) * sc + S.H / 2, w = 44 + meta.city.length * 7.2; if (x > -w && x < S.W + w && y > -20 && y < S.H + 20) { taken.push([x - w / 2, y - 18, x + w / 2, y + 18]);
+        html += `<span class="mk ctr" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.500a2.500 2.500 0 0 1 0 5z"/></svg>${esc(meta.city)}</span>`; } }
       if (S.focus) { const f = S.focus; let x0 = (f.x0 - S.cx) * sc + S.W / 2, y0 = (f.y0 - S.cy) * sc + S.H / 2, x1 = (f.x1 - S.cx) * sc + S.W / 2, y1 = (f.y1 - S.cy) * sc + S.H / 2; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; if (x1 - x0 < 46) { x0 = mx - 23; x1 = mx + 23; } if (y1 - y0 < 46) { y0 = my - 23; y1 = my + 23; }
         html += `<span class="mfr" style="left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px" aria-hidden="true"><i>${esc(f.name)}</i></span>`; }
-      cl.forEach((c, i) => { const mn = c.m[0].q.n;
-        if (c.m.length === 1) { const v = c.m[0].q.v; html += `<button class="mk pr" type="button" tabindex="-1" style="left:${c.sx.toFixed(1)}px;top:${c.sy.toFixed(1)}px;--c:var(--${v.category})" data-id="${v.id}" aria-label="${esc(v.name)}, ${eur(mn)} a night">${eur(mn)}</button>`; }
-        else { const px = c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, py = c.m.reduce((t, a) => t + a.sy, 0) / c.m.length; html += `<button class="mk cl" type="button" tabindex="-1" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" data-cl="${i}" aria-label="${c.m.length} places from ${eur(mn)} a night. Zoom in"><i class="cn">${c.m.length}</i>from ${eur(mn)}</button>`; } });
+      const seen = new Set();
+      vis.forEach((a) => { const v = a.q.v, t = eur(a.q.n), w = 34 + t.length * 7.4, r = [a.sx - w / 2 - 3, a.sy - 18, a.sx + w / 2 + 3, a.sy + 18];
+        if (!hit(r)) { taken.push(r); pills += `<button class="mk pr" type="button" tabindex="-1" style="left:${a.sx.toFixed(1)}px;top:${a.sy.toFixed(1)}px;--c:var(--${v.category})" data-id="${v.id}" aria-label="${esc(v.name)}, ${eur(a.q.n)} a night"><i class="td"></i>${t}</button>`; }
+        else { const ck = Math.round(a.sx / 11) + "," + Math.round(a.sy / 9); if (!seen.has(ck) && seen.size < 500) { seen.add(ck); dots += `<button class="mk dt" type="button" tabindex="-1" style="left:${a.sx.toFixed(1)}px;top:${a.sy.toFixed(1)}px" data-id="${v.id}" aria-label="${esc(v.name)}, ${t} a night"></button>`; } } });
+      html += dots + pills;
       if (S.html !== html) { S.html = html; $("#pins").innerHTML = html; }
       clearTimeout(S.lt); S.lt = setTimeout(mapList, 140);
     }
@@ -427,7 +432,7 @@
       glLoad().then((ml) => { if (!S.el.isConnected) return; if (glLive) { try { glLive.remove(); } catch {} glLive = null; }
         let g; try { g = new ml.Map({ container: $("#gl"), style: MSTY[S.styleKey], center: [0, 0], zoom: 1, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, window.devicePixelRatio || 1), maxPitch: 0, renderWorldCopies: false }); } catch { return; }
         glLive = g; let up = false;
-        g.on("styledata", () => glClean(g)); g.on("load", () => { up = true; glClean(g); S.gl = g; S.useGL = true; $("#tiles").hidden = true; $("#mstyle").hidden = false; S.el.classList.toggle("lt", S.styleKey === "streets"); $("#mattr").innerHTML = MATTR; drawNow(); });
+        g.on("styledata", () => glClean(g)); g.on("load", () => { up = true; glClean(g); S.gl = g; S.useGL = true; $("#tiles").hidden = true; $("#mstyle").hidden = false; S.el.classList.toggle("lt", S.styleKey === "streets"); S.el.parentElement.classList.toggle("lt", S.styleKey === "streets"); $("#mattr").innerHTML = MATTR; drawNow(); });
         g.on("error", () => { if (!up) { try { g.remove(); } catch {} if (glLive === g) glLive = null; } }); }).catch(() => {});
     }
     async function geocode(q) {
@@ -473,13 +478,12 @@
       $("#mzi").addEventListener("click", () => { touchMap(); mapGo(S.cx, S.cy, S.z + 1, true); }); $("#mzo").addEventListener("click", () => { touchMap(); mapGo(S.cx, S.cy, S.z - 1, true); }); $("#mhome").addEventListener("click", () => { $("#marea").hidden = true; mapFit(true); });
       $("#pins").addEventListener("click", (e) => { const b = e.target.closest(".mk"); if (!b) return;
         if (b.dataset.id) { const v = V.find((x) => x.id === b.dataset.id); if (v) { p.place = v.id; sync(); openSheet(v, b, false); } }
-        else if (b.dataset.cl != null) { const c = S.cl[+b.dataset.cl]; if (!c) return; touchMap(); const xs = c.m.map((a) => a.q.x), ys = c.m.map((a) => a.q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = 70, bw = Math.max(x1 - x0, 1e-7), bh = Math.max(y1 - y0, 1e-7);
-          mapGo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(17, Math.max(S.z + 1, Math.log2(Math.min((S.W - pad * 2) / bw, (S.H - pad * 2) / bh)))), true); } });
+      });
       $("#mlist").addEventListener("click", (e) => { const b = e.target.closest(".mrow"); if (!b) return; const v = V.find((x) => x.id === b.dataset.id); if (v) { p.place = v.id; sync(); openSheet(v, b, e.detail === 0); } });
       $("#mgo").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#mgoq").value.trim(); if (q) goDistrict(S, q); });
       $("#marea").addEventListener("click", () => { const sc = 2 ** S.z, a = U0(S.cx - S.W / 2 / sc, S.cy - S.H / 2 / sc), b = U0(S.cx + S.W / 2 / sc, S.cy + S.H / 2 / sc);
         p.area = [a[1], b[0], b[1], a[0]].map((x) => x.toFixed(4)).join(","); limit = 24; $("#marea").hidden = true; sync(); paint(); });
-      segment($("#mstyle"), [["streets", "Streets"], ["dark", "Dark"]], store.get("hotels.mapstyle", "streets") === "dark" ? "dark" : "streets", (v) => { S.styleKey = v; store.set("hotels.mapstyle", v); S.el.classList.toggle("lt", v === "streets"); if (S.gl) S.gl.setStyle(MSTY[v]); });
+      segment($("#mstyle"), [["streets", "Streets"], ["dark", "Dark"]], store.get("hotels.mapstyle", "streets") === "dark" ? "dark" : "streets", (v) => { S.styleKey = v; store.set("hotels.mapstyle", v); S.el.classList.toggle("lt", v === "streets"); S.el.parentElement.classList.toggle("lt", v === "streets"); if (S.gl) S.gl.setStyle(MSTY[v]); });
       glStart(S);
       return S;
     }
@@ -527,7 +531,7 @@
     };
     function fill(v) {
       const S = v._s, max = Math.max(...S.filter((o) => !o.high).map((o) => o.price_total)), on = shortIds.has(v.id), per = night(v, key), ratio = S.filter((o) => !o.high).length > 1 ? (max / S.filter((o) => !o.high)[0].price_total) : 1;
-      $("#shead").innerHTML = `<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()} reviews</small>` : ""}</span></div>
+      $("#shead").innerHTML = `${photo(v, "sph")}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()} reviews</small>` : ""}</span></div>
         <h2 id="stitle">${esc(v.name)}</h2><div class="meta">${v.stars ? `<span class="st">${"★".repeat(v.stars)}</span>` : ""}<span>${esc(meta.city)} · ${C.dateRange(ci, co)}</span></div>
         <div class="hbtns"><button class="heart" type="button" aria-pressed="${on}" aria-label="${on ? "Remove from shortlist" : "Add to shortlist"}">${ICON.heart}</button><button class="x" type="button" aria-label="Close">${ICON.close}</button></div>`;
       $("#sbody").innerHTML = `<div class="best"><div><div class="lbl">Best price</div><div class="price"><span class="cnt" data-to="${per}"></span><small>${unit(v)}</small></div><div class="total">${eur(v.best.price_total)} total · ${basisNote(v)}</div></div>
