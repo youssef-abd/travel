@@ -180,7 +180,9 @@ button.pill { transition: transform 90ms ease-out, background .2s; } button.pill
 .hbtns { position: absolute; right: 16px; top: 16px; display: flex; gap: 8px; }
 .x { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 0; padding: 0; color: var(--text2); background: var(--chip); } .x svg { width: 14px; height: 14px; } .x:active { transform: scale(.9); }
 .hbtns .heart { width: 34px; height: 34px; }
-.sbody { flex: 1; overflow: auto; padding: 4px 24px calc(24px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+.sbody { flex: none; padding: 4px 24px calc(24px + env(safe-area-inset-bottom)); }  /* the whole panel scrolls (photo and title go away with the content), the heart and close buttons stay in the .hbar */
+.sheet { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; } .sheet .shead { flex: none; }
+.hbar { position: sticky; top: 0; height: 0; z-index: 5; flex: none; }
 .sheet .shead > *, .sheet .sbody > * { opacity: 0; transform: translateY(8px); filter: blur(4px); transition: opacity 380ms var(--o), transform 380ms var(--o), filter 380ms var(--o); transition-delay: calc(var(--d, 0) * 55ms + 150ms); }
 .sheet .hbtns { opacity: 1 !important; transform: none !important; filter: none !important; }
 .sheet.in .shead > *, .sheet.in .sbody > * { opacity: 1; transform: none; filter: none; }
@@ -367,6 +369,6 @@ button.pill { transition: transform 90ms ease-out, background .2s; } button.pill
 .tb { width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.08); flex: none; } .tb img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease-out; } .tb img.ok { opacity: 1; }
 .mrow .tb { width: 40px; height: 40px; border-radius: 10px; } .shr .tb { width: 56px; height: 56px; border-radius: 14px; }
 .cph { height: 84px; margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.08); } .cph img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease-out; } .cph img.ok { opacity: 1; }
-.shead:has(.sph) .hbtns button { background: rgba(18,20,30,.6); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.sheet:has(.sph) .hbtns button { background: rgba(18,20,30,.6); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 @media (prefers-reduced-motion: reduce) { .ph img, .sph img, .tb img, .cph img, .gal .gb { transition: none; } }
 

@@ -37,16 +37,33 @@
   const views = (key, set) => { const sig = key + "|" + [...set].sort().join(","); if (!memo.has(sig)) memo.set(sig, DATA[key].hotels.map((h) => C.view(h, set)).filter(Boolean)); return memo.get(sig); };
   const allOk = (key) => new Set(DATA[key].meta.sources.filter((s) => s.ok).map((s) => s.source));
   /* the seller's own photo, loaded straight from its image host without our address as referrer; a photo that fails to load simply disappears */
-  const photo = (v, cls) => (v.image ? `<div class="${cls}"><img src="${esc(v.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>` : "");
-  const IMG = (u) => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+  /* the sellers' image hosts resize on request, so each spot asks for the size it really needs (sharp on 2-3x screens) instead of the one small copy that was stored; a failed request falls back to the stored URL */
+  const sized = (u, w) => { try {
+    const h = u.split("/")[2] || "", r = Math.round;
+    if (h === "pix8.agoda.net") return u.replace(/s=\d+x\d+/, `s=${w}x${r(w * .75)}`);
+    if (h === "a0.muscache.com") return u.replace(/im_w=\d+/, `im_w=${w}`);
+    if (h === "images.trvl-media.com") return u.replace(/rw=\d+&rh=\d+/, `rw=${w}&rh=${r(w * .75)}`);
+    if (h === "imgcy.trivago.com") return u.replace(/h_\d+,q_auto,w_\d+/, `h_${r(w * .67)},q_auto,w_${w}`);
+    if (h === "foto.hrsstatic.com") return u.replace(/\/fotos\/0\/2\/\d+\/\d+\/80\//, `/fotos/0/2/${w}/${r(w * .8)}/80/`);
+    if (h === "m.ahstatic.com") return u.replace(/\$\d+_\d+\$/, w > 500 ? "$1024_768$" : "$346_260$");
+    if (h === "a.hwstatic.com") return u.replace(/w_\d+,h_\d+/, `w_${w},h_${r(w * .667)}`);
+    if (h === "dynamic-media-cdn.tripadvisor.com") return u.replace(/photo-[a-z]\//, w > 400 ? "photo-w/" : w > 200 ? "photo-s/" : "photo-f/");
+    if (h === "ak-d.tripcdn.com") return u.replace(/_R_\d+_\d+_R5_D/, w > 700 ? "_R_1024_768_R5_D" : w > 400 ? "_R_800_600_R5_D" : "_R_600_400_R5_D");
+    if (h.endsWith("bstatic.com")) return u.replace(/\/(square\d+|max\d+x?\d*)\//, w > 500 ? "/max1280x900/" : w > 250 ? "/max500/" : "/square200/");
+    if (h === "lh3.googleusercontent.com") return u.replace(/=w\d+-h\d+/, `=w${w}-h${r(w * .667)}`);
+  } catch (e) { /* keep the stored URL */ } return u; };
+  const photo = (v, cls) => (v.image ? `<div class="${cls}">${IMG(v.image, cls === "cph" ? 480 : 1024)}</div>` : "");
+  function IMG(u, w) { return `<img src="${esc(sized(u, w))}" data-o="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`; }
   /* the panel's photos: one swipeable strip with arrows and a counter (up to 6, from every seller that had some) */
   const gallery = (v) => { const u = (v.images && v.images.length ? v.images : v.image ? [v.image] : []); if (!u.length) return ""; const many = u.length > 1;
-    return `<div class="sph gal atstart" data-n="${u.length}"><div class="gt" tabindex="-1">${u.map(IMG).join("")}</div>${many ? `<button class="gb prev" type="button" aria-label="Previous photo">&#8249;</button><button class="gb next" type="button" aria-label="Next photo">&#8250;</button><span class="gc" aria-live="polite">1 / ${u.length}</span>` : ""}</div>`; };
-  const thumb = (v) => (v.image ? `<span class="tb">${IMG(v.image)}</span>` : "");
+    return `<div class="sph gal atstart" data-n="${u.length}"><div class="gt" tabindex="-1">${u.map((x) => IMG(x, 1200)).join("")}</div>${many ? `<button class="gb prev" type="button" aria-label="Previous photo">&#8249;</button><button class="gb next" type="button" aria-label="Next photo">&#8250;</button><span class="gc" aria-live="polite">1 / ${u.length}</span>` : ""}</div>`; };
+  const thumb = (v) => (v.image ? `<span class="tb">${IMG(v.image, 200)}</span>` : "");
   const galSync = (b) => { const t = b.querySelector(".gt"); if (!t) return; const n = t.children.length, i = Math.min(n - 1, Math.round(t.scrollLeft / Math.max(1, t.clientWidth))), c = b.querySelector(".gc"); if (c) c.textContent = `${i + 1} / ${n}`; b.classList.toggle("atstart", i === 0); b.classList.toggle("atend", i === n - 1); };
   document.addEventListener("load", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".ph, .sph, .tb, .cph")) t.classList.add("ok"); }, true);
   document.addEventListener("error", (e) => {
-    const t = e.target; if (!t || t.tagName !== "IMG") return; const g = t.closest(".gal");
+    const t = e.target; if (!t || t.tagName !== "IMG") return;
+    if (t.dataset.o && t.getAttribute("src") !== t.dataset.o) { t.src = t.dataset.o; return; }  /* the resized request failed: try the stored URL once */
+    const g = t.closest(".gal");
     if (g) { t.remove(); const left = g.querySelectorAll(".gt img").length; if (!left) g.remove(); else { g.dataset.n = left; if (left < 2) g.querySelectorAll(".gb, .gc").forEach((x) => x.remove()); else galSync(g); } return; }
     const b = t.closest(".ph, .sph, .tb, .cph"); if (b) b.remove();
   }, true);
@@ -153,7 +170,6 @@
   });
   function closeAll(instant) { if ($("#sheet").classList.contains("on")) closeSheet(true, true); if (modalOpen) closeModal(true); }
   const sheet = $("#sheet"), scrim = $("#scrim"), modal = $("#modal");
-  sheet.addEventListener("wheel", (e) => { if (e.target.closest("#sbody") || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; const b = $("#sbody"); if (b) b.scrollTop += e.deltaY; e.preventDefault(); }, { passive: false });
   const clipFor = (card) => { const sr = sheet.getBoundingClientRect(); if (!card || !card.isConnected) return "inset(40% 20% 40% 20% round 28px)"; const cr = card.getBoundingClientRect(); return `inset(${cr.top - sr.top}px ${sr.right - cr.right}px ${sr.bottom - cr.bottom}px ${cr.left - sr.left}px round 28px)`; };
   function openModal(html, { title, onOpen, foot } = {}) {
     closeModal(true); retFocus = document.activeElement; modal.innerHTML = `<div class="mhead"><h2 id="mtitle">${esc(title)}</h2><button class="x" type="button" aria-label="Close" data-close>${ICON.close}</button></div><div class="mbody">${html}${foot ? `<div class="mfoot">${foot}</div>` : ""}</div>`;
@@ -547,8 +563,8 @@
     function fill(v) {
       const S = v._s, max = Math.max(...S.filter((o) => !o.high).map((o) => o.price_total)), on = shortIds.has(v.id), per = night(v, key), ratio = S.filter((o) => !o.high).length > 1 ? (max / S.filter((o) => !o.high)[0].price_total) : 1;
       $("#shead").innerHTML = `${gallery(v)}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()} reviews</small>` : ""}</span></div>
-        <h2 id="stitle">${esc(v.name)}</h2><div class="meta">${v.stars ? `<span class="st">${"★".repeat(v.stars)}</span>` : ""}<span>${esc(meta.city)} · ${C.dateRange(ci, co)}</span></div>
-        <div class="hbtns"><button class="heart" type="button" aria-pressed="${on}" aria-label="${on ? "Remove from shortlist" : "Add to shortlist"}">${ICON.heart}</button><button class="x" type="button" aria-label="Close">${ICON.close}</button></div>`;
+        <h2 id="stitle">${esc(v.name)}</h2><div class="meta">${v.stars ? `<span class="st">${"★".repeat(v.stars)}</span>` : ""}<span>${esc(meta.city)} · ${C.dateRange(ci, co)}</span></div>`;
+      $("#hbar").innerHTML = `<div class="hbtns"><button class="heart" type="button" aria-pressed="${on}" aria-label="${on ? "Remove from shortlist" : "Add to shortlist"}">${ICON.heart}</button><button class="x" type="button" aria-label="Close">${ICON.close}</button></div>`;
       $("#sbody").innerHTML = `<div class="best"><div><div class="lbl">Best price</div><div class="price"><span class="cnt" data-to="${per}"></span><small>${unit(v)}</small></div><div class="total">${eur(v.best.price_total)} total · ${basisNote(v)}</div></div>
           <a class="btn" target="_blank" rel="noopener" href="${esc(S[0].link || "#")}">Open on ${esc(S[0].open)} ${ICON.link}</a></div>
         <div class="facts"><div><b>${v.n}</b>seller${v.n > 1 ? "s" : ""} compared</div><div><b>${ratio > 1 ? "×" + ratio.toFixed(1) : "–"}</b>${ratio > 1 ? "dearest vs cheapest" : "only one price"}</div><div><b>${when(when_).split(", ")[1]}</b>prices as of</div></div>
