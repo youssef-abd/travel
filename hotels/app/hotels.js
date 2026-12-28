@@ -52,11 +52,13 @@
     if (h.endsWith("bstatic.com")) return u.replace(/\/(square\d+|max\d+x?\d*)\//, w > 500 ? "/max1280x900/" : w > 250 ? "/max500/" : "/square200/");
     if (h === "lh3.googleusercontent.com") return u.replace(/=w\d+-h\d+/, `=w${w}-h${r(w * .667)}`);
   } catch (e) { /* keep the stored URL */ } return u; };
-  const photo = (v, cls) => (v.image ? `<div class="${cls}">${IMG(v.image, cls === "cph" ? 480 : 1024)}</div>` : "");
+  /* a small blurred copy of the same photo fills the frame, so the whole photo can sit on top uncropped */
+  const bgs = (u) => { const s = sized(u, 48); return { st: esc(`--bg:url('${s.replace(/'/g, "%27")}')`), hb: s === u ? " hb" : "" }; };  /* a tiny copy stretched over the frame is already soft; a host that cannot resize gets a real blur */
+  const photo = (v, cls) => { if (!v.image) return ""; if (cls === "cph") return `<div class="cph">${IMG(v.image, 480)}</div>`; const b = bgs(v.image); return `<div class="${cls}${b.hb}" style="${b.st}">${IMG(v.image, 1024)}</div>`; };
   function IMG(u, w) { return `<img src="${esc(sized(u, w))}" data-o="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`; }
   /* the panel's photos: one swipeable strip with arrows and a counter (up to 6, from every seller that had some) */
   const gallery = (v) => { const u = (v.images && v.images.length ? v.images : v.image ? [v.image] : []); if (!u.length) return ""; const many = u.length > 1;
-    return `<div class="sph gal atstart" data-n="${u.length}"><div class="gt" tabindex="-1">${u.map((x) => IMG(x, 1200)).join("")}</div>${many ? `<button class="gb prev" type="button" aria-label="Previous photo">&#8249;</button><button class="gb next" type="button" aria-label="Next photo">&#8250;</button><span class="gc" aria-live="polite">1 / ${u.length}</span>` : ""}</div>`; };
+    return `<div class="sph gal atstart" data-n="${u.length}"><div class="gt" tabindex="-1">${u.map((x) => { const b = bgs(x); return `<span class="sl${b.hb}" style="${b.st}">${IMG(x, 1200)}</span>`; }).join("")}</div>${many ? `<button class="gb prev" type="button" aria-label="Previous photo">&#8249;</button><button class="gb next" type="button" aria-label="Next photo">&#8250;</button><span class="gc" aria-live="polite">1 / ${u.length}</span>` : ""}</div>`; };
   const thumb = (v) => (v.image ? `<span class="tb">${IMG(v.image, 200)}</span>` : "");
   const galSync = (b) => { const t = b.querySelector(".gt"); if (!t) return; const n = t.children.length, i = Math.min(n - 1, Math.round(t.scrollLeft / Math.max(1, t.clientWidth))), c = b.querySelector(".gc"); if (c) c.textContent = `${i + 1} / ${n}`; b.classList.toggle("atstart", i === 0); b.classList.toggle("atend", i === n - 1); };
   document.addEventListener("load", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".ph, .sph, .tb, .cph")) t.classList.add("ok"); }, true);
@@ -64,7 +66,7 @@
     const t = e.target; if (!t || t.tagName !== "IMG") return;
     if (t.dataset.o && t.getAttribute("src") !== t.dataset.o) { t.src = t.dataset.o; return; }  /* the resized request failed: try the stored URL once */
     const g = t.closest(".gal");
-    if (g) { t.remove(); const left = g.querySelectorAll(".gt img").length; if (!left) g.remove(); else { g.dataset.n = left; if (left < 2) g.querySelectorAll(".gb, .gc").forEach((x) => x.remove()); else galSync(g); } return; }
+    if (g) { (t.closest(".sl") || t).remove(); const left = g.querySelectorAll(".gt .sl").length; if (!left) g.remove(); else { g.dataset.n = left; if (left < 2) g.querySelectorAll(".gb, .gc").forEach((x) => x.remove()); else galSync(g); } return; }
     const b = t.closest(".ph, .sph, .tb, .cph"); if (b) b.remove();
   }, true);
   document.addEventListener("scroll", (e) => { const t = e.target; if (t && t.classList && t.classList.contains("gt")) galSync(t.parentElement); }, true);
@@ -192,7 +194,7 @@
       <div class="hero"><h1>Where are you staying?</h1><p class="lede">Hotels, hostels and apartments from ten sellers in one list, each priced for your dates.</p></div>
       <form class="form glass" id="f" novalidate>
         <div class="fields">
-          <div class="field" id="fc"><label for="city">City</label><input id="city" name="city" autocomplete="off" placeholder="Any city" value="${esc(city)}" aria-describedby="err"></div>
+          <div class="field" id="fc"><label for="city">City</label><input id="city" name="city" autocomplete="off" placeholder="Any city" value="${esc(city)}" aria-describedby="err" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" aria-haspopup="listbox" spellcheck="false"><ul class="sug" id="sug" role="listbox" aria-label="City suggestions" hidden></ul></div>
           <div class="field" id="fi"><label for="in">Check-in</label><input id="in" type="date" min="${today()}" value="${ci}"></div>
           <div class="field" id="fo"><label for="out">Check-out</label><input id="out" type="date" min="${today()}" value="${co}"></div>
         </div>
@@ -210,6 +212,51 @@
     $("#out").addEventListener("change", upd);
     $("#gbtn").addEventListener("click", () => { const n = $("#gnote"), open = n.hidden; n.hidden = !open; $("#gbtn").setAttribute("aria-expanded", String(open)); });
     $$("[data-open]").forEach((b) => b.addEventListener("click", () => go(`/r/${b.dataset.open}`)));
+    /* ---- city suggestions: the same idea as every travel site, from the free Open-Meteo place search ---- */
+    (() => {
+      const inp = $("#city"), list = $("#sug"); if (!inp || !list) return;
+      const REG = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) { return null; } })();
+      const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      let rows = [], act = -1, seq = 0, timer = 0, ctl = null;
+      const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); act = -1; };
+      const mark = (name, q) => { const n = plain(q).length, ok = n && plain(name).startsWith(plain(q)); return ok ? `<b>${esc(name.slice(0, n))}</b>${esc(name.slice(n))}` : esc(name); };
+      const show = (items, q, head) => {
+        rows = items; act = -1; inp.removeAttribute("aria-activedescendant");
+        list.innerHTML = (head ? `<li class="sh" role="presentation">${head}</li>` : "") + (items.length ? items.map((r, i) => `<li role="option" id="sg${i}" data-i="${i}" aria-selected="false"><span class="si">${r.recent ? ICON.clock : ICON.pin}</span><span class="stx"><span class="sn">${mark(r.name, q)}</span>${r.sub ? `<span class="ss">${esc(r.sub)}</span>` : ""}</span></li>`).join("") : `<li class="se" role="presentation">No city found for “${esc(q)}”. You can still search it as typed.</li>`);
+        list.hidden = false; inp.setAttribute("aria-expanded", "true");
+        if (!head || items.length) say(items.length ? `${items.length} suggestion${items.length > 1 ? "s" : ""}. Use the arrow keys.` : "No suggestions");
+      };
+      const recent = () => { const seen = new Set(), out = []; for (const t of tracks().slice().sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0))) { const k = plain(t.city); if (k && !seen.has(k)) { seen.add(k); out.push({ name: t.city, sub: "Searched before", recent: true }); } if (out.length >= 4) break; } return out; };
+      const pick = (r) => { inp.value = r.name; clearTimeout(timer); seq++; close(); const nx = $("#in"); if (nx) nx.focus(); };
+      const go2 = (i) => { rows.forEach((_, k) => { const el = $("#sg" + k); if (el) el.setAttribute("aria-selected", String(k === i)); }); act = i; const el = $("#sg" + i); if (el) { inp.setAttribute("aria-activedescendant", el.id); el.scrollIntoView({ block: "nearest" }); } };
+      async function ask(q) {
+        const my = ++seq; if (ctl) ctl.abort(); ctl = new AbortController();
+        const one = (lang) => fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=${lang}&format=json`, { signal: ctl.signal }).then((r) => (r.ok ? r.json() : { results: [] })).then((j) => j.results || []);
+        try {
+          const [en, fr] = await Promise.all([one("en"), one("fr")]); if (my !== seq) return;
+          const byId = new Map(); en.forEach((x) => byId.set(x.id, x)); fr.forEach((x) => { if (!byId.has(x.id)) byId.set(x.id, x); });
+          let l = [...byId.values()].filter((x) => !x.feature_code || /^PPL/.test(x.feature_code)).sort((a, b) => (b.population || 0) - (a.population || 0)); const big = l.filter((x) => (x.population || 0) >= 3000); l = big.length ? big : l.slice(0, 4);
+          const seen = new Set(), out = [];
+          for (const x of l) { const k = plain(x.name); if (seen.has(k)) continue; seen.add(k); out.push({ name: x.name, sub: [x.admin1, REG && x.country_code ? REG.of(x.country_code) : x.country].filter(Boolean).join(" · ") }); if (out.length >= 6) break; }
+          if (document.activeElement === inp || !list.hidden) show(out, q);
+        } catch (e) { if (my === seq && e.name !== "AbortError") close(); }
+      }
+      inp.addEventListener("input", () => { clearTimeout(timer); const q = inp.value.trim(); if (q.length < 2) { seq++; if (ctl) ctl.abort(); if (!q) { const r = recent(); if (r.length) show(r, "", "Recent searches"); else close(); } else close(); return; } timer = setTimeout(() => ask(q), 180); });
+      inp.addEventListener("focus", () => { const q = inp.value.trim(); if (!q) { const r = recent(); if (r.length) show(r, "", "Recent searches"); } else if (q.length >= 2 && !list.hidden) list.hidden = false; });
+      inp.addEventListener("keydown", (e) => {
+        if (list.hidden) { if (e.key === "ArrowDown" && inp.value.trim().length >= 2) { e.preventDefault(); ask(inp.value.trim()); } return; }
+        const n = rows.length;
+        if (e.key === "ArrowDown") { e.preventDefault(); if (n) go2((act + 1) % n); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); if (n) go2((act - 1 + n) % n); }
+        else if (e.key === "Enter") { if (act >= 0 && rows[act]) { e.preventDefault(); pick(rows[act]); } else close(); }
+        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+        else if (e.key === "Tab") close();
+      });
+      list.addEventListener("pointerdown", (e) => e.preventDefault());  /* keep the focus in the field so the tap is not lost to a blur */
+      list.addEventListener("click", (e) => { const li = e.target.closest("li[data-i]"); if (li && rows[+li.dataset.i]) pick(rows[+li.dataset.i]); });
+      inp.addEventListener("blur", () => setTimeout(close, 120));
+      f.addEventListener("submit", close);
+    })();
     const fail = (msg, ...ids) => { errEl.innerHTML = `${ICON.warn}<span>${esc(msg)}</span>`; ["fc", "fi", "fo"].forEach((id) => $("#" + id).classList.toggle("bad", ids.includes(id))); };
     f.addEventListener("submit", async (e) => {
       e.preventDefault(); errEl.innerHTML = ""; $$(".field", f).forEach((x) => x.classList.remove("bad"));
@@ -354,11 +401,11 @@
 
     const cardHTML = (v, i) => { const S = v._s.filter((o) => !o.high), shown = S.slice(0, 3), on = shortIds.has(v.id), dk = centreKm(v);
       return `<article class="card glass" style="--i:${Math.min(i, 14)}" data-id="${v.id}"><button class="open" type="button" aria-label="Open ${esc(v.name)}, ${eur(night(v, key))} ${unit(v)}"></button>
-        ${photo(v, "ph")}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rt"><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()}</small>` : ""}</span>
+        ${photo(v, "ph")}<div class="cbody"><div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rt"><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()}</small>` : ""}</span>
           <button class="heart" type="button" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Add to"} shortlist: ${esc(v.name)}">${ICON.heart}</button></span></div>
         <h3>${esc(v.name)}</h3><div class="meta">${v.stars ? `<span class="st">${"★".repeat(v.stars)}</span>` : ""}<span>${basisNote(v)}</span>${dk != null ? `<span>${dk < 10 ? dk.toFixed(1) : Math.round(dk)} km from centre</span>` : ""}</div>
         <div class="priceRow"><div><div class="price">${eur(night(v, key))}<small>${unit(v)}</small></div><div class="total">${eur(v.best.price_total)} for the stay · ${nights} nights</div></div><div class="cnt2"><b>${v.n}</b>${v.n > 1 ? "sellers compared" : "seller, not cross-checked"}</div></div>
-        <div class="chips" title="Price for the whole stay at each seller">${shown.map((o, k) => `<span class="chip ${k === 0 ? "first" : ""}">${C.logo(o.seller)}<b>${esc(o.seller)}</b> ${eur(o.price_total)}</span>`).join("")}${S.length > 3 ? `<span class="chip more">+${S.length - 3} more</span>` : ""}</div></article>`; };
+        <div class="chips" title="Price for the whole stay at each seller">${shown.map((o, k) => `<span class="chip ${k === 0 ? "first" : ""}">${C.logo(o.seller)}<b>${esc(o.seller)}</b> ${eur(o.price_total)}</span>`).join("")}${S.length > 3 ? `<span class="chip more">+${S.length - 3} more</span>` : ""}</div></div></article>`; };
     const paint = () => {
       const l = sort(filt(false)), rooms = GR() ? l.filter((v) => v.best_basis !== "bed") : l, beds = GR() ? l.filter((v) => v.best_basis === "bed") : [], both = rooms.length && beds.length;
       const flat = [...rooms.map((v) => [v, 0]), ...beds.map((v) => [v, 1])].slice(0, limit); let h = "", last = -1;
