@@ -75,6 +75,7 @@
   /* the seller answered, it just has nothing for this place (a small town with no hostels, a city it does not list) */
   const noListing = (err) => /no city page|no hostels|no hotels (found|listed)/i.test(String(err || ""));
   const failReason = (err, id) => { const e = String(err || "");
+    if (/showed no price/i.test(e)) return "Listed some places but showed no prices for these dates (small towns often show 'pay at the hotel' only)";
     if (/city '.*' not found/i.test(e)) return "Could not find this city on the site: its lookup missed it, so its places are missing"
     if (/no dated deals|form flow|calendar changed/i.test(e)) return "Its search page blocked or changed this time, so no prices were read";
     if (/429|too many/i.test(e)) return "Rate-limited: the site would not answer this server";

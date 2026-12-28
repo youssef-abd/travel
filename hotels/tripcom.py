@@ -75,5 +75,13 @@ def search(city, checkin, checkout, adults=2, scrolls=6):
     _, hits = capture(url, match=("fetchHotelList", "fetchDynamicRefreshList"), wait=30, scrolls=scrolls, until=lambda h: any("fetchHotelList" in u for u, _, _ in h))
     rows = parse([b for _, _, b in hits], checkin, checkout, nights, adults)
     if not rows:
+        listed = 0
+        for _, _, b in hits:
+            try:
+                listed = max(listed, len(json.loads(b)["data"]["hotelList"]))
+            except Exception:
+                pass
+        if listed:  # a small town: the list names its hotels but their rates say 'pay at the hotel' (no price), and the price refresh can come back empty
+            raise RuntimeError(f"Trip.com: listed {listed} places but showed no price for these dates")
         raise RuntimeError("Trip.com: no hotel list came back (blocked or layout changed?)")
     return rows
