@@ -9,15 +9,30 @@ KW_URL = "https://fr.trip.com/restapi/soa2/34951/getHotelKeywords"
 NUM = lambda s: float(re.sub(r"[^\d,.]", "", str(s).replace("\xa0", "").replace("\u202f", "")).replace(",", "."))
 
 
-def city_id(city):
+def _keywords(q):
     from curl_cffi import requests as C
-    body = {"queryInfo": {"keyword": city, "actionType": "destination"}, "head": {"platform": "PC", "cver": "0", "bu": "IBU", "group": "trip", "locale": "fr-FR", "region": "FR",
+    body = {"queryInfo": {"keyword": q, "actionType": "destination"}, "head": {"platform": "PC", "cver": "0", "bu": "IBU", "group": "trip", "locale": "fr-FR", "region": "FR",
             "timezone": "1", "currency": "EUR", "extension": [{"name": "cityId", "value": ""}, {"name": "checkIn", "value": ""}, {"name": "checkOut", "value": ""}]}}
     d = C.post(KW_URL, data=json.dumps(body), impersonate="chrome", headers={"content-type": "application/json"}, timeout=30).json()
-    for k in d["data"]["mainKeywordList"]["keywords"]:
-        ki = k["keyword"]["keywordContentInfo"]
-        if ki.get("tripType") == "CT":
-            return int(ki["keywordId"]), ki["keyword"]
+    return d["data"]["mainKeywordList"]["keywords"]
+
+
+def city_id(city):
+    """The plain name often returns only hotels that carry the name (Offenburg gives five hotels and no city), and the city exists under its
+    French spelling (Offenbourg) that shows up when the country is added; so ask with the country too, then take the first city entry."""
+    asked = [city]
+    try:
+        from place import resolve
+        country = (resolve(city).get("country") or "").strip()
+        if country:
+            asked.append(f"{city} {country}")
+    except Exception:
+        pass
+    for q in asked:
+        for k in _keywords(q):
+            ki = k["keyword"]["keywordContentInfo"]
+            if ki.get("tripType") == "CT":
+                return int(ki["keywordId"]), ki["keyword"]
     raise RuntimeError(f"Trip.com: city '{city}' not found")
 
 

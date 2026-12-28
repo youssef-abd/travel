@@ -72,7 +72,11 @@
   ];
   const srcId = (offerSource) => { const s = String(offerSource).split(">")[0].trim().toLowerCase();
     return s.startsWith("xotelo") ? "xotelo" : s.startsWith("trip.com") ? "tripcom" : s.startsWith("booking") ? "booking" : s.startsWith("hostelworld") ? "hostelworld" : s.startsWith("google") ? "google_hotels" : s; };
+  /* the seller answered, it just has nothing for this place (a small town with no hostels, a city it does not list) */
+  const noListing = (err) => /no city page|no hostels|no hotels (found|listed)/i.test(String(err || ""));
   const failReason = (err, id) => { const e = String(err || "");
+    if (/city '.*' not found/i.test(e)) return "Could not find this city on the site: its lookup missed it, so its places are missing"
+    if (/no dated deals|form flow|calendar changed/i.test(e)) return "Its search page blocked or changed this time, so no prices were read";
     if (/429|too many/i.test(e)) return "Rate-limited: the site would not answer this server";
     if (/google/i.test(e) || id === "google_hotels") return "Google refuses cloud servers";
     if (/robot|captcha/i.test(e)) return "Asked for a robot check, which we never bypass";
@@ -96,5 +100,5 @@
     const best = (pref.length ? pref : c2).reduce((a, b) => (b.price_total < a.price_total ? b : a));
     const v = { ...h, offers, best }; v._s = sellers(v); v.n = v._s.filter((o) => !o.high).length; v.sellerName = v._s.length ? v._s[0].seller : seller(best); return v;
   }
-  window.Core = { ICON, LABEL, MON, esc, eur, pd, nightsBetween, dateRange, dayLabel, logo, SRC, NOT_CLOUD, srcId, failReason, seller, sellers, view };
+  window.Core = { noListing, ICON, LABEL, MON, esc, eur, pd, nightsBetween, dateRange, dayLabel, logo, SRC, NOT_CLOUD, srcId, failReason, seller, sellers, view };
 })();

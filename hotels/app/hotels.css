@@ -400,3 +400,4 @@ button.pill { transition: transform 90ms ease-out, background .2s; } button.pill
 .sug .ss { font-size: .8125rem; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sug .sh { cursor: default; min-height: 0; padding: 8px 10px 4px; font-size: .6875rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); }
 .sug .se { cursor: default; min-height: 0; padding: 12px 10px; font-size: .875rem; color: var(--text2); }
+.srow.none .r { color: var(--text3); }

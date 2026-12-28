@@ -362,6 +362,7 @@
     const ci = tr.in, co = tr.out;
     const atMs = L && L.at ? L.at : null, when_ = atMs ? new Date(atMs).toISOString() : meta.generated_at, stale = ageH(when_) > 6;
     const okN = set.size, totN = meta.sources.length, shortIds = new Set(shortOf(key));
+    const emptyN = meta.sources.filter((s) => !(set.has(s.source) && s.ok) && C.noListing(s.error)).length;  /* answered with nothing for this city */
     const prices = V.map((v) => night(v, key)).sort((a, b) => a - b), lo = Math.floor((prices[0] || 0) / 10) * 10, hi = Math.max(lo + 10, Math.ceil((prices[Math.floor(prices.length * .92)] || 10) / 10) * 10);
     const pmin = () => (p.pmin === "" ? lo : +p.pmin), pmax = () => (p.pmax === "" ? hi : +p.pmax);
     const area = () => { const a = String(p.area || "").split(",").map(Number); return a.length === 4 && a.every(Number.isFinite) ? a : null; };
@@ -380,7 +381,7 @@
     view$.innerHTML = `<div class="screen">
       <div class="rhead"><div><h1>${esc(meta.city)}</h1><p class="sub"><b>${C.dateRange(ci, co)}</b> · ${C.nightsBetween(ci, co)} nights · 2 adults, 1 room</p></div>
         <div class="row"><button class="btn ghost sm" id="refresh" type="button">${ICON.refresh} Refresh prices</button><button class="btn ghost sm" id="watchBtn" type="button" aria-pressed="${!(tr && tr.stopped)}">${ICON.bell} ${tr && tr.stopped ? "Resume checking" : "On Watch"}</button></div></div>
-      <div class="rmeta"><button class="pill ${okN < totN ? "warn" : "ok"}" id="srcBtn" type="button">${okN < totN ? ICON.warn : ICON.check} ${okN} of ${totN} sellers answered</button>
+      <div class="rmeta"><button class="pill ${okN + emptyN < totN ? "warn" : "ok"}" id="srcBtn" type="button">${okN + emptyN < totN ? ICON.warn : ICON.check} ${okN + emptyN} of ${totN} sellers answered${emptyN ? ` · ${emptyN} had nothing here` : ""}</button>
         <span class="pill ${stale ? "warn" : ""}">${ICON.clock} Prices as of ${when(when_)} · ${ago(when_)}</span><span class="pill">${V.length} places merged from ${meta.counts.rows} offers</span></div>
       ${isEarly ? `<div class="early glass">${ICON.warn}<div><b>Early results.</b> Only ${okN} of ${totN} sellers have answered so far, so prices may drop and more places will appear.</div><button class="btn sm" id="back2wait" type="button">Back to the wait</button></div>` : ""}
       ${stale && !isEarly ? `<div class="early glass">${ICON.clock}<div><b>These prices are ${ago(when_).replace(" ago", "")} old.</b> Hotel prices move. Refresh before you book.</div><button class="btn sm" id="refresh2" type="button">${ICON.refresh} Refresh</button></div>` : ""}
@@ -627,7 +628,8 @@
   /* ---------- the sources sheet ---------- */
   function sourcesModal(key, set) {
     const meta = DATA[key].meta, row = (s) => { const m = C.SRC[s.source] || { name: s.source }, ok = set.has(s.source) && s.ok, running = !s.ok && false;
-      return `<div class="srow ${ok ? "ok" : "bad"}">${C.logo(m.logo || m.name)}<div><b>${esc(m.name)}</b><small>${ok ? (m.sub ? esc(m.sub) + " · " : "") + `read in ${Math.round(s.secs || 0)} s` : esc(C.failReason(s.error, s.source)) + ". Its places and prices are missing from this list."}</small></div><span class="r">${ok ? `${s.rows} offers` : "No answer"}</span></div>`; };
+      const none = !ok && C.noListing(s.error);
+      return `<div class="srow ${ok ? "ok" : none ? "none" : "bad"}">${C.logo(m.logo || m.name)}<div><b>${esc(m.name)}</b><small>${ok ? (m.sub ? esc(m.sub) + " · " : "") + `read in ${Math.round(s.secs || 0)} s` : none ? "Answered: it has nothing listed for this city, so nothing is missing from this list." : esc(C.failReason(s.error, s.source)) + ". Its places and prices are missing from this list."}</small></div><span class="r">${ok ? `${s.rows} offers` : none ? "Nothing listed" : "No answer"}</span></div>`; };
     openModal(`<p class="small" style="margin:0">Every seller is read from a cloud server at the same time. A seller that does not answer is never retried against a block or a robot check.</p>
       <div class="group"><b>Used in this search · ${meta.sources.length}</b>${meta.sources.map(row).join("")}</div>
       <div class="group"><b>Not used in the cloud</b>${C.NOT_CLOUD.map((s) => `<div class="srow off">${C.logo(s.name)}<div><b>${esc(s.name)}</b><small>${esc(s.why)}</small></div><span class="r">${esc(s.tag)}</span></div>`).join("")}</div>`, { title: "Sellers in this search" });
