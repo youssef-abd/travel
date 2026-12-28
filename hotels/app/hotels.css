@@ -364,8 +364,10 @@ button.pill { transition: transform 90ms ease-out, background .2s; } button.pill
 .ph::before, .sl::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--bg) center / cover no-repeat; }
 .ph::after, .sl::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(10,12,22,.3); }
 .ph.hb::before, .sl.hb::before { inset: -24px; filter: blur(18px); }
+.sph .sl::before { inset: -28px; filter: blur(16px); }  /* the panel has only a few slides, so a real blur of a 120 px copy is cheap and not blocky */
 .card .ph { aspect-ratio: 4 / 3; border-radius: 26px 26px 0 0; }
-.sph { margin: -24px -24px 16px; aspect-ratio: 3 / 2; max-height: min(58vh, 480px); overflow: hidden; background: rgba(255,255,255,.06); border-radius: 30px 30px 0 0; }
+.gwrap { margin: -24px -24px 16px; }
+.sph { margin: 0; aspect-ratio: 4 / 3; max-height: min(38vh, 340px); overflow: hidden; background: rgba(255,255,255,.06); border-radius: 30px 30px 0 0; }
 .ph img, .sl img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .35s ease-out; } .ph img.ok, .sl img.ok { opacity: 1; }
 .sph.gal { position: relative; }
 /* wide cards: the photo takes the left side at the full height of the card, stacked on narrow screens */
@@ -384,7 +386,27 @@ button.pill { transition: transform 90ms ease-out, background .2s; } button.pill
 .mrow .tb { width: 40px; height: 40px; border-radius: 10px; } .shr .tb { width: 56px; height: 56px; border-radius: 14px; }
 .cph { height: 84px; margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.08); } .cph img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease-out; } .cph img.ok { opacity: 1; }
 .sheet:has(.sph) .hbtns button { background: rgba(18,20,30,.6); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-@media (prefers-reduced-motion: reduce) { .ph img, .sl img, .sug, .tb img, .cph img, .gal .gb { transition: none; } }
+/* a very long name (some sellers write it twice) gets a smaller size and stops at 4 lines, so the price card is not pushed off the first screen; the full name is in the tooltip */
+.sheet .shead h2.long, .sheet:has(.gwrap) .shead h2.long { font-size: 1.35rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* wide screens: the photo on the left, everything to decide on the right, so the price shows without scrolling. The photo is NOT sticky: the whole panel scrolls (his rule). */
+.gth { display: none; }
+@media (min-width: 900px) {
+  .sheet:has(.gwrap) { width: min(1080px, 100% - 48px); display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: 0 repeat(4, auto) 1fr; }
+  .sheet:has(.gwrap) .hbar { grid-column: 1 / -1; grid-row: 1; }
+  .sheet:has(.gwrap) .shead { display: contents; }
+  .sheet:has(.gwrap) .gwrap { grid-column: 1; grid-row: 2 / 7; align-self: start; margin: 0; padding: 16px 0 16px 16px; }
+  .sheet:has(.gwrap) .sph { aspect-ratio: 5 / 4; max-height: calc(90vh - 140px); border-radius: 22px; }
+  .sheet:has(.gwrap) .shead > :not(.gwrap) { grid-column: 2; padding-left: 28px; padding-right: 28px; }
+  .sheet:has(.gwrap) .shead .top { padding-top: 28px; padding-right: 92px; }
+  .sheet:has(.gwrap) .shead h2 { font-size: 2rem; }
+  .sheet:has(.gwrap) .sbody { grid-column: 2; padding: 14px 28px calc(28px + env(safe-area-inset-bottom)); }
+  .gth { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding: 3px; } .gth::-webkit-scrollbar { display: none; }
+  .gth button { flex: 0 0 auto; width: 68px; height: 52px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: rgba(255,255,255,.08); opacity: .6; outline: 2px solid transparent; outline-offset: 1px; cursor: pointer; transition: opacity .2s ease-out, outline-color .2s ease-out; }
+  .gth button.on { opacity: 1; outline-color: #fff; } .gth button:focus-visible { opacity: 1; outline-color: rgb(var(--acc)); }
+  .gth img { display: block; width: 100%; height: 100%; object-fit: cover; }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .gth button:hover { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ph img, .sl img, .sug, .tb img, .cph img, .gal .gb, .gth button { transition: none; } }
 
 
 /* ---- city suggestions ---- */
