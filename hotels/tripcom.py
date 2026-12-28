@@ -66,7 +66,7 @@ def parse(bodies, checkin, checkout, nights, adults):
     return rows
 
 
-ATTEMPTS, PAUSE = 3, 15
+ATTEMPTS, PAUSE = 2, 15
 
 
 def _attempt(cid, cname, checkin, checkout, nights, adults, scrolls):
