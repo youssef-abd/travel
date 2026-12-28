@@ -4,7 +4,7 @@ import os, re, sys, time
 from scrapling.fetchers import StealthyFetcher
 import tripcom
 
-city = sys.argv[1]; tag = "res_tc_" + re.sub(r"\W+", "_", city); log = []; resp = []
+city = sys.argv[1]; tag = "res_tc_" + re.sub(r"\W+", "_", city); log = []; resp = []; bodies = []
 
 
 def say(*a):
@@ -33,6 +33,8 @@ def act(page):
                 except Exception:
                     pass
                 resp.append((r.request.method, r.status, len(b), r.url.split("?")[0][-70:], b[:110].replace("\n", " ")))
+                if re.search(r"fetchHotelList|fetchDynamicRefreshList", r.url):
+                    bodies.append((r.url.split("?")[0][-40:], b))
         except Exception:
             pass
     page.on("response", on); time.sleep(8); snap(page, "a8s"); time.sleep(22); snap(page, "b30s")
@@ -53,4 +55,16 @@ except Exception as e:
     say("FETCH ERROR", type(e).__name__, str(e)[:200])
 for x in resp:
     say("RESP", x)
+import json
+for i, (u, b) in enumerate(bodies):
+    open(f"{tag}_body{i}.json", "w", encoding="utf-8").write(b)
+    try:
+        hl = json.loads(b)["data"]["hotelList"]
+        got = sum(1 for h in hl if (((h.get("roomInfo") or [{}])[0].get("priceInfo") or {}).get("price")))
+        hid = sum(1 for h in hl if (((h.get("roomInfo") or [{}])[0].get("priceInfo") or {}).get("isHiddenPrice")))
+        say("BODY", i, u, len(b), "hotels", len(hl), "with price", got, "hidden", hid, "first keys", sorted(hl[0].keys())[:8] if hl else "-")
+    except Exception as e:
+        say("BODY", i, u, len(b), "not a hotel list:", str(e)[:80])
+rows = tripcom.parse([b for _, b in bodies], "2027-06-10", "2027-06-12", 2, 2)
+say("PARSE rows:", len(rows), [(r["name"], r["price_total"]) for r in rows[:3]])
 open(f"{tag}.txt", "w", encoding="utf-8").write("\n".join(log))
