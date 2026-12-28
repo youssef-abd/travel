@@ -1,0 +1,59 @@
+name: hotels_job
+run-name: hotels job
+# The /hotels page starts this with ONLY a job id: the city and dates are fetched from the Worker (the repo is public), and every step is silent.
+on:
+  workflow_dispatch:
+    inputs:
+      job: { description: job id (the trip itself is fetched from the Worker, never put here), required: true }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q curl_cffi
+      - run: cd hotels && python hosted.py plan > /dev/null 2>&1
+  search:
+    needs: plan
+    name: ${{ matrix.src }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { src: xotelo, browser: "" }
+          - { src: hostelworld, browser: "" }
+          - { src: airbnb, browser: "" }
+          - { src: booking, browser: "1" }
+          - { src: agoda, browser: "1" }
+          - { src: tripcom, browser: "1" }
+          - { src: accor, browser: "1" }
+          - { src: hrs, browser: "1" }
+          - { src: trivago, browser: "1" }
+          - { src: expedia, browser: "1" }
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}", PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.browser }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q curl_cffi pyairbnb
+      - if: matrix.browser
+        uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - if: matrix.browser
+        run: pip install -q "scrapling[fetchers]" && scrapling install > /dev/null 2>&1
+      - run: cd hotels && xvfb-run -a python hosted.py run "${{ matrix.src }}" > /dev/null 2>&1
+  finish:
+    needs: [plan, search]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}", PYTHONIOENCODING: utf-8 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q curl_cffi
+      - run: cd hotels && python hosted.py finish > /dev/null 2>&1

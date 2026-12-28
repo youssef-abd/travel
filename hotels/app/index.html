@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d14">
+<meta name="robots" content="noindex">
+<title>Stay · find where to sleep</title>
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="hotels.css">
+</head>
+<body>
+<div class="wall"></div>
+<div class="app" id="app">
+  <header class="bar">
+    <a class="brand" href="#/"><i></i>Stay</a>
+    <nav class="tabs glass" id="tabs" aria-label="Sections"></nav>
+    <button class="demoBtn" id="setBtn" type="button" aria-expanded="false" aria-controls="settings"></button>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<nav class="dock" id="dock" aria-label="Sections"></nav>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <div class="shead" id="shead"></div>
+  <div class="sbody" id="sbody"></div>
+</section>
+<section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"></section>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script src="core.js"></script>
+<script src="hotels.js"></script>
+</body>
+</html>

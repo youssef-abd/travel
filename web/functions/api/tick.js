@@ -1,5 +1,6 @@
 import { J, okRunner } from "./_lib.js";
 import { createJob } from "./_job.js";
+import { hotelTick } from "./_hlib.js";
 // called hourly by .github/workflows/watch.yml: start a run for every saved trip that was not checked in the last 50 minutes and is not in the past
 export async function onRequestPost({ request, env }) {
   if (!okRunner(request, env)) return J({ error: "no" }, 401);
@@ -18,5 +19,6 @@ export async function onRequestPost({ request, env }) {
     }
     started++;
   }
-  return J({ ok: true, started });
+  let hotels = 0; try { hotels = await hotelTick(env); } catch {}
+  return J({ ok: true, started, hotels });
 }
