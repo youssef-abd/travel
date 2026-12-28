@@ -52,7 +52,7 @@ Rule that shapes everything: **the repo is public**. Trips, searches, prices his
 
 - Deploy: `bash web/deploy.sh` (copies page, logos, PWA, map, then `wrangler pages deploy`).
 - Run a workflow: `gh workflow run scout.yml` / `flights_scout.yml`; watch with `gh run watch <id>`.
-- Commits: generic identity `git -c user.name="travel-probe" -c user.email="noreply@users.noreply.github.com"`, message ends with the Co-Authored-By line.
+- Commits: use HIS GitHub no-reply identity `git -c user.name="Youssef Abdelmoumene" -c user.email="175399475+youssef-abd@users.noreply.github.com"` (NEVER `travel-probe <noreply@users.noreply.github.com>`: GitHub lists that address as a contributor called `noreply`; his request 2026-12-28). Message ends with the Co-Authored-By line. History was rewritten that day (see CLAUDE.md), so old commit ids no longer exist.
 - Housekeeping: downloads/screenshots only in `Travel/.tmp/<name>/`, deleted right after reading. (`Travel/dl` and `Travel/dl2` are old leftovers, not mine to delete unasked.)
 
 ## 5. Alerts: how a deal is decided
