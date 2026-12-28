@@ -5,6 +5,11 @@
   const C = window.Core, { esc, eur, ICON } = C, DATA = {};
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  /* map background: OpenFreeMap vector tiles drawn by MapLibre (free, no key, commercial use allowed with credit); the page keeps its own gestures and price pins on top */
+  const MSTY = { streets: "https://tiles.openfreemap.org/styles/bright", dark: "https://tiles.openfreemap.org/styles/fiord" };
+  const MATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · Data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
+  let glP = null, glLive = null;
+  const glLoad = () => glP || (glP = new Promise((res, rej) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "vendor/maplibre-gl.css"; document.head.appendChild(l); const sc = document.createElement("script"); sc.src = "vendor/maplibre-gl.js"; sc.onload = () => res(window.maplibregl); sc.onerror = () => { glP = null; rej(new Error("maplibre")); }; document.head.appendChild(sc); }));
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const demo = { scenario: "normal" };
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -265,13 +270,13 @@
   }
 
   /* ================= RESULTS ================= */
-  const DEF = { cat: "all", sort: "price", q: "", pmin: "", pmax: "", rmin: "0", smin: "0", multi: "0", beds: "1", place: "", km: "0", view: "list", free: "0" };
+  const DEF = { cat: "all", sort: "price", q: "", pmin: "", pmax: "", rmin: "0", smin: "0", multi: "0", beds: "1", place: "", km: "0", area: "", view: "list", free: "0" };
   function results(key, q0) {
     const meta = DATA[key].meta, nights = meta.nights, L = lastFor(key), tr = trackOf(key);
     const isEarly = false;
     const set = L && L.okIds ? new Set(L.okIds) : allOk(key);
     const V = views(key, set); const p = { ...DEF, ...q0 }; let limit = 24, M = null;
-    const FK = ["cat", "pmin", "pmax", "rmin", "smin", "multi", "beds", "q", "km", "free"];
+    const FK = ["cat", "pmin", "pmax", "rmin", "smin", "multi", "beds", "q", "km", "area", "free"];
     if (tr && !FK.some((k) => k in q0)) { const c = tr.choices; if (c.types.length < 3) p.cat = c.types.join(","); if (c.maxPrice) p.pmax = String(c.maxPrice); if (+c.minRating) p.rmin = String(c.minRating); }
     markSeen(key); store.set("hotels.last", key);
     const ci = tr.in, co = tr.out;
@@ -279,8 +284,10 @@
     const okN = set.size, totN = meta.sources.length, shortIds = new Set(shortOf(key));
     const prices = V.map((v) => night(v, key)).sort((a, b) => a - b), lo = Math.floor((prices[0] || 0) / 10) * 10, hi = Math.max(lo + 10, Math.ceil((prices[Math.floor(prices.length * .92)] || 10) / 10) * 10);
     const pmin = () => (p.pmin === "" ? lo : +p.pmin), pmax = () => (p.pmax === "" ? hi : +p.pmax);
+    const area = () => { const a = String(p.area || "").split(",").map(Number); return a.length === 4 && a.every(Number.isFinite) ? a : null; };
+    const inArea = (v) => { const a = area(); return !a || (v.lat != null && v.lng != null && v.lng >= a[0] && v.lng <= a[2] && v.lat >= a[1] && v.lat <= a[3]); };
     const filt = (ignorePrice) => V.filter((v) => (!CS() || CS().has(v.category)) && (!p.q || v.name.toLowerCase().includes(p.q.toLowerCase())) && (ignorePrice || ((p.pmin === "" || night(v, key) >= +p.pmin) && (p.pmax === "" || +p.pmax >= hi || night(v, key) <= +p.pmax)))
-      && (!+p.rmin || (v.rating || 0) >= +p.rmin) && (!+p.smin || (v.stars || 0) >= +p.smin) && (p.multi !== "1" || v.n >= 2) && (p.beds === "1" || v.best_basis !== "bed") && (!+p.km || (centreKm(v) != null && centreKm(v) <= +p.km)));
+      && (!+p.rmin || (v.rating || 0) >= +p.rmin) && (!+p.smin || (v.stars || 0) >= +p.smin) && (p.multi !== "1" || v.n >= 2) && (p.beds === "1" || v.best_basis !== "bed") && (!+p.km || (centreKm(v) != null && centreKm(v) <= +p.km)) && inArea(v));
     const CS = () => (p.cat === "all" ? null : new Set(p.cat.split(",")));
     const centreKm = (v) => (v.lat != null && v.lng != null && meta.place && meta.place.lat != null ? km(meta.place.lat, meta.place.lon, v.lat, v.lng) : null);
     const SORTS = { price: "cheapest first", priceDesc: "most expensive first", rating: "best rated first", reviews: "most reviewed first", sources: "most compared first", centre: "closest to the centre first" }, GR = () => p.sort === "price" || p.sort === "priceDesc";
@@ -305,8 +312,10 @@
       <div class="chipsRow" id="chips"></div>
       <div class="count" id="count"></div>
       <div class="grid" id="grid"></div><div class="more" id="more"></div>
-      <div class="mapbox glass" id="mapbox" hidden><div class="mapw"><div class="mapc" id="mapc" tabindex="0" role="application" aria-label="Map of the places. Drag to move, hold Ctrl and scroll to zoom, or use the plus and minus keys. The list beside it has the same places."><div class="tiles" id="tiles"></div><div class="pins" id="pins"></div></div>
-        <div class="mctl"><button id="mzi" type="button" aria-label="Zoom in">${ICON.plus}</button><button id="mzo" type="button" aria-label="Zoom out">${ICON.minus}</button><button id="mhome" type="button" aria-label="Show all places">${ICON.home}</button></div><span class="mattr">Map: Esri, HERE, Garmin, © OpenStreetMap contributors</span><span class="mhint">Ctrl + scroll to zoom</span></div>
+      <div class="mapbox glass" id="mapbox" hidden><div class="mapw"><div class="mapc" id="mapc" tabindex="0" role="application" aria-label="Map of the places. Drag to move, hold Ctrl and scroll to zoom, or use the plus and minus keys. The list beside it has the same places."><div class="gl" id="gl"></div><div class="tiles" id="tiles"></div><div class="pins" id="pins"></div></div>
+        <div class="mctl"><button id="mzi" type="button" aria-label="Zoom in">${ICON.plus}</button><button id="mzo" type="button" aria-label="Zoom out">${ICON.minus}</button><button id="mhome" type="button" aria-label="Show all places">${ICON.home}</button></div><form class="mgo glass" id="mgo" role="search"><label class="sr" for="mgoq">Go to a district</label>${ICON.search}<input id="mgoq" type="search" placeholder="Go to a district or street" autocomplete="off" enterkeyhint="go"></form>
+          <div class="mstyle seg glass" id="mstyle" role="group" aria-label="Map style" hidden></div><span class="mfocus glass" id="mfocus" hidden></span><button class="btn sm marea" id="marea" type="button" hidden>${ICON.map} Search this area</button>
+          <span class="mattr" id="mattr">Map: Esri, HERE, Garmin, © OpenStreetMap contributors</span><span class="mhint">Ctrl + scroll to zoom</span></div>
         <div class="mlist" id="mlist" aria-label="Places in view"></div></div><p class="hint" id="mnote" hidden style="margin:12px 2px 0"></p>
       <p class="hint" style="margin:30px 2px 0;max-width:62ch">No photos, address or cancellation terms yet: the sellers' search lists do not carry them, so open the seller to check before you book.</p></div>`;
 
@@ -328,10 +337,10 @@
       $("#more").innerHTML = l.length > limit ? `<button class="btn ghost" id="moreBtn" type="button">Show ${Math.min(24, l.length - limit)} more · ${l.length - limit} left</button>` : ""; const mb = $("#moreBtn"); if (mb) mb.addEventListener("click", () => { limit += 24; paint(); });
       const chips = []; const add = (label, fn) => chips.push([label, fn]);
       if (p.q) add(`Search: ${p.q}`, () => { p.q = ""; $("#q").value = ""; }); if (p.pmin !== "" || (p.pmax !== "" && +p.pmax < hi)) add(p.pmin === "" ? `Up to ${eur(pmax()).replace(/\u00a0€/, "")} € / night` : `${eur(pmin()).replace(/\u00a0€/, "")}–${+p.pmax >= hi || p.pmax === "" ? "any" : eur(pmax()).replace(/\u00a0€/, "")} € / night`, () => { p.pmin = ""; p.pmax = ""; });
-      if (+p.rmin) add(`Rating ${p.rmin}+`, () => p.rmin = "0"); if (+p.smin) add(`${p.smin}+ stars`, () => p.smin = "0"); if (p.multi === "1") add("2+ sellers", () => p.multi = "0"); if (p.beds !== "1") add("No dorm beds", () => p.beds = "1"); if (+p.km) add(`Within ${p.km} km of the centre`, () => p.km = "0");
+      if (+p.rmin) add(`Rating ${p.rmin}+`, () => p.rmin = "0"); if (+p.smin) add(`${p.smin}+ stars`, () => p.smin = "0"); if (p.multi === "1") add("2+ sellers", () => p.multi = "0"); if (p.beds !== "1") add("No dorm beds", () => p.beds = "1"); if (+p.km) add(`Within ${p.km} km of the centre`, () => p.km = "0"); if (area()) add("This map area", () => p.area = "");
       $("#chips").innerHTML = chips.map(([t], i) => `<span class="fchip">${esc(t)}<button type="button" data-ci="${i}" aria-label="Remove filter ${esc(t)}">${ICON.close}</button></span>`).join("") + (chips.length > 1 ? '<button class="linkbtn" id="clrAll" type="button">Clear all</button>' : "");
       $$("[data-ci]").forEach((b) => b.addEventListener("click", () => { chips[+b.dataset.ci][1](); limit = 24; sync(); paint(); })); const ca = $("#clrAll"); if (ca) ca.addEventListener("click", () => { Object.assign(p, DEF, { cat: p.cat, view: p.view }); p.q = ""; $("#q").value = ""; limit = 24; sync(); paint(); });
-      const fc = $("#fcount"), n = chips.filter((c) => !/^Search/.test(c[0])).length; fc.hidden = !n; fc.textContent = n; applyView(l); return l.length;
+      const fc = $("#fcount"), n = chips.filter((c) => !/^(Search|This map area)/.test(c[0])).length; fc.hidden = !n; fc.textContent = n; applyView(l); return l.length;
     };
     typeBar();
     { const so = $("#sort"); so.value = by[p.sort] ? p.sort : "price"; so.addEventListener("change", () => { p.sort = so.value; limit = 24; sync(); paint(); }); }
@@ -358,6 +367,7 @@
     }
 
     /* ---- the map: same ideas as the job desk (drag with momentum, pinch / Ctrl+scroll / buttons, bubbles that merge when they overlap) ---- */
+    const U0 = (x, y) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 256))) * 180 / Math.PI, x / 256 * 360 - 180];
     const W0 = (lat, lon) => { const sn = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * 256, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * 256]; };
     const ctrW = meta.place && meta.place.lat != null ? W0(meta.place.lat, meta.place.lon) : null;
     function applyView(l) {
@@ -384,12 +394,12 @@
       M.tw = requestAnimationFrame(step);
     }
     function mapDraw() { if (!M || M.dirty) return; M.dirty = true; requestAnimationFrame(() => { if (!M) return; M.dirty = false; if (M.el.isConnected) drawNow(); }); }
-    function zoomAt(sx, sy, dz) { const z1 = Math.max(2, Math.min(18, M.z + dz)), wx = M.cx + (sx - M.W / 2) / 2 ** M.z, wy = M.cy + (sy - M.H / 2) / 2 ** M.z; M.z = z1; M.cx = wx - (sx - M.W / 2) / 2 ** z1; M.cy = wy - (sy - M.H / 2) / 2 ** z1; mapDraw(); }
+    function zoomAt(sx, sy, dz) { touchMap(); const z1 = Math.max(2, Math.min(18, M.z + dz)), wx = M.cx + (sx - M.W / 2) / 2 ** M.z, wy = M.cy + (sy - M.H / 2) / 2 ** M.z; M.z = z1; M.cx = wx - (sx - M.W / 2) / 2 ** z1; M.cy = wy - (sy - M.H / 2) / 2 ** z1; mapDraw(); }
     function drawNow() {
       const S = M; if (!S || !S.W || !S.H) return; const sc = 2 ** S.z, Zt = Math.max(1, Math.min(16, Math.round(S.z))), k = 2 ** (S.z - Zt), ts = 256 * k, tw = 256 / 2 ** Zt, n = 2 ** Zt;
       const left = S.cx - S.W / 2 / sc, right = S.cx + S.W / 2 / sc, top = S.cy - S.H / 2 / sc, bot = S.cy + S.H / 2 / sc;
       const i0 = Math.floor(left / tw), i1 = Math.floor(right / tw), j0 = Math.max(0, Math.floor(top / tw)), j1 = Math.min(n - 1, Math.floor(bot / tw)), need = new Set(), host = $("#tiles");
-      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const ii = ((i % n) + n) % n, kk = `${Zt}/${i}/${j}`; need.add(kk); let im = S.tiles.get(kk);
+      if (S.useGL) glSync(S); else for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const ii = ((i % n) + n) % n, kk = `${Zt}/${i}/${j}`; need.add(kk); let im = S.tiles.get(kk);
         if (!im) { im = document.createElement("div"); im.className = "tl"; im.style.zIndex = Zt * 2; const url = (l) => `https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_${l}/MapServer/tile/${Zt}/${j}/${ii}`;
           [["Base", 0], ["Reference", 1]].forEach(([l, up]) => { const g = new Image(); g.alt = ""; g.draggable = false; g.decoding = "async"; g.src = url(l); g.onerror = () => { g.style.visibility = "hidden"; }; if (up) g.style.opacity = ".9"; im.appendChild(g); });
           host.appendChild(im); S.tiles.set(kk, im); }
@@ -398,16 +408,42 @@
       const R = 44, vis = []; S.sorted.forEach((q) => { const sx = (q.x - S.cx) * sc + S.W / 2, sy = (q.y - S.cy) * sc + S.H / 2; if (sx > -30 && sx < S.W + 30 && sy > -30 && sy < S.H + 30) vis.push({ q, sx, sy }); });
       const cl = []; vis.forEach((a) => { let h = null; for (const c of cl) if (Math.abs(c.sx - a.sx) < R && Math.abs(c.sy - a.sy) < R * .8) { h = c; break; } if (h) h.m.push(a); else cl.push({ sx: a.sx, sy: a.sy, m: [a] }); });
       /* second pass: bubbles that still overlap on screen merge too, so nothing sits on top of anything */
-      const rad = (c) => (c.m.length === 1 ? 28 : (42 + Math.min(22, Math.log2(c.m.length) * 6)) / 2), cen = (c) => [c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, c.m.reduce((t, a) => t + a.sy, 0) / c.m.length];
+      const rad = (c) => (c.m.length === 1 ? 28 : (36 + Math.min(20, Math.log2(c.m.length) * 5)) / 2), cen = (c) => [c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, c.m.reduce((t, a) => t + a.sy, 0) / c.m.length];
       for (let again = true, g = 0; again && g < 6; g++) { again = false; for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { const x = cen(cl[i]), y = cen(cl[j]); if (Math.hypot(x[0] - y[0], x[1] - y[1]) < (rad(cl[i]) + rad(cl[j])) * .9) { cl[i].m.push(...cl[j].m); cl[i].m.sort((u, v) => u.q.n - v.q.n); cl.splice(j, 1); j--; again = true; } } }
       S.cl = cl;
       let html = ""; if (ctrW) { const x = (ctrW[0] - S.cx) * sc + S.W / 2, y = (ctrW[1] - S.cy) * sc + S.H / 2; if (x > -20 && x < S.W + 20 && y > -20 && y < S.H + 20) html += `<span class="mk ctr" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-hidden="true"><i>Centre</i></span>`; }
+      if (S.focus) { const f = S.focus; let x0 = (f.x0 - S.cx) * sc + S.W / 2, y0 = (f.y0 - S.cy) * sc + S.H / 2, x1 = (f.x1 - S.cx) * sc + S.W / 2, y1 = (f.y1 - S.cy) * sc + S.H / 2; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; if (x1 - x0 < 46) { x0 = mx - 23; x1 = mx + 23; } if (y1 - y0 < 46) { y0 = my - 23; y1 = my + 23; }
+        html += `<span class="mfr" style="left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px" aria-hidden="true"><i>${esc(f.name)}</i></span>`; }
       cl.forEach((c, i) => { const mn = c.m[0].q.n;
         if (c.m.length === 1) { const v = c.m[0].q.v; html += `<button class="mk pr" type="button" tabindex="-1" style="left:${c.sx.toFixed(1)}px;top:${c.sy.toFixed(1)}px;--c:var(--${v.category})" data-id="${v.id}" aria-label="${esc(v.name)}, ${eur(mn)} a night">${eur(mn)}</button>`; }
-        else { const px = c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, py = c.m.reduce((t, a) => t + a.sy, 0) / c.m.length, sz = Math.round(42 + Math.min(22, Math.log2(c.m.length) * 6)); html += `<button class="mk cl" type="button" tabindex="-1" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;--s:${sz}px" data-cl="${i}" aria-label="${c.m.length} places from ${eur(mn)} a night. Zoom in"><b>${c.m.length}</b><small>${eur(mn)}</small></button>`; } });
+        else { const px = c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, py = c.m.reduce((t, a) => t + a.sy, 0) / c.m.length, sz = Math.round(36 + Math.min(20, Math.log2(c.m.length) * 5)); html += `<button class="mk cl" type="button" tabindex="-1" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;--s:${sz}px" data-cl="${i}" aria-label="${c.m.length} places from ${eur(mn)} a night. Zoom in"><b>${c.m.length}</b><small>${eur(mn)}</small></button>`; } });
       if (S.html !== html) { S.html = html; $("#pins").innerHTML = html; }
       clearTimeout(S.lt); S.lt = setTimeout(mapList, 140);
     }
+    function glSync(S) { const g = S.gl; if (!g) return; const ll = U0(S.cx, S.cy); g.jumpTo({ center: [ll[1], ll[0]], zoom: S.z - 1 }); if (g.redraw) g.redraw(); }
+    function glStart(S) {
+      const sk = store.get("hotels.mapstyle", "streets"); S.styleKey = MSTY[sk] ? sk : "streets";
+      glLoad().then((ml) => { if (!S.el.isConnected) return; if (glLive) { try { glLive.remove(); } catch {} glLive = null; }
+        let g; try { g = new ml.Map({ container: $("#gl"), style: MSTY[S.styleKey], center: [0, 0], zoom: 1, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, window.devicePixelRatio || 1), maxPitch: 0, renderWorldCopies: false }); } catch { return; }
+        glLive = g; let up = false;
+        g.on("load", () => { up = true; S.gl = g; S.useGL = true; $("#tiles").hidden = true; $("#mstyle").hidden = false; S.el.classList.toggle("lt", S.styleKey === "streets"); $("#mattr").innerHTML = MATTR; drawNow(); });
+        g.on("error", () => { if (!up) { try { g.remove(); } catch {} if (glLive === g) glLive = null; } }); }).catch(() => {});
+    }
+    async function geocode(q) {
+      const pts = V.filter((v) => v.lat != null && v.lng != null); let vb = "";
+      if (pts.length) { const la = pts.map((v) => v.lat), lo = pts.map((v) => v.lng), px = .05; vb = [Math.min(...lo) - px, Math.max(...la) + px, Math.max(...lo) + px, Math.min(...la) - px].join(","); }
+      const base = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q=";
+      for (const url of [vb && `${base}${encodeURIComponent(q)}&viewbox=${vb}&bounded=1`, `${base}${encodeURIComponent(q + ", " + meta.city)}`].filter(Boolean)) { try { const r = await fetch(url); if (!r.ok) continue; const j = await r.json(); if (j && j[0]) return j[0]; } catch {} }
+      return null;
+    }
+    async function goDistrict(S, q) {
+      const r = await geocode(q); if (!r) { toast(`Could not find "${q}" near ${meta.city}`); return; }
+      const bb = (r.boundingbox || []).map(Number), ok = bb.length === 4 && bb.every(Number.isFinite), a = ok ? W0(bb[1], bb[2]) : W0(+r.lat, +r.lon), b = ok ? W0(bb[0], bb[3]) : a, nm = String(r.name || r.display_name || q).split(",")[0];
+      const bw = Math.max(b[0] - a[0], 1e-7), bh = Math.max(b[1] - a[1], 1e-7), pad = 64, z = Math.max(12, Math.min(16.5, Math.log2(Math.min((S.W - pad * 2) / bw, (S.H - pad * 2) / bh))));
+      S.focus = { name: nm, x0: a[0], y0: a[1], x1: b[0], y1: b[1] }; const fc = $("#mfocus"); fc.hidden = false; fc.innerHTML = `<b>${esc(nm)}</b><button type="button" aria-label="Clear ${esc(nm)}">${ICON.close}</button>`;
+      fc.querySelector("button").onclick = () => { S.focus = null; fc.hidden = true; mapDraw(); }; mapGo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, true); touchMap();
+    }
+    const touchMap = () => { const b = $("#marea"); if (b && M) b.hidden = false; };
     function mapList() {
       if (!M || !M.el.isConnected) return; const S = M, sc = 2 ** S.z, inV = S.pts.filter((q) => { const sx = (q.x - S.cx) * sc + S.W / 2, sy = (q.y - S.cy) * sc + S.H / 2; return sx >= 0 && sx <= S.W && sy >= 0 && sy <= S.H; });
       const ord = sort(inV.map((q) => q.v)), show = ord.slice(0, 40);
@@ -415,14 +451,14 @@
     }
     function mapInit() {
       const el = $("#mapc"), S = { el, cx: 128, cy: 128, z: 2, W: el.clientWidth, H: el.clientHeight, pts: [], sorted: [], tiles: new Map(), cl: [], fitted: false, dirty: false, hinted: false, need: new Set(), tw: 0, mo: 0 };
-      new ResizeObserver(() => { S.W = el.clientWidth; S.H = el.clientHeight; if (S.W && S.H) { if (!S.fitted && S.pts.length) { M = S; mapFit(false); } mapDraw(); } }).observe(el);
+      new ResizeObserver(() => { S.W = el.clientWidth; S.H = el.clientHeight; if (S.gl) S.gl.resize(); if (S.W && S.H) { if (!S.fitted && S.pts.length) { M = S; mapFit(false); } mapDraw(); } }).observe(el);
       const pos = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, ptrs = new Map(); let drag = null, pinch = null;
       el.addEventListener("pointerdown", (e) => { cancelAnimationFrame(S.tw); cancelAnimationFrame(S.mo); ptrs.set(e.pointerId, pos(e));
         if (ptrs.size === 1) drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, hist: [] }; else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: S.z }; drag = null; } });
       el.addEventListener("pointermove", (e) => { if (!ptrs.has(e.pointerId)) return; const ps = pos(e), prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, ps);
         if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.z + Math.log2(Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d) - S.z); return; }
         if (!drag || e.pointerId !== drag.id) return; if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
-        if (!drag.moved) { drag.moved = true; try { el.setPointerCapture(e.pointerId); } catch {} el.classList.add("drag"); }
+        if (!drag.moved) { drag.moved = true; touchMap(); try { el.setPointerCapture(e.pointerId); } catch {} el.classList.add("drag"); }
         const dx = ps[0] - prev[0], dy = ps[1] - prev[1], now = performance.now(); S.cx -= dx / 2 ** S.z; S.cy -= dy / 2 ** S.z; drag.hist.push([now, dx, dy]); while (drag.hist.length && now - drag.hist[0][0] > 90) drag.hist.shift(); mapDraw(); });
       const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
         if (drag && e.pointerId === drag.id) { const d = drag; drag = null; el.classList.remove("drag");
@@ -430,15 +466,20 @@
             const f = (now) => { const dt = Math.min(40, now - last); last = now; S.cx -= vx * dt / 2 ** S.z; S.cy -= vy * dt / 2 ** S.z; const dm = Math.pow(.94, dt / 16); vx *= dm; vy *= dm; drawNow(); if (Math.hypot(vx, vy) > .03) S.mo = requestAnimationFrame(f); }; S.mo = requestAnimationFrame(f); } } };
       el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
       el.addEventListener("wheel", (e) => { if (!(e.ctrlKey || e.metaKey)) { if (!S.hinted) { S.hinted = true; toast("Hold Ctrl and scroll to zoom the map"); } return; } e.preventDefault(); const [sx, sy] = pos(e); zoomAt(sx, sy, -e.deltaY * .012); }, { passive: false });
-      el.addEventListener("dblclick", (e) => { if (e.target.closest(".mk")) return; const [sx, sy] = pos(e); mapGo(S.cx + (sx - S.W / 2) / 2 ** S.z, S.cy + (sy - S.H / 2) / 2 ** S.z, S.z + 1, true); });
-      el.addEventListener("keydown", (e) => { const st = 80 / 2 ** S.z; if (e.key === "ArrowLeft") S.cx -= st; else if (e.key === "ArrowRight") S.cx += st; else if (e.key === "ArrowUp") S.cy -= st; else if (e.key === "ArrowDown") S.cy += st;
+      el.addEventListener("dblclick", (e) => { if (e.target.closest(".mk")) return; touchMap(); const [sx, sy] = pos(e); mapGo(S.cx + (sx - S.W / 2) / 2 ** S.z, S.cy + (sy - S.H / 2) / 2 ** S.z, S.z + 1, true); });
+      el.addEventListener("keydown", (e) => { const st = 80 / 2 ** S.z; if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "=", "-"].includes(e.key)) touchMap(); if (e.key === "ArrowLeft") S.cx -= st; else if (e.key === "ArrowRight") S.cx += st; else if (e.key === "ArrowUp") S.cy -= st; else if (e.key === "ArrowDown") S.cy += st;
         else if (e.key === "+" || e.key === "=") return void (mapGo(S.cx, S.cy, S.z + 1, true), e.preventDefault()); else if (e.key === "-") return void (mapGo(S.cx, S.cy, S.z - 1, true), e.preventDefault()); else if (e.key === "0" || e.key === "Home") return void (mapFit(true), e.preventDefault()); else return; e.preventDefault(); mapDraw(); });
-      $("#mzi").addEventListener("click", () => mapGo(S.cx, S.cy, S.z + 1, true)); $("#mzo").addEventListener("click", () => mapGo(S.cx, S.cy, S.z - 1, true)); $("#mhome").addEventListener("click", () => mapFit(true));
+      $("#mzi").addEventListener("click", () => { touchMap(); mapGo(S.cx, S.cy, S.z + 1, true); }); $("#mzo").addEventListener("click", () => { touchMap(); mapGo(S.cx, S.cy, S.z - 1, true); }); $("#mhome").addEventListener("click", () => { $("#marea").hidden = true; mapFit(true); });
       $("#pins").addEventListener("click", (e) => { const b = e.target.closest(".mk"); if (!b) return;
         if (b.dataset.id) { const v = V.find((x) => x.id === b.dataset.id); if (v) { p.place = v.id; sync(); openSheet(v, b, false); } }
-        else if (b.dataset.cl != null) { const c = S.cl[+b.dataset.cl]; if (!c) return; const xs = c.m.map((a) => a.q.x), ys = c.m.map((a) => a.q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = 70, bw = Math.max(x1 - x0, 1e-7), bh = Math.max(y1 - y0, 1e-7);
+        else if (b.dataset.cl != null) { const c = S.cl[+b.dataset.cl]; if (!c) return; touchMap(); const xs = c.m.map((a) => a.q.x), ys = c.m.map((a) => a.q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = 70, bw = Math.max(x1 - x0, 1e-7), bh = Math.max(y1 - y0, 1e-7);
           mapGo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(17, Math.max(S.z + 1, Math.log2(Math.min((S.W - pad * 2) / bw, (S.H - pad * 2) / bh)))), true); } });
       $("#mlist").addEventListener("click", (e) => { const b = e.target.closest(".mrow"); if (!b) return; const v = V.find((x) => x.id === b.dataset.id); if (v) { p.place = v.id; sync(); openSheet(v, b, e.detail === 0); } });
+      $("#mgo").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#mgoq").value.trim(); if (q) goDistrict(S, q); });
+      $("#marea").addEventListener("click", () => { const sc = 2 ** S.z, a = U0(S.cx - S.W / 2 / sc, S.cy - S.H / 2 / sc), b = U0(S.cx + S.W / 2 / sc, S.cy + S.H / 2 / sc);
+        p.area = [a[1], b[0], b[1], a[0]].map((x) => x.toFixed(4)).join(","); limit = 24; $("#marea").hidden = true; sync(); paint(); });
+      segment($("#mstyle"), [["streets", "Streets"], ["dark", "Dark"]], store.get("hotels.mapstyle", "streets") === "dark" ? "dark" : "streets", (v) => { S.styleKey = v; store.set("hotels.mapstyle", v); S.el.classList.toggle("lt", v === "streets"); if (S.gl) S.gl.setStyle(MSTY[v]); });
+      glStart(S);
       return S;
     }
 

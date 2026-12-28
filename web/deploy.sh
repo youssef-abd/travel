@@ -12,4 +12,6 @@ cp ../app/routes.json public/routes.json
 mkdir -p public/hotels/logos
 cp ../hotels/app/index.html ../hotels/app/hotels.css ../hotels/app/core.js ../hotels/app/hotels.js public/hotels/
 cp ../hotels/app/logos/*.png public/hotels/logos/
+mkdir -p public/hotels/vendor
+cp ../hotels/app/vendor/* public/hotels/vendor/
 npx --yes wrangler pages deploy public --project-name travelsearch --branch main --commit-dirty=true
