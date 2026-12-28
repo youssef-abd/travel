@@ -1,12 +1,12 @@
 import { J, okKey } from "./_lib.js";
-import { TRACK_SQL, trackOut, createHJob, used, spend, cap, cleanChoices, getSettings, STALE } from "./_hlib.js";
+import { TRACK_SQL, trackOut, createHJob, cleanChoices, getSettings, STALE } from "./_hlib.js";
 // GET -> {tracks, budget, settings} | POST ?id=&op=stop|resume|now|seen | POST ?settings=1 (json) | DELETE ?id=
 export async function onRequest({ request, env }) {
   if (!okKey(request, env)) return J({ error: "key" }, 401);
   const url = new URL(request.url), id = url.searchParams.get("id") || "", now = Math.floor(Date.now() / 1000);
   if (request.method === "GET") {
     const { results } = await env.DB.prepare(TRACK_SQL + " ORDER BY t.created").all();
-    return J({ tracks: results.map(r => trackOut(r, now)), budget: { used: await used(env), cap: cap(env) }, settings: await getSettings(env), now: now * 1000 });
+    return J({ tracks: results.map(r => trackOut(r, now)), settings: await getSettings(env), now: now * 1000 });
   }
   if (request.method === "DELETE") {
     const t = await env.DB.prepare("SELECT last_job, ok_job FROM htracks WHERE id = ?").bind(id).first();
@@ -29,8 +29,6 @@ export async function onRequest({ request, env }) {
     await env.DB.prepare("UPDATE htracks SET last_t = ? WHERE id = ?").bind(now - 365 * 86400, id).run();  // due at the next hourly tick
   } else if (op === "now") {
     if (row.jstage && row.jstage !== "done" && now - row.jt < STALE) return J({ ok: true, job: row.last_job, already: true });
-    if ((await used(env)) >= cap(env)) return J({ error: `Daily limit reached: ${cap(env)} of ${cap(env)} runs used` }, 429);
-    await spend(env);
     const r = await createHJob(env, id);
     return r.error ? J({ error: r.error }, 502) : J({ ok: true, job: r.id });
   } else return J({ error: "op" }, 400);

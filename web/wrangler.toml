@@ -12,5 +12,4 @@ REPO = "youssef-abd/travel"
 WORKFLOW = "trip.yml"
 DAILY_CAP = "20"
 HOTELS_WORKFLOW = "hotels_job.yml"
-HOTELS_CAP = "20"
 # secrets (wrangler pages secret put): GH_TOKEN (fine-grained, Actions write on the repo only), ACCESS_KEY (the page asks for it once), RUNNER_SECRET (same value as the repo secret)

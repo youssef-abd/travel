@@ -1,5 +1,5 @@
 import { J, okKey, rid } from "./_lib.js";
-import { cleanTrip, createHJob, used, spend, cap, norm, MAX_TRACKS, STALE } from "./_hlib.js";
+import { cleanTrip, createHJob, norm, MAX_TRACKS, STALE } from "./_hlib.js";
 // Search button: POST json {city, checkin, checkout, choices}. Makes (or restarts) the tracked search and starts the first check. The trip is stored here, never in a workflow input.
 export async function onRequestPost({ request, env }) {
   if (!okKey(request, env)) return J({ error: "key" }, 401);
@@ -13,10 +13,8 @@ export async function onRequestPost({ request, env }) {
     const j = await env.DB.prepare("SELECT stage, t FROM hjobs WHERE id = ?").bind(track.last_job).first();
     if (j && j.stage !== "done" && now - j.t < STALE) { await env.DB.prepare("UPDATE htracks SET choices = ?, active = 1, ended = 0 WHERE id = ?").bind(JSON.stringify(t.choices), track.id).run(); return J({ ok: true, track: track.id, job: track.last_job, already: true }); }
   }
-  if ((await used(env)) >= cap(env)) return J({ error: `You have used all ${cap(env)} runs for today. The count starts again tomorrow.` }, 429);
   if (track) await env.DB.prepare("UPDATE htracks SET choices = ?, active = 1, ended = 0, err = NULL WHERE id = ?").bind(JSON.stringify(t.choices), track.id).run();
   else { track = { id: rid().slice(0, 10) }; await env.DB.prepare("INSERT INTO htracks (id, city, checkin, checkout, choices, created) VALUES (?, ?, ?, ?, ?, ?)").bind(track.id, t.city, t.checkin, t.checkout, JSON.stringify(t.choices), now).run(); }
-  await spend(env);
   const r = await createHJob(env, track.id);
   return r.error ? J({ error: r.error, track: track.id }, 502) : J({ ok: true, track: track.id, job: r.id });
 }

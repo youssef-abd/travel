@@ -77,12 +77,11 @@
   const lastKey = () => { const k = store.get("hotels.last", null); return k && trackOf(k) && trackOf(k).okIds ? k : (TR.find((t) => t.okIds) || {}).key || null; };
   const lastFor = (key) => { const t = trackOf(key); return t && t.okIds ? { key, in: t.in, out: t.out, okIds: t.okIds, at: t.lastAt, scenario: "run" } : null; };
 
-  /* ---------- settings (defaults for new searches, kept by the Worker), tracked searches, the daily budget ---------- */
-  const ALL_TYPES = ["hotel", "hostel", "apartment"]; let BUDGET = 20;
+  /* ---------- settings (defaults for new searches, kept by the Worker), tracked searches ---------- */
+  const ALL_TYPES = ["hotel", "hostel", "apartment"];
   const SET0 = { types: ALL_TYPES, maxPrice: "", minRating: 0, every: 12, notify: true, quiet: true };
-  let SET = { ...SET0 }, BUD = { used: 0, cap: 20 }, TR = [];
+  let SET = { ...SET0 }, TR = [];
   const settings = () => SET;
-  const budget = () => BUD.used;
   const tracks = () => TR;
   const trackOf = (key) => TR.find((t) => t.key === key);
   const patchTrack = (key, fn) => { const t = trackOf(key); if (t) fn(t); return t; };
@@ -265,7 +264,6 @@
       if (!a || !b) return fail("Pick a check-in and a check-out date.", !a ? "fi" : "fo");
       if (a < today()) return fail("Check-in is in the past.", "fi");
       if (b <= a) return fail("Check-out must be after check-in.", "fo");
-      if (budget() >= BUD.cap) return fail(`You have used all ${BUD.cap} runs for today, and the count starts again tomorrow. Your saved results still open.`, "fc");
       const btn = $("#go"); btn.disabled = true;
       try { const d = await post("/api/hstart", { city: ct, checkin: a, checkout: b, choices: choicesFrom(settings()) }); await sync(true); go("/w"); toast(d.already ? `${ct} is already being checked` : `Tracking ${ct} · first check started`); }
       catch (err) { btn.disabled = false; fail(err.message, err.status === 429 ? "fc" : ""); }
@@ -293,7 +291,7 @@
     if (busy) return; busy = true; lastSync = Date.now();
     try {
       const prev = new Map(TR.map((t) => [t.key, t])), d = await apiJson("/api/htracks");
-      const wasReady = ready; ready = true; TR = d.tracks; BUD = d.budget; BUDGET = BUD.cap; readSettings(d.settings);
+      const wasReady = ready; ready = true; TR = d.tracks; readSettings(d.settings);
       await Promise.all(TR.filter((t) => t.checking && t.job).map(async (t) => { try { const st = await apiJson(`/api/hjob?id=${t.job}`); st.at = Date.now(); runs[t.key] = { job: t.job, st }; } catch {} }));
       Object.keys(runs).forEach((k) => { if (!trackOf(k) || !trackOf(k).checking) delete runs[k]; });
       if (!first) TR.forEach((t) => { const p = prev.get(t.key); if (p && ((p.checking && !t.checking) || p.okJob !== t.okJob)) justFinished(t, p); });
@@ -636,9 +634,9 @@
   }
   function refreshModal(key, a, b) {
     openModal(`<p style="margin:0;color:var(--text2)">Run the search again for ${esc(DATA[key].meta.city)}, ${C.dateRange(a, b)}? Fresh prices replace the ones you see now once the sellers have answered.</p>
-      <div class="group"><div class="srow off">${ICON.clock}<div><b>About 8 minutes</b><small>You can leave: the result waits on your Watch page.</small></div></div><div class="srow off">${ICON.refresh}<div><b>Counts as 1 of ${BUD.cap} runs today</b><small>The count starts again tomorrow.</small></div></div></div>`,
+      <div class="group"><div class="srow off">${ICON.clock}<div><b>About 8 minutes</b><small>You can leave: the result waits on your Watch page.</small></div></div></div>`,
       { title: "Refresh prices?", foot: `<button class="btn ghost" type="button" data-close>Not now</button><button class="btn" id="go" type="button">${ICON.refresh} Run it again</button>`, onOpen(m) { $$("[data-close]", m).forEach((b) => b.addEventListener("click", () => closeModal()));
-        $("#go", m).addEventListener("click", async () => { closeModal(true); if (budget() >= BUD.cap) { toast(`Daily limit reached: ${BUD.cap} of ${BUD.cap} runs used`); return; } try { await post(`/api/htracks?id=${key}&op=now`); await sync(true); go(`/wait/${key}`); } catch (e) { toast(e.message); } }); } });
+        $("#go", m).addEventListener("click", async () => { closeModal(true); try { await post(`/api/htracks?id=${key}&op=now`); await sync(true); go(`/wait/${key}`); } catch (e) { toast(e.message); } }); } });
   }
   /* the "On Watch" button of the results screen: every search is already tracked, so it opens Watch (or resumes a stopped one) */
   function watchBtnClick(key) { const t = trackOf(key); if (t && t.stopped && !t.ended) post(`/api/htracks?id=${key}&op=resume`).then(() => sync(true)).then(() => { toast("Checking again"); const b = $("#watchBtn"); if (b) b.innerHTML = `${ICON.bell} On Watch`; }).catch((e) => toast(e.message)); else go("/w"); }
@@ -666,7 +664,7 @@
 
   /* ================= WATCH = your tracked searches ================= */
   function watchScreen() {
-    const arr = tracks(), used = budget();
+    const arr = tracks();
     const spark = (pts) => { if (pts.length < 2) return `<svg class="spark" viewBox="0 0 300 70" role="img" aria-label="One check so far"><line x1="8" y1="35" x2="292" y2="35" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 5"/><circle cx="14" cy="35" r="5" fill="#9db0ff"/><text x="26" y="39">${pts.length ? "first check" : "no check yet"}</text></svg>`;
       const mn = Math.min(...pts), mx = Math.max(...pts), X = (i) => 10 + i / (pts.length - 1) * 280, Y = (v) => 58 - (mx === mn ? .5 : (v - mn) / (mx - mn)) * 46, d = pts.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
       return `<svg class="spark" viewBox="0 0 300 70" role="img" aria-label="Cheapest room per night over ${pts.length} checks, from ${mx} to ${mn} euros"><path d="${d}" fill="none" stroke="#9db0ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(pts.length - 1)}" cy="${Y(pts[pts.length - 1])}" r="4.5" fill="#fff"/><text x="10" y="12">${eur(mx)}</text><text x="10" y="68">${eur(mn)}</text></svg>`; };
@@ -680,12 +678,12 @@
         ${pts.length ? spark(pts) : ""}
         <div class="acts">${t.okIds ? `<a class="btn sm" href="#/r/${t.key}">${ICON.list} Open results</a>` : ""}${live ? `<a class="btn ghost sm" href="#/wait/${t.key}">${ICON.clock} Watch live</a>` : `<button class="btn ghost sm" type="button" data-now="${t.key}">${ICON.refresh} Check now</button>`}${t.choices.every && !t.ended ? `<button class="btn ghost sm" type="button" data-stop="${t.key}">${t.stopped ? ICON.play + " Resume" : ICON.stop + " Stop checking"}</button>` : ""}<button class="btn ghost sm" type="button" data-del="${t.key}" aria-label="Remove ${esc(t.city)} from Watch">${ICON.trash}</button></div></div>`; };
     view$.innerHTML = `<div class="screen"><div class="rhead"><div><h1>Your searches</h1><p class="lede">Press Search once and leave. Each search keeps checking by itself until you stop it, and tells you when a check finishes.</p></div>
-      <div class="row"><span class="pill ${used >= BUD.cap ? "warn" : ""}">${ICON.clock} ${used} of ${BUD.cap} runs used today</span></div></div>
+      </div>
       ${arr.length ? `<div class="wcards" id="wcards">${arr.map(card).join("")}</div>`
         : `<div class="empty glass"><div class="ic">${ICON.bell}</div><h2>No searches yet</h2><p>Search a city and it appears here. It keeps checking on its own, so you can come back when you want and find the results waiting.</p><div class="row"><a class="btn" href="#/">${ICON.search} Search</a></div></div>`}</div>`;
     const box = $("#wcards"); if (box) box.addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.now || b.dataset.stop || b.dataset.del, t = trackOf(k); if (!t) return;
       try {
-        if (b.dataset.now) { if (budget() >= BUD.cap) return void toast(`Daily limit reached: ${BUD.cap} of ${BUD.cap} runs used`); b.disabled = true; await post(`/api/htracks?id=${k}&op=now`); toast("Check started"); }
+        if (b.dataset.now) { b.disabled = true; await post(`/api/htracks?id=${k}&op=now`); toast("Check started"); }
         else if (b.dataset.stop) { await post(`/api/htracks?id=${k}&op=${t.stopped ? "resume" : "stop"}`); toast(t.stopped ? "Checking again at the next round" : "Stopped checking"); }
         else { if (!confirm(`Remove ${t.city} from your searches?`)) return; await apiJson(`/api/htracks?id=${k}`, { method: "DELETE" }); const s = short(); delete s[k]; store.set("stay.short", s); toast(`Removed ${t.city}`); }
         await sync(true); watchScreen(); nav("watch");
@@ -713,7 +711,7 @@
       ${sel("s-ev", "Check again", [[0, "No, just once"], [6, "Every 6 hours"], [12, "Every 12 hours"], [24, "Every day"]], st.every)}
       ${cb("s-nt", "Tell me when a check finishes", st.notify)}${cb("s-q", "Stay quiet from 22:00 to 08:00", st.quiet)}
       <div class="grp"><span class="lab">Phone notifications</span><span class="demonote" id="pstat" style="margin:0">Checking…</span><div class="row"><button class="btn ghost sm" id="p-on" type="button" hidden>Turn on for this device</button><button class="btn ghost sm" id="p-test" type="button" hidden>Send a test</button><button class="btn ghost sm" id="p-off" type="button" hidden>Turn off</button></div></div>
-      <p class="demonote" style="margin:0">Runs used today: ${budget()} of ${BUD.cap}. Each check uses one. On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then turn notifications on from the icon.</p>
+      <p class="demonote" style="margin:0">On iPhone, add this page to your Home Screen first (Share, then Add to Home Screen), then turn notifications on from the icon.</p>
       <div class="row"><button class="btn ghost sm" id="s-reset" type="button">Back to defaults</button></div>`;
     const save = (e) => { const ty = ALL_TYPES.filter((t) => $("#s-" + t).checked); if (!ty.length) { if (e && e.target && e.target.type === "checkbox") e.target.checked = true; toast("Pick at least one type"); return; }
       saveSettingsObj({ types: ty, maxPrice: $("#s-max").value, minRating: +$("#s-rt").value, every: +$("#s-ev").value, notify: $("#s-nt").checked, quiet: $("#s-q").checked }); };

@@ -10,9 +10,6 @@ export const MAX_TRACKS = 8;
 const ALL = ["hotel", "hostel", "apartment"];
 export const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 export const today = () => new Date().toISOString().slice(0, 10);
-export const cap = env => Number(env.HOTELS_CAP || 20);
-export const used = async env => (await env.DB.prepare("SELECT n FROM usage WHERE d = ?").bind("h" + today()).first())?.n || 0;
-export const spend = async env => (await env.DB.prepare("INSERT INTO usage (d, n) VALUES (?, 1) ON CONFLICT(d) DO UPDATE SET n = n + 1 RETURNING n").bind("h" + today()).first()).n;
 const nights = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 export function cleanChoices(c = {}) {
@@ -64,7 +61,7 @@ export async function createHJob(env, trackId) {
   return { id };
 }
 
-// called hourly by tick.js: stop tracks whose check-in has passed, start the checks that are due (never past the daily cap)
+// called hourly by tick.js: stop tracks whose check-in has passed, start the checks that are due (no daily limit: the repo is public, runner minutes are free)
 export async function hotelTick(env) {
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare("UPDATE htracks SET active = 0, ended = 1 WHERE active = 1 AND checkin < ?").bind(today()).run();
@@ -73,8 +70,6 @@ export async function hotelTick(env) {
   for (const r of results) {
     const c = JSON.parse(r.choices);
     if (!c.every || (r.stage && r.stage !== "done" && now - r.jt < STALE) || (r.last_t && now < r.last_t + c.every * 3600 - 300)) continue;
-    if (await used(env) >= cap(env)) break;
-    await spend(env);
     if (!(await createHJob(env, r.id)).error) started++;
   }
   return started;
