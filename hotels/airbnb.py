@@ -38,10 +38,11 @@ def search(city, checkin, checkout, adults=2, complete=False):
         title = x.get("title") or ""
         imgs = x.get("images") or []
         photo = (imgs[0].get("url") or "") if imgs else ""
+        gallery = [(u + ("&" if "?" in u else "?") + "im_w=480") for u in ((i.get("url") or "") for i in imgs[:4]) if u]
         rows.append({"source": "Airbnb", "kind": "room" if title.lower().startswith(("chambre", "room")) else "apartment", "name": x.get("name") or title,
                      "title": title, "currency": "EUR", "nights": nights, "price_total": total, "price_night": round(total / nights, 2),
                      "rating": rate.get("value"), "reviews": int(rate["reviewCount"]) if str(rate.get("reviewCount", "")).isdigit() else None, "stars": None,
-                     "badges": x.get("badges") or [], "image": (photo + ("&" if "?" in photo else "?") + "im_w=480") if photo else None, "checkin": checkin, "checkout": checkout,
+                     "badges": x.get("badges") or [], "image": (photo + ("&" if "?" in photo else "?") + "im_w=480") if photo else None, "images": gallery, "checkin": checkin, "checkout": checkout,
                      "lat": (x.get("coordinates") or {}).get("latitude"), "lng": (x.get("coordinates") or {}).get("longitud"),
                      "link": f"https://www.airbnb.fr/rooms/{x['room_id']}?check_in={checkin}&check_out={checkout}&adults={adults}"})
     if not rows:

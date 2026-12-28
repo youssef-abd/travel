@@ -113,12 +113,27 @@ def same_hotel(a, b, generic=frozenset()):
     return sc >= 0.85
 
 
-IMAGE_ORDER = ["Booking.com", "Agoda", "Hostelworld", "Trip.com", "Xotelo", "HRS", "Accor", "Trivago", "Expedia", "Airbnb"]  # whose photo a merged place shows when several have one
+IMAGE_ORDER = ["Booking.com", "Agoda", "Hostelworld", "Trip.com", "Xotelo", "HRS", "Accor", "Trivago", "Google Hotels", "Expedia", "Airbnb"]  # whose photo a merged place shows when several have one
 
 
 def pick_image(rows):
     have = [r for r in rows if r.get("image")]
     return min(have, key=lambda r: IMAGE_ORDER.index(r["source"]) if r["source"] in IMAGE_ORDER else 99)["image"] if have else None
+
+
+def pick_images(rows, n=6):
+    """photos of one place from every source that has some: first photos of each source first (so the set is varied), then the second ones, and so on"""
+    lists = []
+    for r in sorted(rows, key=lambda r: IMAGE_ORDER.index(r["source"]) if r["source"] in IMAGE_ORDER else 99):
+        got = [u for u in (r.get("images") or ([r["image"]] if r.get("image") else [])) if u]
+        if got:
+            lists.append(got)
+    out = []
+    for k in range(max((len(g) for g in lists), default=0)):
+        for g in lists:
+            if k < len(g) and g[k] not in out:
+                out.append(g[k])
+    return out[:n]
 
 
 def merge(results, city=""):
@@ -269,7 +284,7 @@ def _build(rows):
             "n_sources": len({src_id(r) for r in rows}), "sources": sorted({r["source"] for r in rows}), "best": best, "best_basis": best["basis"] if best else None,
             "best_bed": best_bed if best_bed is not best else None,
             "price_min": min(tot) if tot else None, "price_max": max(tot) if tot else None, "spread": round(max(tot) / min(tot), 2) if len(tot) > 1 and min(tot) else None,
-            "offers": sorted(offers, key=lambda o: o["price_total"] or 9e9), "aliases": sorted(set(names)), "image": pick_image(rows),
+            "offers": sorted(offers, key=lambda o: o["price_total"] or 9e9), "aliases": sorted(set(names)), "image": pick_image(rows), "images": pick_images(rows),
             "members": [{"source": r["source"], "name": r["name"]} for r in rows]}  # which source row is in this hotel (audit trail, lets a UI show what was matched)
 
 

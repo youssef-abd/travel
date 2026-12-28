@@ -6,12 +6,17 @@ from datetime import date
 API = "https://api.m.hostelworld.com/2.2"
 
 
+def images(p, n=4):
+    """the first photos of the property, resized by the image host (about 35 KB instead of 700 KB)"""
+    out = []
+    for g in (p.get("imagesGallery") or p.get("images") or [])[:n]:
+        if g and g.get("prefix"):
+            out.append("https://" + g["prefix"] + (",w_480,h_320,c_fill" if "image/upload" in g["prefix"] else "") + (g.get("suffix") or ""))
+    return out
+
+
 def image(p):
-    """first photo of the property, resized by the image host (about 35 KB instead of 700 KB)"""
-    g = (p.get("imagesGallery") or p.get("images") or [None])[0]
-    if not g or not g.get("prefix"):
-        return None
-    return "https://" + g["prefix"] + (",w_480,h_320,c_fill" if "image/upload" in g["prefix"] else "") + (g.get("suffix") or "")
+    return (images(p, 1) or [None])[0]
 
 
 def search(city, checkin, checkout, adults=1):
@@ -43,7 +48,7 @@ def search(city, checkin, checkout, adults=1):
                          "rating": round(rate["overall"] / 20, 2) if rate.get("overall") else None,  # 0-5 scale like the other sources
                          "reviews": int(rate["numberOfRatings"]) if rate.get("numberOfRatings") else None, "stars": int(p["starRating"]) if p.get("starRating") else None,
                          "lat": p.get("latitude"), "lng": p.get("longitude"),
-                         "image": image(p), "free_cancel": bool(p.get("freeCancellationAvailable")), "checkin": checkin, "checkout": checkout,
+                         "image": image(p), "images": images(p), "free_cancel": bool(p.get("freeCancellationAvailable")), "checkin": checkin, "checkout": checkout,
                          "link": f"https://www.hostelworld.com/hostels/p/{p['id']}/?from={checkin}&to={checkout}&guests={adults}"})
         if not (d.get("pagination") or {}).get("next"):
             break

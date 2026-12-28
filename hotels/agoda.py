@@ -14,19 +14,32 @@ def city_id(city):
     raise RuntimeError(f"Agoda: city '{city}' not found")
 
 
-def image(p):
-    """first photo hosted by Agoda itself (it can resize: s=360x270, about 8 KB), else the first one"""
-    first = None
+def images(p, n=4):
+    """the first photos hosted by Agoda itself (it can resize: s=360x270, about 8 KB)"""
+    out = []
     for im in ((p["content"].get("images") or {}).get("hotelImages") or []):
         for u in im.get("urls") or []:
             v = u.get("value") or ""
-            if not v:
-                continue
             v = "https:" + v if v.startswith("//") else v
             if "pix8.agoda.net" in v:
-                return v + ("&" if "?" in v else "?") + "s=360x270"
-            first = first or v
-    return first
+                out.append(v + ("&" if "?" in v else "?") + "s=360x270")
+                break
+        if len(out) >= n:
+            break
+    return out
+
+
+def image(p):
+    """first photo; the first one of any host if Agoda hosts none itself"""
+    got = images(p, 1)
+    if got:
+        return got[0]
+    for im in ((p["content"].get("images") or {}).get("hotelImages") or []):
+        for u in im.get("urls") or []:
+            v = u.get("value") or ""
+            if v:
+                return "https:" + v if v.startswith("//") else v
+    return None
 
 
 def parse(body, checkin, checkout, nights):
@@ -53,7 +66,7 @@ def parse(body, checkin, checkout, nights):
                      "rating": round(rev["score"] / 2, 2) if rev.get("score") else None,  # Agoda scores are /10
                      "reviews": rev.get("reviewCount"), "stars": int(info["rating"]) if (info.get("rating") or 0) >= 1 else None,
                      "lat": (info.get("geoInfo") or {}).get("latitude"), "lng": (info.get("geoInfo") or {}).get("longitude"), "taxes_included": True, "free_cancel": canc == "FreeCancellation",
-                     "checkin": checkin, "checkout": checkout, "image": image(p), "link": f"https://www.agoda.com{page}" if page else None})
+                     "checkin": checkin, "checkout": checkout, "image": image(p), "images": images(p) or ([image(p)] if image(p) else []), "link": f"https://www.agoda.com{page}" if page else None})
     return rows
 
 

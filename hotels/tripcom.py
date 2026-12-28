@@ -37,6 +37,7 @@ def parse(bodies, checkin, checkout, nights, adults):
             ci = hi.get("commentInfo") or {}
             geo = (hi.get("positionInfo") or {}).get("mapCoordinate") or [{}]
             img = (hi.get("hotelImages") or {}).get("url") or ""
+            gal = [u for u in ((m.get("url") or "") for m in ((hi.get("hotelImages") or {}).get("multiImgs") or [])[:4]) if u.startswith("http")]
             stay = int(m.group(1)) if (m := re.search(r"(\d+) nuits?", pi.get("priceExplanation") or "")) else nights
             total = float(pi["price"])
             rows.append({"source": "Trip.com", "kind": (hi.get("hotelCategory") or {}).get("categoryName") or "hotel", "name": hi["nameInfo"]["name"], "currency": "EUR",
@@ -45,7 +46,7 @@ def parse(bodies, checkin, checkout, nights, adults):
                          "reviews": int(re.sub(r"\D", "", ci["commenterNumber"])) if ci.get("commenterNumber") else None,
                          "stars": (hi.get("hotelStar") or {}).get("star") or None, "taxes_included": "taxes" in (pi.get("priceExplanation") or ""),
                          "lat": geo[0].get("latitude"), "lng": geo[0].get("longitude"), "checkin": checkin, "checkout": checkout,
-                         "image": img if img.startswith("http") else None,
+                         "image": img if img.startswith("http") else None, "images": gal or ([img] if img.startswith("http") else []),
                          "link": f"https://fr.trip.com/hotels/detail/?hotelId={hid}&checkIn={checkin}&checkOut={checkout}&adult={adults}&crn=1&curr=EUR"})
     return rows
 

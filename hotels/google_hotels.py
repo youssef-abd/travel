@@ -54,10 +54,17 @@ def parse(page, checkin, checkout, nights):
         raw = html.unescape(block[:60000]).replace("\xa0", " ").replace("\u202f", " ")  # the rating is in an aria-label, which the tag strip removes
         rating = re.search(r"([\d,\.]+) étoiles sur 5 d'après ([\d ]+) avis", raw)
         link = re.search(r'data-href="(/entity/[^"]+)"', block)
+        gal = []  # the card's carousel: each photo is a src, a data-src (not loaded yet) or the first URL of a srcset
+        for tag in re.findall(r"<img[^>]*>", block):
+            m = re.search(r'\s(?:data-src|src)="(https://lh3\.googleusercontent\.com/[^"]+)"', tag) or re.search(r'\ssrcset="(https://lh3\.googleusercontent\.com/[^ "]+)', tag)
+            u = html.unescape(m.group(1)) if m else None
+            if u and u not in gal:
+                gal.append(u)
+        gal = gal[:4]
         rows.append({"source": "Google Hotels", "kind": "hotel", "name": name, "currency": "EUR", "nights": n,
                      "price_total": total, "price_night": round(total / n, 2),
                      "rating": NUM(rating.group(1)) if rating else None, "reviews": int(re.sub(r"\D", "", rating.group(2))) if rating else None,
-                     "stars": None, "checkin": checkin, "checkout": checkout,
+                     "stars": None, "checkin": checkin, "checkout": checkout, "image": gal[0] if gal else None, "images": gal,
                      "link": "https://www.google.com/travel/hotels" + link.group(1) if link else None})
     return rows
 

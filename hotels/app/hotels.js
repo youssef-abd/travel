@@ -38,8 +38,20 @@
   const allOk = (key) => new Set(DATA[key].meta.sources.filter((s) => s.ok).map((s) => s.source));
   /* the seller's own photo, loaded straight from its image host without our address as referrer; a photo that fails to load simply disappears */
   const photo = (v, cls) => (v.image ? `<div class="${cls}"><img src="${esc(v.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>` : "");
-  document.addEventListener("load", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".ph, .sph")) t.classList.add("ok"); }, true);
-  document.addEventListener("error", (e) => { const t = e.target; if (t && t.tagName === "IMG") { const b = t.closest(".ph, .sph"); if (b) b.remove(); } }, true);
+  const IMG = (u) => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+  /* the panel's photos: one swipeable strip with arrows and a counter (up to 6, from every seller that had some) */
+  const gallery = (v) => { const u = (v.images && v.images.length ? v.images : v.image ? [v.image] : []); if (!u.length) return ""; const many = u.length > 1;
+    return `<div class="sph gal atstart" data-n="${u.length}"><div class="gt" tabindex="-1">${u.map(IMG).join("")}</div>${many ? `<button class="gb prev" type="button" aria-label="Previous photo">&#8249;</button><button class="gb next" type="button" aria-label="Next photo">&#8250;</button><span class="gc" aria-live="polite">1 / ${u.length}</span>` : ""}</div>`; };
+  const thumb = (v) => (v.image ? `<span class="tb">${IMG(v.image)}</span>` : "");
+  const galSync = (b) => { const t = b.querySelector(".gt"); if (!t) return; const n = t.children.length, i = Math.min(n - 1, Math.round(t.scrollLeft / Math.max(1, t.clientWidth))), c = b.querySelector(".gc"); if (c) c.textContent = `${i + 1} / ${n}`; b.classList.toggle("atstart", i === 0); b.classList.toggle("atend", i === n - 1); };
+  document.addEventListener("load", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".ph, .sph, .tb, .cph")) t.classList.add("ok"); }, true);
+  document.addEventListener("error", (e) => {
+    const t = e.target; if (!t || t.tagName !== "IMG") return; const g = t.closest(".gal");
+    if (g) { t.remove(); const left = g.querySelectorAll(".gt img").length; if (!left) g.remove(); else { g.dataset.n = left; if (left < 2) g.querySelectorAll(".gb, .gc").forEach((x) => x.remove()); else galSync(g); } return; }
+    const b = t.closest(".ph, .sph, .tb, .cph"); if (b) b.remove();
+  }, true);
+  document.addEventListener("scroll", (e) => { const t = e.target; if (t && t.classList && t.classList.contains("gt")) galSync(t.parentElement); }, true);
+  document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest(".gb"); if (!b) return; const t = b.closest(".gal").querySelector(".gt"); t.scrollBy({ left: (b.classList.contains("next") ? 1 : -1) * t.clientWidth, behavior: reduce.matches ? "auto" : "smooth" }); });
   const night = (v, key) => Math.round(v.best.price_total / DATA[key].meta.nights);
   const unit = (v) => v.best_basis === "bed" ? "/ bed / night" : "/ night";
   const basisNote = (v) => v.best_basis === "bed" ? "per person, dorm bed" : v.best_basis === "listing" ? "whole place" : "room for 2";
@@ -131,7 +143,7 @@
 
   /* ---------- overlays: place panel + modal, with inert background, focus return and a focus trap ---------- */
   let openCard = null, anim = null, retFocus = null, modalOpen = false;
-  const lock = (on) => { $("#app").inert = on; $("#dock").inert = on; };
+  const lock = (on) => { $("#app").inert = on; $("#dock").inert = on; document.documentElement.classList.toggle("noscroll", on); };
   const focusables = (el) => $$('a[href],button:not([disabled]),input:not([disabled]),select,[tabindex]:not([tabindex="-1"])', el).filter((x) => x.offsetParent !== null || x === document.activeElement);
   addEventListener("keydown", (e) => {
     const box = openCard !== null || $("#sheet").classList.contains("on") ? $("#sheet") : modalOpen ? $("#modal") : null;
@@ -141,6 +153,7 @@
   });
   function closeAll(instant) { if ($("#sheet").classList.contains("on")) closeSheet(true, true); if (modalOpen) closeModal(true); }
   const sheet = $("#sheet"), scrim = $("#scrim"), modal = $("#modal");
+  sheet.addEventListener("wheel", (e) => { if (e.target.closest("#sbody") || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; const b = $("#sbody"); if (b) b.scrollTop += e.deltaY; e.preventDefault(); }, { passive: false });
   const clipFor = (card) => { const sr = sheet.getBoundingClientRect(); if (!card || !card.isConnected) return "inset(40% 20% 40% 20% round 28px)"; const cr = card.getBoundingClientRect(); return `inset(${cr.top - sr.top}px ${sr.right - cr.right}px ${sr.bottom - cr.bottom}px ${cr.left - sr.left}px round 28px)`; };
   function openModal(html, { title, onOpen, foot } = {}) {
     closeModal(true); retFocus = document.activeElement; modal.innerHTML = `<div class="mhead"><h2 id="mtitle">${esc(title)}</h2><button class="x" type="button" aria-label="Close" data-close>${ICON.close}</button></div><div class="mbody">${html}${foot ? `<div class="mfoot">${foot}</div>` : ""}</div>`;
@@ -453,7 +466,7 @@
     function mapList() {
       if (!M || !M.el.isConnected) return; const S = M, sc = 2 ** S.z, inV = S.pts.filter((q) => { const sx = (q.x - S.cx) * sc + S.W / 2, sy = (q.y - S.cy) * sc + S.H / 2; return sx >= 0 && sx <= S.W && sy >= 0 && sy <= S.H; });
       const ord = sort(inV.map((q) => q.v)), show = ord.slice(0, 40);
-      $("#mlist").innerHTML = `<h3>${inV.length} place${inV.length === 1 ? "" : "s"} in view</h3>` + (show.length ? show.map((v) => `<button class="mrow" type="button" data-id="${v.id}">${C.logo(v._s[0] ? v._s[0].seller : "")}<span class="mn">${esc(v.name)}<small>${C.LABEL[v.category]}${v.rating ? " · " + v.rating.toFixed(1) + " ★" : ""}</small></span><b>${eur(night(v, key))}</b></button>`).join("") : `<p class="small">Nothing in this part of the map. Zoom out, or press the home button to see every place.</p>`) + (inV.length > 40 ? '<p class="small">Showing the first 40. Zoom in to see the rest.</p>' : "");
+      $("#mlist").innerHTML = `<h3>${inV.length} place${inV.length === 1 ? "" : "s"} in view</h3>` + (show.length ? show.map((v) => `<button class="mrow" type="button" data-id="${v.id}">${thumb(v) || C.logo(v._s[0] ? v._s[0].seller : "")}<span class="mn">${esc(v.name)}<small>${C.LABEL[v.category]}${v.rating ? " · " + v.rating.toFixed(1) + " ★" : ""}</small></span><b>${eur(night(v, key))}</b></button>`).join("") : `<p class="small">Nothing in this part of the map. Zoom out, or press the home button to see every place.</p>`) + (inV.length > 40 ? '<p class="small">Showing the first 40. Zoom in to see the rest.</p>' : "");
     }
     function mapInit() {
       const el = $("#mapc"), S = { el, cx: 128, cy: 128, z: 2, W: el.clientWidth, H: el.clientHeight, pts: [], sorted: [], tiles: new Map(), cl: [], fitted: false, dirty: false, hinted: false, need: new Set(), tw: 0, mo: 0 };
@@ -523,15 +536,17 @@
       requestAnimationFrame(() => { sheet.classList.add("in"); const c = $(".cnt"); if (c) c.style.setProperty("--n", c.dataset.to); }); $(".hbtns .x", sheet).focus({ preventScroll: true });
     }
     window.closeSheet = (kb, instant) => {
-      if (!sheet.classList.contains("on")) return; const card = openCard && openCard.isConnected !== undefined ? openCard : null; openCard = null; p.place = ""; if (!instant) sync(); scrim.classList.remove("on"); sheet.classList.remove("in");
-      const dur = kb || instant || reduce.matches ? 0 : 300, to = card && card.isConnected ? clipFor(card) : "inset(40% 20% 40% 20% round 28px)"; if (anim) anim.cancel();
-      anim = sheet.animate([{ clipPath: "inset(0px 0px 0px 0px round 30px)" }, { clipPath: to }], { duration: dur, easing: "cubic-bezier(.32,.72,0,1)", fill: "both" });
-      const done = () => { sheet.classList.remove("on"); lock(false); $$(".card.lifted").forEach((c) => c.classList.remove("lifted")); anim && anim.cancel(); if (retFocus && retFocus.isConnected && !instant) retFocus.focus({ preventScroll: true }); };
+      if (!sheet.classList.contains("on")) return; const card = openCard && openCard.isConnected !== undefined ? openCard : null; openCard = null; p.place = ""; scrim.classList.remove("on"); sheet.classList.remove("in"); sheet.classList.add("closing");
+      const dur = kb || instant || reduce.matches ? 0 : 400, to = card && card.isConnected ? clipFor(card) : "inset(40% 20% 40% 20% round 28px)"; if (anim) anim.cancel();
+      /* the panel shrinks onto its card (ease in and out: no long slow tail), the card comes back underneath it, then the bare glass fades away: nothing pops */
+      anim = sheet.animate([{ clipPath: "inset(0px 0px 0px 0px round 30px)", opacity: 1 }, { clipPath: to, opacity: 1, offset: .74 }, { clipPath: to, opacity: 0 }], { duration: dur, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
+      if (dur && card) setTimeout(() => card.classList.remove("lifted"), dur * .5);
+      const done = () => { sheet.classList.remove("on", "closing"); lock(false); $$(".card.lifted").forEach((c) => c.classList.remove("lifted")); anim && anim.cancel(); if (!instant) sync(); if (retFocus && retFocus.isConnected && !instant) retFocus.focus({ preventScroll: true }); };
       dur ? (anim.onfinish = done) : done();
     };
     function fill(v) {
       const S = v._s, max = Math.max(...S.filter((o) => !o.high).map((o) => o.price_total)), on = shortIds.has(v.id), per = night(v, key), ratio = S.filter((o) => !o.high).length > 1 ? (max / S.filter((o) => !o.high)[0].price_total) : 1;
-      $("#shead").innerHTML = `${photo(v, "sph")}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()} reviews</small>` : ""}</span></div>
+      $("#shead").innerHTML = `${gallery(v)}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()} reviews</small>` : ""}</span></div>
         <h2 id="stitle">${esc(v.name)}</h2><div class="meta">${v.stars ? `<span class="st">${"★".repeat(v.stars)}</span>` : ""}<span>${esc(meta.city)} · ${C.dateRange(ci, co)}</span></div>
         <div class="hbtns"><button class="heart" type="button" aria-pressed="${on}" aria-label="${on ? "Remove from shortlist" : "Add to shortlist"}">${ICON.heart}</button><button class="x" type="button" aria-label="Close">${ICON.close}</button></div>`;
       $("#sbody").innerHTML = `<div class="best"><div><div class="lbl">Best price</div><div class="price"><span class="cnt" data-to="${per}"></span><small>${unit(v)}</small></div><div class="total">${eur(v.best.price_total)} total · ${basisNote(v)}</div></div>
@@ -572,13 +587,13 @@
     const table = () => { const P = pick.map((id) => items.find((v) => v.id === id)).filter(Boolean); if (P.length < 2) return `<p class="hint" style="margin-top:20px">Tick two or three places to compare their prices side by side.</p>`;
       const names = [...new Set(P.flatMap((v) => v._s.filter((o) => !o.high).map((o) => o.seller)))].sort((x, y) => Math.min(...P.map((v) => (v._s.find((o) => o.seller === x) || { price_total: 9e9 }).price_total)) - Math.min(...P.map((v) => (v._s.find((o) => o.seller === y) || { price_total: 9e9 }).price_total)));
       const best = Math.min(...P.map((v) => v.best.price_total));
-      return `<div class="cmp glass"><table><thead><tr><td></td>${P.map((v) => `<th scope="col">${esc(v.name)}<small>${C.LABEL[v.category]}${v.stars ? " · " + "★".repeat(v.stars) : ""}</small></th>`).join("")}</tr></thead><tbody>
+      return `<div class="cmp glass"><table><thead><tr><td></td>${P.map((v) => `<th scope="col">${photo(v, "cph")}${esc(v.name)}<small>${C.LABEL[v.category]}${v.stars ? " · " + "★".repeat(v.stars) : ""}</small></th>`).join("")}</tr></thead><tbody>
         <tr><th scope="row">Best price / night</th>${P.map((v) => `<td class="${v.best.price_total === best ? "low" : ""}"><span class="big">${eur(night(v, key))}</span><br><span class="muted">${eur(v.best.price_total)} total</span></td>`).join("")}</tr>
         <tr><th scope="row">Rating</th>${P.map((v) => `<td>${v.rating ? v.rating.toFixed(1) + " ★" : "–"}${v.reviews ? `<br><span class="muted">${v.reviews.toLocaleString()} reviews</span>` : ""}</td>`).join("")}</tr>
         <tr><th scope="row">Type</th>${P.map((v) => `<td>${C.LABEL[v.category]}<br><span class="muted">${basisNote(v)}</span></td>`).join("")}</tr>
         ${names.map((n) => { const row = P.map((v) => v._s.find((o) => o.seller === n && !o.high)), lowv = Math.min(...row.filter(Boolean).map((o) => o.price_total)); return `<tr><th scope="row"><span class="lgs">${C.logo(n)}${esc(n)}</span></th>${row.map((o) => `<td class="${o && o.price_total === lowv && row.filter(Boolean).length > 1 ? "low" : ""}">${o ? `<a href="${esc(o.link || "#")}" target="_blank" rel="noopener" style="text-decoration:none">${eur(o.price_total)}</a>` : '<span class="muted">not listed</span>'}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>`; };
     view$.innerHTML = `<div class="screen"><h1>Shortlist · ${esc(meta.city)}</h1><p class="sub">${items.length} saved place${items.length > 1 ? "s" : ""}. Tick up to three to compare.</p>
-      <div class="shl">${items.map((v) => `<div class="shr glass"><button class="cb" type="button" role="checkbox" aria-checked="${pick.includes(v.id)}" aria-label="Compare ${esc(v.name)}" data-c="${v.id}">${ICON.check}</button><div class="nm">${esc(v.name)}<small>${C.LABEL[v.category]} · ${eur(night(v, key))} ${unit(v)} · ${v.n} seller${v.n > 1 ? "s" : ""}</small></div><a class="btn ghost sm" href="#/r/${key}?place=${v.id}">Open</a><button class="x" type="button" data-rm="${v.id}" aria-label="Remove ${esc(v.name)}">${ICON.trash}</button></div>`).join("")}</div>
+      <div class="shl">${items.map((v) => `<div class="shr glass"><button class="cb" type="button" role="checkbox" aria-checked="${pick.includes(v.id)}" aria-label="Compare ${esc(v.name)}" data-c="${v.id}">${ICON.check}</button>${thumb(v) || '<span class="tb"></span>'}<div class="nm">${esc(v.name)}<small>${C.LABEL[v.category]} · ${eur(night(v, key))} ${unit(v)} · ${v.n} seller${v.n > 1 ? "s" : ""}</small></div><a class="btn ghost sm" href="#/r/${key}?place=${v.id}">Open</a><button class="x" type="button" data-rm="${v.id}" aria-label="Remove ${esc(v.name)}">${ICON.trash}</button></div>`).join("")}</div>
       <div id="tbl">${table()}</div></div>`;
     $$("[data-c]").forEach((b) => b.addEventListener("click", () => { const id = b.dataset.c, on = pick.includes(id); if (!on && pick.length >= 3) return toast("Compare up to 3 places at once"); pick = on ? pick.filter((x) => x !== id) : [...pick, id]; store.set("stay.cmp." + key, pick); b.setAttribute("aria-checked", String(!on)); $("#tbl").innerHTML = table(); }));
     $$("[data-rm]").forEach((b) => b.addEventListener("click", () => { const s = short(); s[key] = (s[key] || []).filter((x) => x !== b.dataset.rm); store.set("stay.short", s); toast("Removed from shortlist"); shortlist(key); nav("shortlist"); }));
