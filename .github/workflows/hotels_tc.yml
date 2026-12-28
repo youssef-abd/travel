@@ -1,0 +1,19 @@
+name: hotels_tc
+on: workflow_dispatch
+jobs:
+  tc:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        city: [Offenburg, Lyon]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install curl_cffi "scrapling[fetchers]" && scrapling install
+      - run: cd hotels && xvfb-run -a python cloud_tc.py "${{ matrix.city }}"
+        env: { PYTHONIOENCODING: utf-8 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "tc-${{ matrix.city }}", path: "hotels/res_tc_*" }
