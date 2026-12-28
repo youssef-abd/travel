@@ -408,7 +408,7 @@
       const R = 44, vis = []; S.sorted.forEach((q) => { const sx = (q.x - S.cx) * sc + S.W / 2, sy = (q.y - S.cy) * sc + S.H / 2; if (sx > -30 && sx < S.W + 30 && sy > -30 && sy < S.H + 30) vis.push({ q, sx, sy }); });
       const cl = []; vis.forEach((a) => { let h = null; for (const c of cl) if (Math.abs(c.sx - a.sx) < R && Math.abs(c.sy - a.sy) < R * .8) { h = c; break; } if (h) h.m.push(a); else cl.push({ sx: a.sx, sy: a.sy, m: [a] }); });
       /* second pass: bubbles that still overlap on screen merge too, so nothing sits on top of anything */
-      const rad = (c) => (c.m.length === 1 ? 28 : (36 + Math.min(20, Math.log2(c.m.length) * 5)) / 2), cen = (c) => [c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, c.m.reduce((t, a) => t + a.sy, 0) / c.m.length];
+      const rad = (c) => (c.m.length === 1 ? 28 : 40), cen = (c) => [c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, c.m.reduce((t, a) => t + a.sy, 0) / c.m.length];
       for (let again = true, g = 0; again && g < 6; g++) { again = false; for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { const x = cen(cl[i]), y = cen(cl[j]); if (Math.hypot(x[0] - y[0], x[1] - y[1]) < (rad(cl[i]) + rad(cl[j])) * .9) { cl[i].m.push(...cl[j].m); cl[i].m.sort((u, v) => u.q.n - v.q.n); cl.splice(j, 1); j--; again = true; } } }
       S.cl = cl;
       let html = ""; if (ctrW) { const x = (ctrW[0] - S.cx) * sc + S.W / 2, y = (ctrW[1] - S.cy) * sc + S.H / 2; if (x > -20 && x < S.W + 20 && y > -20 && y < S.H + 20) html += `<span class="mk ctr" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-hidden="true"><i>Centre</i></span>`; }
@@ -416,17 +416,18 @@
         html += `<span class="mfr" style="left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;height:${(y1 - y0).toFixed(1)}px" aria-hidden="true"><i>${esc(f.name)}</i></span>`; }
       cl.forEach((c, i) => { const mn = c.m[0].q.n;
         if (c.m.length === 1) { const v = c.m[0].q.v; html += `<button class="mk pr" type="button" tabindex="-1" style="left:${c.sx.toFixed(1)}px;top:${c.sy.toFixed(1)}px;--c:var(--${v.category})" data-id="${v.id}" aria-label="${esc(v.name)}, ${eur(mn)} a night">${eur(mn)}</button>`; }
-        else { const px = c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, py = c.m.reduce((t, a) => t + a.sy, 0) / c.m.length, sz = Math.round(36 + Math.min(20, Math.log2(c.m.length) * 5)); html += `<button class="mk cl" type="button" tabindex="-1" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;--s:${sz}px" data-cl="${i}" aria-label="${c.m.length} places from ${eur(mn)} a night. Zoom in"><b>${c.m.length}</b><small>${eur(mn)}</small></button>`; } });
+        else { const px = c.m.reduce((t, a) => t + a.sx, 0) / c.m.length, py = c.m.reduce((t, a) => t + a.sy, 0) / c.m.length; html += `<button class="mk cl" type="button" tabindex="-1" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px" data-cl="${i}" aria-label="${c.m.length} places from ${eur(mn)} a night. Zoom in"><i class="cn">${c.m.length}</i>from ${eur(mn)}</button>`; } });
       if (S.html !== html) { S.html = html; $("#pins").innerHTML = html; }
       clearTimeout(S.lt); S.lt = setTimeout(mapList, 140);
     }
+    function glClean(g) { try { (g.getStyle().layers || []).forEach((l) => { if (l.type === "symbol" && l.layout && l.layout["icon-image"] && g.getLayoutProperty(l.id, "visibility") !== "none") g.setLayoutProperty(l.id, "visibility", "none"); }); } catch {} }
     function glSync(S) { const g = S.gl; if (!g) return; const ll = U0(S.cx, S.cy); g.jumpTo({ center: [ll[1], ll[0]], zoom: S.z - 1 }); if (g.redraw) g.redraw(); }
     function glStart(S) {
       const sk = store.get("hotels.mapstyle", "streets"); S.styleKey = MSTY[sk] ? sk : "streets";
       glLoad().then((ml) => { if (!S.el.isConnected) return; if (glLive) { try { glLive.remove(); } catch {} glLive = null; }
         let g; try { g = new ml.Map({ container: $("#gl"), style: MSTY[S.styleKey], center: [0, 0], zoom: 1, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, window.devicePixelRatio || 1), maxPitch: 0, renderWorldCopies: false }); } catch { return; }
         glLive = g; let up = false;
-        g.on("load", () => { up = true; S.gl = g; S.useGL = true; $("#tiles").hidden = true; $("#mstyle").hidden = false; S.el.classList.toggle("lt", S.styleKey === "streets"); $("#mattr").innerHTML = MATTR; drawNow(); });
+        g.on("styledata", () => glClean(g)); g.on("load", () => { up = true; glClean(g); S.gl = g; S.useGL = true; $("#tiles").hidden = true; $("#mstyle").hidden = false; S.el.classList.toggle("lt", S.styleKey === "streets"); $("#mattr").innerHTML = MATTR; drawNow(); });
         g.on("error", () => { if (!up) { try { g.remove(); } catch {} if (glLive === g) glLive = null; } }); }).catch(() => {});
     }
     async function geocode(q) {
