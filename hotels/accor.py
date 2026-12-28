@@ -29,11 +29,13 @@ def parse(bodies, checkin, checkout, nights, adults):
             seen.add(h["id"])
             stay = (o["offer"].get("lengthOfStay") or {}).get("value") or nights
             loc = (h.get("localization") or {}).get("address") or {}
+            fm = (((h.get("medias") or {}).get("items") or [{}])[0].get("availableFormats")) or []
+            img = next((f["url"] for f in fm if "346_260" in (f.get("url") or "")), None) or (fm[-1]["url"] if fm else None)
             rows.append({"source": "Accor", "kind": (h.get("lodging") or {}).get("label") or "hotel", "name": h["name"], "currency": p.get("currency", "EUR"), "nights": stay,
                          "price_total": round(total, 2), "price_night": round(total / stay, 2), "member_price_total": round(member, 2) if member and pub else None,
                          "brand": (h.get("brand") or {}).get("label"), "rating": None, "reviews": None, "stars": (h.get("rating") or {}).get("stars"),
                          "distance_m": (o.get("distance") or {}).get("meters"), "postcode": loc.get("zipCode"), "taxes_included": "inclus" in (p.get("formattedTaxType") or "").lower(),
-                         "checkin": checkin, "checkout": checkout, "link": f"https://all.accor.com/hotel/{h['id']}/index.fr.shtml"})
+                         "checkin": checkin, "checkout": checkout, "image": img, "link": f"https://all.accor.com/hotel/{h['id']}/index.fr.shtml"})
     return rows
 
 

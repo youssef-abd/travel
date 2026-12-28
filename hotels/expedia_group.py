@@ -35,12 +35,14 @@ def parse(page, site, checkin, checkout, nights, search_url):
         rt = re.search(r"([\d,]+) sur 10", x); rc = re.search(r"\(([\d ]+) avis\)", x); kind = re.search(r"\|\|\|\|" + KINDS + r"\|", x)
         st = re.search(r"Catégorie d.hébergement : (\d)", x)
         href = re.search(r'href="(/[^"]*\.h\d+\.Description-Hotel[^"]*)"', raw)
+        im = re.search(r'src="(https://images\.trvl-media\.com/lodging/[^"]+)"', raw)  # only ~1 card in 4 has loaded its photo yet
+        img = re.sub(r"rw=\d+&rh=\d+", "rw=400&rh=300", html.unescape(im.group(1))) if im else None
         # kind default: Abritel is a rental site; Expedia and Hotels.com list hotels unless the card names another type
         rows.append({"source": s["label"], "kind": kind.group(1) if kind else ("rental" if site == "abritel" else "hotel"), "name": name, "currency": "EUR", "nights": n, "price_total": total,
                      "price_night": num(pn.group(1).replace(" ", "")) if pn else round(total / n, 2), "rating": round(num(rt.group(1)) / 2, 2) if rt else None,
                      "reviews": int(rc.group(1).replace(" ", "")) if rc else None, "stars": int(st.group(1)) if st else None,
                      "taxes_included": True if "taxes et frais compris" in x else None,  # None = the card does not say
-                     "free_cancel": "Entièrement remboursable" in x, "checkin": checkin, "checkout": checkout,
+                     "free_cancel": "Entièrement remboursable" in x, "checkin": checkin, "checkout": checkout, "image": img,
                      "link": s["host"] + html.unescape(href.group(1)) if href else search_url})
     return rows
 

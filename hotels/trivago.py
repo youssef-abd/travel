@@ -111,11 +111,13 @@ def parse(hits, city, checkin, checkout, nights, adults=2):
         seller = names.get(deal["advertiserDetails"]["nsid"]["id"]) or f"seller #{deal['advertiserDetails']['nsid']['id']}"
         coords = s.get("coordinates") or {}
         slug = (s.get("userFriendlyUrl") or {}).get("url") or ""
+        ipath = (s.get("mainImageObject") or {}).get("path") or ""
+        img = "https://imgcy.trivago.com/c_fill,d_dummy.jpeg,e_sharpen:60,f_auto,h_240,q_auto,w_360" + ipath if ipath.startswith("/") else None
         rows.append({"source": "Trivago", "kind": KINDS.get(s["typeObject"]["nsid"]["id"], "other"), "name": s["translatedName"]["value"], "currency": "EUR", "nights": nights,
                      "price_total": float(total), "price_night": round(float(total) / nights, 2), "best_seller": seller,
                      "rating": round(float(rr["formattedRating"]) / 2, 2) if rr.get("formattedRating") else None, "reviews": rr.get("reviewsCount"),
                      "stars": _stars(stars), "taxes_included": True, "lat": coords.get("latitude"), "lng": coords.get("longitude"),
-                     "locality": (s.get("locality") or {}).get("translatedName", {}).get("value"),
+                     "locality": (s.get("locality") or {}).get("translatedName", {}).get("value"), "image": img,
                      "link": f"https://www.trivago.fr{slug.split('?')[0]};dr-{checkin.replace('-', '')}-{checkout.replace('-', '')};rc-1-{adults}" if slug else None})
     return rows
 

@@ -41,10 +41,12 @@ def parse(bodies, checkin, checkout, nights, link):
             ar = d.get("averageRating") or {}
             score = (ar.get("ratings") or {}).get("ALLHRS"); cnt = (ar.get("numberOfRatings") or {}).get("ALLHRS")
             geo = d.get("geoCoordinate") or {}
+            img = (((d.get("thumbnailPicture") or {}).get("picture") or {}).get("cachedPicturePath")) or ""
             rows.append({"source": "HRS", "kind": "hotel", "name": d.get("hotelName"), "currency": (offer.get("totalPrice") or {}).get("currency", "EUR"), "nights": nights,
                          "price_total": round(tp, 2), "price_night": round(tp / nights, 2), "rating": round(score / 2, 2) if score else None,  # /10
                          "reviews": cnt, "stars": (d.get("hotelCategory") or {}).get("hrsStars") or None, "hotel_id": hid, "lat": geo.get("latitude"), "lng": geo.get("longitude"),
-                         "checkin": checkin, "checkout": checkout, "link": link})
+                         "checkin": checkin, "checkout": checkout, "link": link,
+                         "image": img.replace("http://", "https://", 1) if img.startswith("http") else None})
     return rows
 
 
