@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 SOURCES = ["xotelo", "hostelworld", "airbnb"]
 # the sources that work from a cloud IP (measured 2026-12-27); the others are PC-only (kayak, hotelscom, abritel, google_hotels: Google answers its own HTTP 500 page to every runner load, 0 of 14) or opt-in (lastminute: slow, 4-17 min)
 CLOUD_SOURCES = ["xotelo", "hostelworld", "airbnb", "booking", "agoda", "tripcom", "accor", "hrs", "trivago", "expedia"]
-SELF_RETRY = {"lastminute"}  # these retry inside their own search(); the runner does not add a second round
+SELF_RETRY = {"lastminute", "tripcom"}  # these retry inside their own search(); the runner does not add a second round
 BROWSER_SOURCES = ["google_hotels", "booking", "agoda", "tripcom", "kayak", "abritel", "accor", "hrs", "lastminute", "trivago", "hotelscom", "expedia"]
 
 
