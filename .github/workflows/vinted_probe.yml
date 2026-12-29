@@ -1,0 +1,15 @@
+name: vinted_probe
+on: workflow_dispatch
+jobs:
+  vinted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "scrapling[fetchers]" requests && scrapling install
+      - run: xvfb-run -a python probe/vinted_probe.py
+        env: { PYTHONIOENCODING: utf-8 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: res, path: "res_*" }
