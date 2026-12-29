@@ -1,0 +1,13 @@
+# GitGuardian settings for this public repo. Reviewed 2026-12-29: none of these is a real credential.
+# Existing incidents stay open in the GitGuardian dashboard until they are marked "false positive" there.
+version: 2
+secret:
+  ignored_paths:
+    - "probe/tl_resp.json"        # old Trainline search response (fare / correlation ids), removed from the tree
+    - "probe/bbc_resp.json"       # old BlaBlaCar response (price pieces, an anonymous visitor id), removed from the tree
+    - "web/test/push.test.mjs"    # RFC 8291 example keys, public test vectors
+    - "hotels/mocks/**"           # mock data: seller links with tracking query parameters
+    - "hotels/app/vendor/**"      # vendored MapLibre bundle (minified code)
+  ignored_matches:
+    - name: Google public consent cookie (SOCS), the same value for everyone who clicks accept
+      match: CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg

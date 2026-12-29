@@ -16,3 +16,6 @@ web/.wrangler/
 web/node_modules/
 web/.access_key
 .cache/
+# probe scripts write their raw responses here: never commit them
+probe/tl_resp.json
+probe/bbc_resp.json
