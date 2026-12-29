@@ -31,6 +31,13 @@ def act(page):
         try:
             d = json.loads(res[1] if len(res[1]) < 400 else "{}")
         except Exception: d = {}
+        page.goto("https://www.vinted.fr/catalog?search_text=nike&order=newest_first", wait_until="domcontentloaded"); time.sleep(10)
+        print("SEARCH url", page.url, "| title", page.title(), flush=True)
+        items = page.evaluate("""() => [...document.querySelectorAll('a[href*="/items/"]')].slice(0,8).map(a => [a.getAttribute('href').slice(0,70), (a.getAttribute('title')||a.innerText||'').replace(/\\n/g,' | ').slice(0,140)])""")
+        print("SEARCH items", len(items), json.dumps(items, ensure_ascii=False)[:1200], flush=True)
+        for u in ("https://www.vinted.fr/api/v2/catalog/items?search_text=nike&per_page=3", "https://www.vinted.fr/api/v2/items?search_text=nike"):
+            r = page.evaluate("async (u) => { const r = await fetch(u,{credentials:'include'}); return [r.status, (await r.text()).slice(0,150)]; }", u)
+            print("API2", u[-40:], r[0], r[1].replace("\n"," "), flush=True)
         page.screenshot(path="res_vinted.png")
     except Exception: print("ACT ERR", traceback.format_exc()[-500:], flush=True)
 
