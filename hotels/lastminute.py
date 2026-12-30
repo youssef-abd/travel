@@ -80,6 +80,9 @@ def parse(bodies, checkin, checkout, nights, adults):
 ATTEMPTS, WAITS, BUDGET_S = 4, (45, 90, 150), 20 * 60  # fresh browser per attempt; growing pauses so a Cloudflare hold on the runner IP can lapse; never more than ~20 min in total
 
 
+FAST_ATTEMPTS, FAST_WAITS, FAST_BUDGET_S = 2, (10,), 180  # HOTELS_FAST=1 (the hosted page run): at most two tries and about three minutes in all, then whatever pages answered is the result
+
+
 def _has_cards(body):
     import json
     try:
@@ -92,7 +95,8 @@ def search(city, checkin, checkout, adults=2):
     """Retries until every result page (1-5, 20 hotels each, or fewer when the city has fewer pages) has answered, or ATTEMPTS / BUDGET_S run out.
     Each attempt opens a fresh browser and only asks for the pages still missing (answers of earlier attempts are kept); an attempt that saw nothing at all
     (Cloudflare, blocked) waits longer before the next one. The parser drops duplicate hotels, so merging attempts is safe. Returns the rows it has (partial when it gave up)."""
-    import time
+    import os, time
+    attempts, waits, budget = (FAST_ATTEMPTS, FAST_WAITS, FAST_BUDGET_S) if os.environ.get("HOTELS_FAST") else (ATTEMPTS, WAITS, BUDGET_S)
     nights = (date.fromisoformat(checkout) - date.fromisoformat(checkin)).days
     if nights < 1:
         raise ValueError("checkout must be after checkin")
@@ -101,7 +105,7 @@ def search(city, checkin, checkout, adults=2):
            f"&source=csw&businessProfileId=HOLIDAYSLASTMINUTECOUK&adults={adults}")
     t0, bodies, status, last = time.time(), [], {}, "no attempt ran"  # status[n] = "ok" (page n answered with hotels) | "na" (the site has no page n) | "fail"
     PAGES = (2, 3, 4, 5, 1)
-    for attempt in range(1, ATTEMPTS + 1):
+    for attempt in range(1, attempts + 1):
         todo = [n for n in PAGES if status.get(n) not in ("ok", "na")]
         if not todo:
             break
@@ -133,11 +137,11 @@ def search(city, checkin, checkout, adults=2):
                         b = btn.first
                         b.scroll_into_view_if_needed(timeout=5000); b.click(timeout=5000)
                     except Exception:
-                        time.sleep(3); continue
+                        page.wait_for_timeout(3000); continue
                     for _ in range(20):
                         if len(hits) > before:
                             break
-                        time.sleep(1)
+                        page.wait_for_timeout(1000)
                     if any(_has_cards(h[2]) for h in hits[before:]):
                         if n in todo:
                             status[n] = "ok"
@@ -145,7 +149,7 @@ def search(city, checkin, checkout, adults=2):
                 else:
                     if n in todo:
                         status[n] = "fail"
-                time.sleep(1)
+                page.wait_for_timeout(1000)
         try:
             page_html, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False)
         except Exception as e:
@@ -160,11 +164,11 @@ def search(city, checkin, checkout, adults=2):
             title = (re.findall(r"<title>(.*?)</title>", page_html or "", re.S) or ["no title"])[0][:60]
             last = last if page_html == "" else f"page title {title!r}, no search calls seen, {len(page_html)} bytes"
         missing = [n for n in PAGES if status.get(n) not in ("ok", "na")]
-        print(f"lastminute attempt {attempt}/{ATTEMPTS}: {len(rows)} hotels, pages ok={sorted(n for n, v in status.items() if v == 'ok')} missing={sorted(missing)} ({int(time.time() - t0)} s)", flush=True)
+        print(f"lastminute attempt {attempt}/{attempts}: {len(rows)} hotels, pages ok={sorted(n for n, v in status.items() if v == 'ok')} missing={sorted(missing)} ({int(time.time() - t0)} s)", flush=True)
         if rows and not missing:
             return rows
-        if attempt < ATTEMPTS and time.time() - t0 + WAITS[attempt - 1] < BUDGET_S:
-            time.sleep(WAITS[attempt - 1] if not rows else WAITS[attempt - 1] // 3)
+        if attempt < attempts and time.time() - t0 + waits[attempt - 1] < budget:
+            time.sleep(waits[attempt - 1] if not rows else waits[attempt - 1] // 3)
         else:
             break
     rows = parse(bodies, checkin, checkout, nights, adults)

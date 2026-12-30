@@ -20,7 +20,8 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
         try:
             page.on("response", on)
             t0 = time.time()
-            time.sleep(6)
+            nap = lambda sec: page.wait_for_timeout(int(sec * 1000))  # NOT time.sleep: only a Playwright call lets the page's answers reach on() while we wait (a bare sleep delivers them all at the next call, late and often with an empty body)
+            nap(6)
             if essential_cookies:
                 import re
                 for fr in page.frames:
@@ -29,12 +30,12 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
                     except Exception:
                         pass
             while time.time() - t0 < wait and not (until and until(hits)):
-                time.sleep(2)
+                nap(2)
             if after:
                 after(page, hits)
             for _ in range(scrolls):
-                page.mouse.wheel(0, 2600); time.sleep(4)
-            time.sleep(2)
+                page.mouse.wheel(0, 2600); nap(4)
+            nap(2)
             state["html"] = page.content()
         except Exception as e:  # Scrapling swallows errors raised inside page_action
             state["err"] = f"{type(e).__name__}: {str(e)[:150]}"
