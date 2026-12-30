@@ -45,7 +45,12 @@ def _check(pg, where):
 
 def _fill(pg, testid, city):
     e = pg.locator(f'input[data-testid="{testid}"]').first
-    e.click(timeout=10000)
+    try:
+        e.click(timeout=10000)
+    except Exception as ex:
+        # "the event would have landed elsewhere (<iframe ...>)": a frame sits over the form. If it is a check, say so as a block (nothing is clicked); else keep the real error
+        _check(pg, "search form covered")
+        raise RuntimeError("BlaBlaCar: the search field is covered by something that is not a known check " + _diag(pg) + " | " + str(ex)[:160])
     e.press_sequentially(city, delay=120)
     time.sleep(3)
     opts = pg.locator('[role="option"]')
