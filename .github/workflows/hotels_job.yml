@@ -19,7 +19,7 @@ jobs:
     needs: plan
     name: ${{ matrix.src }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.tmo || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +34,8 @@ jobs:
           - { src: hrs, browser: "1" }
           - { src: trivago, browser: "1" }
           - { src: expedia, browser: "1" }
-    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}", PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.browser }}" }
+          - { src: lastminute, browser: "1", tmo: 8 }
+    env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}", PYTHONIOENCODING: utf-8, HOTELS_HEADFUL: "${{ matrix.browser }}", HOTELS_FAST: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

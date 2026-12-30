@@ -60,15 +60,14 @@
   /* the sources the cloud run asks, in the order of the run; "id" is the key used in meta.sources */
   const SRC = {
     xotelo: { name: "Xotelo", sub: "Tripadvisor's sellers", logo: "Tripadvisor" }, hostelworld: { name: "Hostelworld" }, airbnb: { name: "Airbnb" }, booking: { name: "Booking.com" },
-    agoda: { name: "Agoda" }, tripcom: { name: "Trip.com" }, accor: { name: "Accor" }, hrs: { name: "HRS" }, trivago: { name: "Trivago" }, expedia: { name: "Expedia" }, google_hotels: { name: "Google Hotels" }
+    agoda: { name: "Agoda" }, tripcom: { name: "Trip.com" }, accor: { name: "Accor" }, hrs: { name: "HRS" }, trivago: { name: "Trivago" }, expedia: { name: "Expedia" }, lastminute: { name: "Lastminute" }, google_hotels: { name: "Google Hotels" }
   };
   /* sources that do not run in the cloud, with the plain reason (so the sources sheet is honest about them) */
   const NOT_CLOUD = [
     { name: "Google Hotels", why: "Google answers its own error page to cloud servers. Works from a home PC about 3 loads in 10.", tag: "Home PC only" },
     { name: "Kayak", why: "Shows a robot check ('I'm not a robot') that cloud servers cannot pass.", tag: "Home PC only" },
     { name: "Hotels.com", why: "Refuses cloud servers outright. Its prices still arrive through Xotelo, and Expedia is the same group.", tag: "Blocked" },
-    { name: "Abritel", why: "Refuses cloud servers outright.", tag: "Blocked" },
-    { name: "Lastminute", why: "Built, left out for now: it is slow and about 1 run in 3 returns only part of its pages.", tag: "Left out" }
+    { name: "Abritel", why: "Refuses cloud servers outright.", tag: "Blocked" }
   ];
   const srcId = (offerSource) => { const s = String(offerSource).split(">")[0].trim().toLowerCase();
     return s.startsWith("xotelo") ? "xotelo" : s.startsWith("trip.com") ? "tripcom" : s.startsWith("booking") ? "booking" : s.startsWith("hostelworld") ? "hostelworld" : s.startsWith("google") ? "google_hotels" : s; };

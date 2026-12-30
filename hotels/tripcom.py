@@ -71,7 +71,9 @@ ATTEMPTS, PAUSE = 2, 15
 
 def _attempt(cid, cname, checkin, checkout, nights, adults, scrolls):
     url = (f"https://fr.trip.com/hotels/list?city={cid}&cityName={cname}&checkin={checkin}&checkout={checkout}&adult={adults}&children=0&crn=1&curr=EUR&locale=fr-FR")
-    _, hits = capture(url, match=("fetchHotelList", "fetchDynamicRefreshList"), wait=30, scrolls=scrolls, until=lambda h: any("fetchHotelList" in u for u, _, _ in h))
+    html, hits = capture(url, match=("fetchHotelList", "fetchDynamicRefreshList"), wait=30, scrolls=scrolls, until=lambda h: any("fetchHotelList" in u for u, _, _ in h))
+    if not any("fetchHotelList" in u for u, _, _ in hits) and ("Trip.com-Verification" in (html or "") or "tripVerify" in (html or "")):
+        raise RuntimeError("Trip.com: robot check (a verification page) was shown to this server, so nothing was read")  # measured 2026-12-30: the cloud IP gets it some of the time, for big cities too
     rows = parse([b for _, _, b in hits], checkin, checkout, nights, adults)
     listed = 0
     for _, _, b in hits:
@@ -95,8 +97,8 @@ def search(city, checkin, checkout, adults=2, scrolls=6):
         try:
             rows, listed = _attempt(cid, cname, checkin, checkout, nights, adults, scrolls)
         except RuntimeError as e:
-            if "HTTP 429" in str(e) or "HTTP 403" in str(e):
-                raise  # an IP block is never retried
+            if "HTTP 429" in str(e) or "HTTP 403" in str(e) or "robot check" in str(e):
+                raise  # an IP block or a robot check is never retried
             rows, listed, err = [], 0, e
         listed_max = max(listed_max, listed)
         if len(rows) > len(best):

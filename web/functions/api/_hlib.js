@@ -3,7 +3,7 @@ import { rid } from "./_lib.js";
 import { sendAll } from "./_push.js";
 import { paris } from "./_notify.js";
 
-export const HSRC = ["xotelo", "hostelworld", "airbnb", "booking", "agoda", "tripcom", "accor", "hrs", "trivago", "expedia"];  // same list as hotels/search.py CLOUD_SOURCES
+export const HSRC = ["xotelo", "hostelworld", "airbnb", "booking", "agoda", "tripcom", "accor", "hrs", "trivago", "expedia", "lastminute"];  // same list as hotels/search.py CLOUD_SOURCES
 export const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export const STALE = 40 * 60;  // a run that said nothing for this long is treated as dead
 export const MAX_TRACKS = 8;

@@ -68,7 +68,7 @@ def parse(bodies, checkin, checkout, nights, adults):
                 continue
             seen.add(hid)
             rating = a.get("rating")
-            rows.append({"source": "lastminute", "kind": a.get("type") or "hotel", "name": a.get("name"), "currency": "EUR", "nights": nights,
+            rows.append({"source": "Lastminute", "kind": a.get("type") or "hotel", "name": a.get("name"), "currency": "EUR", "nights": nights,
                          "price_total": round(float(total), 2), "price_night": round(float(total) / nights, 2),
                          "rating": round(rating / 20, 2) if rating else None, "reviews": a.get("reviewsNum") or None, "stars": a.get("stars") or None,
                          "free_cancel": bool(((p.get("rate") or {}).get("features") or {}).get("cancellation")),
