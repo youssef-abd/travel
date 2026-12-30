@@ -25,29 +25,16 @@ def search(origin, dest, date):
                 raise RuntimeError("BLOCKED: Omio's Cloudflare refuses this runner IP")
             raise
         args = [o, d, datetime.date.fromisoformat(date).strftime("%d/%m/%Y")]
-        FILL = """([o, d, date]) => { const q = n => document.querySelector('input[name=' + n + ']'); const f = q('departure_fk').form;
-          q('departure_fk').value = o; q('arrival_fk').value = d; q('departure_date').value = date;
-          const t = q('travel_mode'); if (t) t.value = 'train';
-          return q('departure_fk').value === o && q('arrival_fk').value === d && q('departure_date').value === date }"""
-        # the page can rebuild its hidden fields after hydration (2 of 3 runs sent "missing_param departure_fk"): fill, read back, only then submit
-        ok = False
-        for _ in range(5):
-            try:
-                ok = page.evaluate(FILL, args)
-            except Exception:
-                ok = False
-            if ok:
-                time.sleep(2)  # let any late re-render run, then check the values are still there
-                try:
-                    ok = page.evaluate(FILL, args)
-                except Exception:
-                    ok = False
-            if ok:
-                break
-            time.sleep(3)
-        if not ok:
-            raise RuntimeError("Omio form fields did not keep their values (page still hydrating)")
-        page.evaluate("() => HTMLFormElement.prototype.submit.call(document.querySelector('input[name=departure_fk]').form)")
+        # The page re-renders its hidden fields after hydration and can blank them between our fill and the submit (the cause of "missing_param departure_fk",
+        # confirmed with a diagnosis run 2026-12-30). So never submit the page's own form: copy its fields into a fresh form that React does not own, with our values, and submit that.
+        SEND = """([o, d, date]) => { const src = document.querySelector('input[name=departure_fk]').form;
+          const f = document.createElement('form'); f.method = 'post'; f.action = src.action; f.style.display = 'none';
+          const add = (n, v) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = n; i.value = v; f.appendChild(i); };
+          const mine = {departure_fk: o, arrival_fk: d, departure_date: date, travel_mode: 'train'};
+          for (const e of src.elements) { if (e.name && !(e.name in mine) && !e.disabled) add(e.name, e.value); }
+          for (const n in mine) add(n, mine[n]);
+          document.body.appendChild(f); HTMLFormElement.prototype.submit.call(f); return Object.keys(mine).length + src.elements.length }"""
+        page.evaluate(SEND, args)
         time.sleep(12)
         pg = page.context.pages[-1]
         cnt = lambda: len(re.findall(r"\d\d:\d\d \| \d+ \| h", norm(pg.inner_text("body"))))
