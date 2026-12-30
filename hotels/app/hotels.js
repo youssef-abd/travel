@@ -608,6 +608,27 @@
       const done = () => { sheet.classList.remove("on", "closing"); lock(false); $$(".card.lifted").forEach((c) => c.classList.remove("lifted")); anim && anim.cancel(); if (!instant) sync(); if (retFocus && retFocus.isConnected && !instant) retFocus.focus({ preventScroll: true }); };
       dur ? (anim.onfinish = done) : done();
     };
+    /* the cancellation line: only sellers that say "free cancellation" are named; silence from the others means unknown, never "not free" */
+    function cancelText(v) {
+      const names = [...new Set(v._s.filter((o) => !o.high && o.free_cancel).map((o) => o.seller))];
+      return names.length ? `Free at ${esc(names.join(", "))}` : "Not shown by the sellers: check before you book";
+    }
+    /* address from the map pin, one lookup when a place is opened (OpenStreetMap reverse lookup, remembered for the session); Airbnb pins are moved a little on purpose, so say "near" */
+    const ADDR = new Map();
+    function addrLine(j, near) {
+      const a = (j && j.address) || {}, road = [a.road || a.pedestrian || a.footway || a.path, a.house_number].filter(Boolean).join(" "), area = a.suburb || a.neighbourhood || a.quarter || a.city_district || "", town = a.city || a.town || a.village || a.municipality || "";
+      const line = [road, area && area !== town ? area : "", [a.postcode, town].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+      return line ? (near ? "Near " : "") + line : "";
+    }
+    async function addressFor(v) {
+      const box = $("#addr"); if (!box || v.lat == null || v.lng == null) return;
+      const near = v.category === "apartment", k = v.id; let line = ADDR.get(k);
+      if (line === undefined) {
+        try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${v.lat}&lon=${v.lng}`); line = r.ok ? addrLine(await r.json(), near) : ""; } catch (e) { line = ""; }
+        ADDR.set(k, line);
+      }
+      const now = $("#addr"), t = $("#stitle"); if (now && t && t.title === v.name) now.textContent = line ? line + " (from the map pin)" : "Not found for this pin: open a seller to see it";
+    }
     function fill(v) {
       const S = v._s, max = Math.max(...S.filter((o) => !o.high).map((o) => o.price_total)), on = shortIds.has(v.id), per = night(v, key), ratio = S.filter((o) => !o.high).length > 1 ? (max / S.filter((o) => !o.high)[0].price_total) : 1;
       $("#shead").innerHTML = `${gallery(v)}<div class="top"><span class="mark" style="--c:var(--${v.category})">${ICON[v.category]}${C.LABEL[v.category]}</span><span class="rate">${v.rating ? ICON.star + v.rating.toFixed(1) : ""}${v.reviews ? `<small>${v.reviews.toLocaleString()} reviews</small>` : ""}</span></div>
@@ -616,9 +637,11 @@
       $("#sbody").innerHTML = `<div class="best"><div><div class="lbl">Best price</div><div class="price"><span class="cnt" data-to="${per}"></span><small>${unit(v)}</small></div><div class="total">${eur(v.best.price_total)} total · ${basisNote(v)}</div></div>
           <a class="btn" target="_blank" rel="noopener" href="${esc(S[0].link || "#")}">Open on ${esc(S[0].open)} ${ICON.link}</a></div>
         <div class="facts"><div><b>${v.n}</b>seller${v.n > 1 ? "s" : ""} compared</div><div><b>${ratio > 1 ? "×" + ratio.toFixed(1) : "–"}</b>${ratio > 1 ? "dearest vs cheapest" : "only one price"}</div><div><b>${when(when_).split(", ")[1]}</b>prices as of</div></div>
+        <div class="info"><div><span>Address</span><b id="addr" aria-live="polite">${v.lat != null && v.lng != null ? "Looking it up…" : "Not known: open a seller to see it"}</b></div><div><span>Cancellation</span><b>${cancelText(v)}</b></div></div>
         <div class="sec"><span>Compared across ${S.length} seller${S.length > 1 ? "s" : ""}</span><span>${nights} nights</span></div>
-        <div class="offers">${S.map((o, i) => `<a class="offer ${i === 0 ? "top" : ""} ${o.high ? "hi" : ""}" target="_blank" rel="noopener" href="${esc(o.link || "#")}" style="--k:${i};--w:${o.high ? 100 : Math.max(12, o.price_total / max * 100)}%"><span class="bar2"></span><span class="nm">${C.logo(o.seller)}<span>${esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : o.viaNote ? `<small>${esc(o.viaNote)}</small>` : ""}</span></span><span class="pr">${eur(o.price_total)}</span><span class="df">${i === 0 ? "cheapest" : "+" + eur(o.diff)}</span></a>`).join("")}</div>
-        <p class="foot">Whole-stay prices, taxes included where the seller says so. ${v.best_basis === "bed" ? "Dorm beds are per person. " : ""}A price far above the others is shown but never used as the best price. Photos come from the sellers' own pages. The address and cancellation terms are not in the data yet, so check them on the seller's page.</p>`;
+        <div class="offers">${S.map((o, i) => `<a class="offer ${i === 0 ? "top" : ""} ${o.high ? "hi" : ""}" target="_blank" rel="noopener" href="${esc(o.link || "#")}" style="--k:${i};--w:${o.high ? 100 : Math.max(12, o.price_total / max * 100)}%"><span class="bar2"></span><span class="nm">${C.logo(o.seller)}<span>${esc(o.seller)}${o.high ? "<small>looks wrong, not counted</small>" : (o.viaNote || o.free_cancel) ? `<small>${esc([o.viaNote, o.free_cancel ? "Free cancellation" : ""].filter(Boolean).join(" · "))}</small>` : ""}</span></span><span class="pr">${eur(o.price_total)}</span><span class="df">${i === 0 ? "cheapest" : "+" + eur(o.diff)}</span></a>`).join("")}</div>
+        <p class="foot">Whole-stay prices, taxes included where the seller says so. ${v.best_basis === "bed" ? "Dorm beds are per person. " : ""}A price far above the others is shown but never used as the best price. Photos come from the sellers' own pages. The address is worked out from the place's map pin, and the cancellation line only lists sellers that say so: the room's own terms are on the seller's page, so check them before you book.</p>`;
+      addressFor(v);
       $("#sbody").scrollTop = 0; $(".hbtns .x", sheet).addEventListener("click", () => closeSheet(false));
       $(".hbtns .heart", sheet).addEventListener("click", () => { toggleShort(key, v.id); });
     }

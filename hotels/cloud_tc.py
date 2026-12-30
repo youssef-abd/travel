@@ -71,6 +71,11 @@ def act(page):
             end = time.time() + 40
             while time.time() < end and not priced():
                 time.sleep(3)
+    try:
+        say("PAGE title:", page.title()[:80], "| url:", page.url[:140])
+        say("PAGE text:", re.sub(r"\s+", " ", page.inner_text("body"))[:400])
+    except Exception as e:
+        say("PAGE read error", type(e).__name__)
     say("END priced", priced(), "listed", hotels())
     try:
         page.screenshot(path=f"{tag}.png", timeout=10000)
