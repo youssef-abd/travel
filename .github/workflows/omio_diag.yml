@@ -1,0 +1,21 @@
+name: omio_diag
+run-name: omio_diag
+# THROWAWAY (2026-12-30): Omio missing_param diagnosis, deleted after reading.
+on:
+  workflow_dispatch:
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4, 5, 6] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install
+      - run: cd probe && xvfb-run -a python omio_diag.py 2>&1 | grep -E "^(before|after|requests|landed|body|EXC)"
