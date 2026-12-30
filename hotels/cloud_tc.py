@@ -38,6 +38,16 @@ def act(page):
                 kind = "list" if "fetchHotelList" in r.url else "refresh"
                 bodies.append((kind, round(time.time() - t0[0], 1), b, (r.request.post_data or "")[:240]))
                 say("ANSWER", kind, len(b), "bytes; priced hotels so far:", priced(), "| listed:", hotels())
+                if os.environ.get("DUMP") and len(bodies) <= 7:
+                    if kind == "refresh":
+                        say("REFRESH-BODY", b[:900].replace("\n", " "))
+                        say("REFRESH-REQ", (r.request.post_data or "")[:700])
+                    else:
+                        try:
+                            h0 = json.loads(b)["data"]["hotelList"][0]
+                            say("LIST-HOTEL0-roomInfo", json.dumps(h0.get("roomInfo"), ensure_ascii=False)[:700])
+                        except Exception as e:
+                            say("LIST-HOTEL0 error", e)
         except Exception:
             pass
     page.on("response", on); t0[0] = time.time()
