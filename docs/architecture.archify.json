@@ -42,10 +42,16 @@
    "sublabel": "cloud/*.py, Scrapling and curl_cffi"
   },
   {
+   "id": "mint",
+   "type": "cloud",
+   "label": "BlaBlaCar session mint",
+   "sublabel": "Patched Firefox on the runner, no checks touched"
+  },
+  {
    "id": "sellers",
    "type": "external",
    "label": "Sellers",
-   "sublabel": "Flixbus, Ouigo, DB, BlaBlaCar, eDreams..."
+   "sublabel": "Flixbus, Ouigo, DB, Omio, eDreams, Kiwi, TrainPal..."
   },
   {
    "id": "cron",
@@ -62,8 +68,8 @@
   {
    "id": "pc",
    "type": "frontend",
-   "label": "Your PC",
-   "sublabel": "bbc_session.cmd"
+   "label": "Your PC (fallback)",
+   "sublabel": "bbc_session.cmd, optional"
   },
   {
    "id": "push",
@@ -113,6 +119,19 @@
    "label": "Read prices and trips"
   },
   {
+   "id": "mints",
+   "from": "runner",
+   "to": "mint",
+   "label": "Mint when expired"
+  },
+  {
+   "id": "minted",
+   "from": "mint",
+   "to": "api",
+   "label": "Store bbc_runner",
+   "variant": "security"
+  },
+  {
    "id": "tick",
    "from": "cron",
    "to": "api",
@@ -128,7 +147,7 @@
    "id": "session",
    "from": "pc",
    "to": "api",
-   "label": "BlaBlaCar session",
+   "label": "Fallback session",
    "variant": "security"
   },
   {
@@ -161,6 +180,14 @@
    "items": [
     "A per-seller circuit breaker pauses it, then tests one search before trusting it again.",
     "A push says what broke, what came back and what needs you."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Cloud first",
+   "items": [
+    "Everything runs on GitHub runners and Cloudflare; the PC step is only a fallback.",
+    "Sellers that block cloud IPs are paused, never bypassed."
    ]
   }
  ]
