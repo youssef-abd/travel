@@ -17,7 +17,7 @@ export const RATIO = 0.65;      // cheap = at least 35 % under the destination's
 export const MIN_HIST = 6;      // scans of history needed before "usual" means anything (about 3 days at 2 scans a day)
 export const COLD_PER_HOUR = 1.5; // before history exists (explore only): at most 1.5 EUR per hour of bus, both ways
 
-// alert: {kind: "route"|"explore", max_price}. usual: median of the destination's past scan medians, or null. flight = round-trip plane fare (eDreams)
+// alert: {kind: "route"|"explore", max_price}. usual: median of the destination's past scan medians, or null. flight = round-trip plane fare (eDreams) or "train" (Tictactrip train fares)
 export function judge(pair, usual, alert, flight = false) {
   const cap = alert.max_price > 0 ? alert.max_price : null;
   if (alert.kind === "route") {
@@ -25,10 +25,10 @@ export function judge(pair, usual, alert, flight = false) {
     if (usual && pair.total <= RATIO * usual) return "usually " + Math.round(usual) + " €";
     return null;
   }
-  if (flight) {  // explore + flights: the price cap is a bus budget, so flights get twice of it; with no history a flight must be under the cap itself
+  if (flight) {  // explore + flights or trains: the price cap is a bus budget, so they get twice of it; with no history the fare must be under the cap itself
     if (cap && pair.total > cap * 2) return null;
     if (usual) return pair.total <= RATIO * usual ? "usually " + Math.round(usual) + " €" : null;
-    return pair.total <= (cap || 50) ? "cheap flight" : null;
+    return pair.total <= (cap || 50) ? (flight === "train" ? "cheap train" : "cheap flight") : null;
   }
   if (cap && pair.total > cap) return null;
   if (usual) return pair.total <= RATIO * usual ? "usually " + Math.round(usual) + " €" : null;

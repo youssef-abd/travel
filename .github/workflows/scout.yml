@@ -19,3 +19,9 @@ jobs:
           HOSTED_URL: ${{ vars.HOSTED_URL }}
           RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
         run: cd cloud && python scout.py > /dev/null 2>&1
+      - name: "train prices for the alerts (silent, same reason)"
+        if: always()
+        env:
+          HOSTED_URL: ${{ vars.HOSTED_URL }}
+          RUNNER_SECRET: ${{ secrets.RUNNER_SECRET }}
+        run: cd cloud && python tscout.py > /dev/null 2>&1

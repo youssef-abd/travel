@@ -36,4 +36,13 @@ ok(judge({ total: 70, hours: 3 }, 120, ex, true) === "usually 120 €", "explore
 ok(judge({ total: 110, hours: 3 }, 200, ex, true) === null, "explore flight: over twice the cap (100) -> no");
 ok(judge({ total: 90, hours: 3 }, 100, { kind: "route", max_price: null }, true) === null, "route flight: 90 vs usual 100 -> no");
 ok(judge({ total: 90, hours: 3 }, null, { kind: "route", max_price: 100 }, true) === "under your price", "route flight: under the user's 100");
+// trains (cheapest train of each day, no time known for some days: hours is 0)
+ok(judge({ total: 36, hours: 0 }, null, ex, "train") === "cheap train", "explore train cold: 36 <= 50 -> deal, even with no duration");
+ok(judge({ total: 70, hours: 0 }, null, ex, "train") === null, "explore train cold: 70 > 50 -> no");
+ok(judge({ total: 60, hours: 0 }, 100, ex, "train") === "usually 100 €", "explore train with usual 100: 60 <= 65 -> deal");
+ok(judge({ total: 110, hours: 0 }, 400, ex, "train") === null, "explore train: over twice the cap (100) -> no");
+ok(judge({ total: 90, hours: 0 }, null, { kind: "route", max_price: 100 }, "train") === "under your price", "route train: under the user's 100");
+const tr = pairs([{ day: "2027-02-05", price: 18, minutes: null }], [{ day: "2027-02-08", price: 20, minutes: null }], 2, 4);
+ok(tr.length === 1 && tr[0].total === 38 && tr[0].nights === 3 && tr[0].hours === 0, "train days pair like bus days (3 nights, 38 total, unknown time)");
+ok(best(tr, null, ex, "train").why === "cheap train", "best() judges a train pair as a train");
 process.exit(bad ? 1 : 0);

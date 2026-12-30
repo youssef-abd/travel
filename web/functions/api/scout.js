@@ -5,6 +5,7 @@ import { notifyPending } from "./_notify.js";
 // runner <-> Worker for the cheap-trip alerts.
 // GET  -> {alerts, scanned}: what to scan.   GET ?task=i -> task i of the flight plan.   POST ?op=plan {tasks} -> store the flight plan.
 // POST {alert, dest, out, ret}  -> bus fares of one destination, paired + judged here.
+// POST {alert, dest, train:true, out, ret} -> cheapest train of each day (Tictactrip's price calendar), same pairing, stored under "<dest> (train)".
 // POST {alert, dest, flight:true, out_day, ret_day, fares:[{total,out,ret,link}]} -> round-trip flight fares of one date window (stored under "<dest> (flight)").
 export async function onRequest({ request, env }) {
   if (!okRunner(request, env)) return J({ error: "no" }, 401);
@@ -31,7 +32,7 @@ export async function onRequest({ request, env }) {
   const a = await env.DB.prepare("SELECT id, kind, origin, dest, nmin, nmax, max_price FROM alerts WHERE id = ? AND active = 1").bind(String(b.alert || "")).first();
   const name = String(b.dest || "").slice(0, 60);
   if (!a || !name) return J({ error: "unknown alert" }, 404);
-  const flight = !!b.flight, dest = flight ? name + " (flight)" : name;
+  const flight = !!b.flight, train = !!b.train, dest = name + (flight ? " (flight)" : train ? " (train)" : "");
   let prs;
   if (flight) {
     const nights = Math.round((Date.parse(b.ret_day) - Date.parse(b.out_day)) / 864e5);
@@ -46,11 +47,11 @@ export async function onRequest({ request, env }) {
   if (prs.length >= 3) {
     const { results: h } = await env.DB.prepare("SELECT med FROM usual WHERE alert = ? AND dest = ? AND t > ? ORDER BY t DESC LIMIT 60").bind(a.id, dest, now - 30 * 86400).all();
     usual = h.length >= MIN_HIST ? median(h.map(x => x.med)) : null;
-    deal = best(prs, usual, a, flight);
+    deal = best(prs, usual, a, flight ? true : train ? "train" : false);
     st.push(env.DB.prepare("INSERT INTO usual (alert, dest, t, med, lo, mins, chg) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(a.id, dest, now, median(prs.map(p => p.total)), prs[0].total, prs[0].out.minutes || null, prs[0].out.changes ?? null));
     st.push(env.DB.prepare("DELETE FROM usual WHERE t < ?").bind(now - 45 * 86400));
   }
-  // a flight window only replaces the deal of its own outbound day; the bus scan replaces everything of the destination
+  // a flight window only replaces the deal of its own outbound day; the bus and train scans replace everything of their destination
   const scope = flight ? " AND out_day = ?" : "", sb = flight ? [a.id, dest, b.out_day] : [a.id, dest];
   const old = (await env.DB.prepare("SELECT out_day, ret_day, total, notified_t FROM deals WHERE alert = ? AND dest = ?" + scope).bind(...sb).all()).results;
   st.push(env.DB.prepare("DELETE FROM deals WHERE alert = ? AND dest = ?" + scope).bind(...sb));

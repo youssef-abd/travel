@@ -479,8 +479,8 @@ function renderAlerts(){const el=$("#alerts");if(!HOSTED){el.hidden=true;return}
  const nA=AL.alerts.length,nD=AL.deals.length;
  $("#wsum").innerHTML=`<span class="chp">${WL.length} trip${WL.length===1?"":"s"}</span><span class="chp">${nA} alert${nA===1?"":"s"}</span><span class="chp ${nD?"dn":""}">${nD} deal${nD===1?"":"s"}</span><span class="chp ${PUSHON?"ok":""}">Notifications ${PUSHON?"on":"off"}</span>`;
  const isFl=d=>/\(flight\)$/.test(d.dest);
- const dl=AL.deals.map(d=>{const fl=isFl(d),name=d.dest.replace(/ \(flight\)$/,""),sv=d.usual&&d.usual>d.total?Math.round((1-d.total/d.usual)*100):0;
-  return `<article class="tc dc" id="${d.alert}-${d.dest}"><div class="tt"><div><b>${d.origin} → ${name}</b><div class="wm">${dd(d.out_day)} ${hm(d.out_dep)} → back ${dd(d.ret_day)} ${hm(d.ret_dep)}</div></div><div class="wp">${eur(d.total)}<small>return · ${fl?"flight":"bus"}</small></div></div>
+ const dl=AL.deals.map(d=>{const fl=isFl(d),kind=fl?"flight":/\(train\)$/.test(d.dest)?"train":"bus",name=d.dest.replace(/ \((flight|train)\)$/,""),sv=d.usual&&d.usual>d.total?Math.round((1-d.total/d.usual)*100):0;
+  return `<article class="tc dc" id="${d.alert}-${d.dest}"><div class="tt"><div><b>${d.origin} → ${name}</b><div class="wm">${dd(d.out_day)} ${hm(d.out_dep)} → back ${dd(d.ret_day)} ${hm(d.ret_dep)}</div></div><div class="wp">${eur(d.total)}<small>return · ${kind}</small></div></div>
    <div class="tmeta">${sv>0?`<span class="chp dn">${sv}% under usual</span>`:""}${d.why?`<span class="wm">${d.why}</span>`:""}</div>
    <div class="ta">${fl?(d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener" class="pri">See flights on eDreams</a>`:""):(d.out_link?`<a href="${d.out_link}" target="_blank" rel="noopener" class="pri">Outbound</a>`:"")+(d.ret_link?`<a href="${d.ret_link}" target="_blank" rel="noopener">Return</a>`:"")}</div></article>`}).join("");
  $("#dealsec").innerHTML=`<div class="wh"><h3 id="deals">Deals right now</h3></div>`+(dl?`<div class="wl">${dl}</div>`:`<div class="emp"><b>No deal at the moment</b><p>Prices are scanned every few hours. The app learns what each place usually costs (about 3 days), then a fare well under that shows up here.</p></div>`);
@@ -568,7 +568,7 @@ function mapPointers(svg){const pts=MP.pts;
 function mapData(){const m=MP.m,by={};
  for(const r of MP.routes){if(r.origin!==MP.origin)continue;const k=mkey(r.dest);if(!m.cities[k])continue;(by[k]||(by[k]={k,name:m.cities[k].name}))[r.mode]=r}
  for(const d of MP.deals){if(d.origin!==MP.origin)continue;const k=mkey(d.dest);if(by[k])by[k].deal=Math.min(by[k].deal||1e9,d.total)}
- for(const k in by){const p=[by[k].bus,by[k].flight].filter(Boolean).map(x=>x.typ);by[k].price=Math.min(...p)}return by}
+ for(const k in by){const p=[by[k].bus,by[k].flight,by[k].train].filter(Boolean).map(x=>x.typ);by[k].price=Math.min(...p)}return by}
 const mapR=n=>n>1?Math.min(26,16+3*Math.sqrt(n-1)):16;
 function mapClusters(s){const m=MP.m,out=[];
  Object.values(MP.by).sort((a,b)=>a.price-b.price).forEach(c=>{const p=m.cities[c.k],hit=out.find(q=>Math.hypot(q.c.x-p.x,q.c.y-p.y)*s<.8*(mapR(q.n)+mapR(1)));
@@ -615,7 +615,7 @@ function mapPanel(){const p=MP.panel;if(!p)return;const keep=p.scrollTop,by=MP.b
   const r=((MP.rl||{})[mkey(MP.origin)]||{})[c.k]||{};
   const rd=r.rmins?"about "+mdur({mins:r.rmins})+" by train, "+(r.rchg===0?"direct":r.rchg+" change"+(r.rchg>1?"s":""))+" (timetable)":"no train timetable found for this pair";
   body.innerHTML=(c.deal?`<div class="mcard dl"><b>Deal right now: ${eur(c.deal)} return</b><div class="sub">Open it under Watching.</div></div>`:"")+md("Bus (Flixbus)",c.bus,"not seen yet")+md("Flight (eDreams)",c.flight,"not seen yet")
-   +`<div class="mcard off"><b>Train</b><div>${rd}</div><div class="sub">Prices not scanned yet.</div></div>`
+   +(c.train?md("Train (Tictactrip)",c.train,"")+`<div class="mcard off"><div class="sub">Timetable: ${rd}</div></div>`:`<div class="mcard off"><b>Train</b><div>${rd}</div><div class="sub">No train price seen yet.</div></div>`)
    +`<div class="legend">${r.km?`<span class="lg rb"></span>Road ${r.km} km`:""}${r.rail?`<span class="lg rr"></span>Train`:""}${c.flight?`<span class="lg ra"></span>Flight`:""}</div>`
    +`<button class="pgo" type="button" data-to="${c.name}">Search ${MP.origin} → ${c.name}</button>`;
   body.querySelector(".pgo").onclick=e=>{$("#from").value=MP.origin;$("#to").value=e.currentTarget.dataset.to;go("search");$("#to").focus({preventScroll:true})}}
@@ -623,7 +623,7 @@ function mapPanel(){const p=MP.panel;if(!p)return;const keep=p.scrollTop,by=MP.b
   const t=document.createElement("div");t.innerHTML=`<h3>${grp?"Nearby places":"Where to from "+MP.origin}</h3><div class="sub">${list.length?list.length+" places with prices. Tap one to see the route.":"No prices yet."}</div>`;head.append(t);if(grp)head.append(back("All destinations",allBack));
   const max=list.length?Math.max(...list.map(c=>c.price)):1;
   list.forEach(c=>{const r=document.createElement("button");r.type="button";r.className="crow"+(c.deal?" dl":"");
-   const modes=[c.bus?"bus":"",c.flight?"flight":""].filter(Boolean).join(" + ")+([c.bus,c.flight].filter(Boolean).some(x=>x.chg===0)?" · direct possible":"");
+   const modes=[c.bus?"bus":"",c.train?"train":"",c.flight?"flight":""].filter(Boolean).join(" + ")+([c.bus,c.train,c.flight].filter(Boolean).some(x=>x.chg===0)?" · direct possible":"");
    r.innerHTML=`<span class="nm">${c.name}<small>${modes}${c.deal?" · deal now":""}</small></span><span class="num">${eur(c.price)}</span><span class="bar"><i style="width:${Math.max(6,c.price/max*100)}%"></i></span>`;
    r.onclick=()=>mapPick({keys:[c.k]});body.append(r)});
   if(!list.length)body.innerHTML=`<div class="pmore">The scans fill this in over the first hours and days.</div>`}

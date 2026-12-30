@@ -10,7 +10,7 @@ export async function onRequest({ request, env }) {
   if (request.method === "GET") {
     const { results: alerts } = await env.DB.prepare("SELECT id, kind, origin, dest, nmin, nmax, horizon, max_price, t FROM alerts WHERE active = 1 ORDER BY t").all();
     for (const a of alerts) {
-      const s = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(t) AS last, SUM(CASE WHEN n > 0 THEN 1 ELSE 0 END) AS ok FROM scanned WHERE alert = ?").bind(a.id).first();
+      const s = await env.DB.prepare("SELECT COUNT(*) AS n, MAX(t) AS last, COUNT(DISTINCT CASE WHEN n > 0 THEN REPLACE(REPLACE(dest, ' (flight)', ''), ' (train)', '') END) AS ok FROM scanned WHERE alert = ?").bind(a.id).first();
       const u = await env.DB.prepare("SELECT COUNT(DISTINCT dest) AS n FROM usual WHERE alert = ?").bind(a.id).first();
       a.scanned = s.n; a.last = s.last; a.with_fares = s.ok || 0; a.learning = u.n;
     }
