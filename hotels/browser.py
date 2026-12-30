@@ -3,7 +3,7 @@ Rules (same as Travel/CLAUDE.md): one page open per search, never click a captch
 import os, time
 
 
-def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None, cloudflare=False, after=None, headful=None):
+def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=None, cloudflare=False, after=None, headful=None, pump=False):
     """Open `url` once. Returns (page_html, hits): hits = [(url, post_data, body)] of every XHR/fetch answer whose URL contains one of `match`.
     `headful=False` forces the hidden browser even when HOTELS_HEADFUL=1 (Lastminute: hidden 5/5 on the cloud, visible 3/5). `cloudflare=True` lets Scrapling pass a Cloudflare 'checking your browser' page (nothing else is solved). `essential_cookies` = regex of the 'essential cookies only' / 'reject' button of the site's cookie overlay: the VISIBLE match is clicked (in the page or its frames) so the overlay stops
     covering the page; never 'accept all'. `after(page, hits)` runs once the first results are in (e.g. click the page 2, 3... buttons). Waits up to `wait` s (stops early when until(hits) is true), then scrolls `scrolls` times (lazy lists) giving each scroll 4 s."""
@@ -20,7 +20,7 @@ def capture(url, match=(), wait=25, scrolls=0, until=None, essential_cookies=Non
         try:
             page.on("response", on)
             t0 = time.time()
-            nap = lambda sec: page.wait_for_timeout(int(sec * 1000))  # NOT time.sleep: only a Playwright call lets the page's answers reach on() while we wait (a bare sleep delivers them all at the next call, late and often with an empty body)
+            nap = (lambda sec: page.wait_for_timeout(int(sec * 1000))) if pump else time.sleep  # pump=True waits through Playwright, so the page's answers reach on() while we wait (a bare sleep delivers them all at the next Playwright call). Measured 2026-12-30: Lastminute 2/2 in <45 s with it; Trip.com got no list at all with it, so it is opt-in
             nap(6)
             if essential_cookies:
                 import re

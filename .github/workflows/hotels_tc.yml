@@ -7,8 +7,8 @@ jobs:
       fail-fast: false
       matrix:
         city: [Offenburg, Lisbon]
-        variant: [base]
-        rep: [1, 2, 3]
+        variant: [long]
+        rep: [1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

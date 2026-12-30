@@ -151,7 +151,7 @@ def search(city, checkin, checkout, adults=2):
                         status[n] = "fail"
                 page.wait_for_timeout(1000)
         try:
-            page_html, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False)
+            page_html, hits = capture(url, match=("/s/tsx/api/search/searchPageData", "/s/tsx/api/search/products"), wait=15, cloudflare=True, essential_cookies=r"Reject non-essential|Reject all", after=pages, headful=False, pump=True)
         except Exception as e:
             page_html, hits, last = "", [], f"{type(e).__name__}: {str(e)[:100]}"
         got = [b for _, _, b in hits if _has_cards(b)]
