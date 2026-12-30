@@ -8,14 +8,14 @@ jobs:
       matrix:
         city: [Offenburg, Lisbon]
         variant: [base]
-        rep: [1, 2]
+        rep: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install curl_cffi "scrapling[fetchers]" && scrapling install
       - run: cd hotels && xvfb-run -a python cloud_tc.py "${{ matrix.city }}"
-        env: { PYTHONIOENCODING: utf-8, VARIANT: "${{ matrix.variant }}", DUMP: "1" }
+        env: { PYTHONIOENCODING: utf-8, VARIANT: "${{ matrix.variant }}", DUMP: "1", HOTELS_HEADFUL: "1" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "tc-${{ matrix.city }}-${{ matrix.variant }}-${{ matrix.rep }}", path: "hotels/res_tc_*.txt" }
