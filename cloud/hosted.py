@@ -142,15 +142,25 @@ def run(i):
         call("push", {"op": "start", "src": src, "dir": k, "day": day, "shard": t.get("shard")})  # lets the page animate only what is really running
     except Exception:
         pass
-    import importlib
+    import importlib, threading
     from engine import SOURCES
+
+    def _too_long():  # a hung seller must not keep the whole search "running" for hours (a Skyscanner job hung >1 h on 2026-12-30): report it and stop this job
+        try:
+            result(src, k, day, error="TimeoutError: took longer than 11 minutes, stopped", shard=t.get("shard"))
+            health.report(src, False, "TimeoutError: took longer than 11 minutes")
+        finally:
+            os._exit(1)
+    dog = threading.Timer(660, _too_long); dog.daemon = True; dog.start()
     try:
         mod, kw = SOURCES[src]
         extra = {"shard": t["shard"], "shards": t["shards"]} if "shard" in t else {}
         rows, _ = importlib.import_module(mod).search(o, d, day, **kw, **extra)
+        dog.cancel()
         result(src, k, day, rows=norm([r for r in rows if r.get("mode") != "strip"]), shard=t.get("shard"))
         health.report(src, True)
     except Exception as e:
+        dog.cancel()
         result(src, k, day, error=f"{type(e).__name__}: {str(e)[:150]}", shard=t.get("shard"))
         health.report(src, False, f"{type(e).__name__}: {e}")
 

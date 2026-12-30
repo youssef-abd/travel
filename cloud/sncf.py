@@ -23,6 +23,7 @@ def search(origin, dest, date):
             inner(page)
         except Exception:
             try:
+                time.sleep(4)  # SNCF's block page ('Access is temporarily restricted') can replace the form a moment AFTER the click that timed out (seen twice 2026-12-30)
                 if BLOCK.search(page.inner_text("body")[:1500]):
                     box["blocked"] = True; return  # the site's own block page: report it, never click through it
             except Exception:

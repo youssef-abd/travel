@@ -20,6 +20,7 @@ jobs:
     needs: plan
     name: ${{ matrix.source }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
     steps:
       - uses: actions/checkout@v4

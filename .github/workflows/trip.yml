@@ -23,6 +23,7 @@ jobs:
     needs: plan
     name: ${{ matrix.src }} ${{ matrix.i }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15  # backstop for the in-job 11-minute watchdog (a hung seller job once ran for over an hour)
     strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
     env: { JOB: "${{ inputs.job }}", HOSTED_URL: "${{ vars.HOSTED_URL }}", RUNNER_SECRET: "${{ secrets.RUNNER_SECRET }}" }
     steps:
