@@ -79,6 +79,18 @@ def _mint(pg, origin, dest, log, trips, sugg):
         time.sleep(5)
         _check(pg, "home page")
         _consent(pg)
+        field = 'input[data-testid="e2e-search-departure"]'
+        for attempt in (1, 2):  # the form sometimes has not rendered yet (seen once on 2026-12-30): wait, then reload once
+            try:
+                pg.wait_for_selector(field, state="visible", timeout=25000)
+                break
+            except Exception:
+                _check(pg, "home page (no form)")
+                if attempt == 2:
+                    raise RuntimeError("BlaBlaCar: the search form never appeared (" + _diag(pg) + ")")
+                pg.goto("https://www.blablacar.fr/bus", wait_until="domcontentloaded", timeout=60000)
+                time.sleep(4)
+                _consent(pg)
         _fill(pg, "e2e-search-departure", origin)
         _fill(pg, "e2e-search-arrival", dest)
         _consent(pg)
