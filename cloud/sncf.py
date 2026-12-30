@@ -43,7 +43,13 @@ def search(origin, dest, date):
             if day.count() and day.first.is_visible():
                 break
             page.locator("button[aria-label='Afficher les mois suivants']").first.click(timeout=2000); time.sleep(0.6)
-        day.first.click(timeout=4000); time.sleep(1)
+        try:
+            day.first.click(timeout=4000)
+        except Exception:
+            # the calendar is sometimes left "inert" (a dialog layer still owns the page: seen 2026-12-30, same error on both attempts): lift the layer, then click
+            page.evaluate("() => document.querySelectorAll('[inert]').forEach(e => e.removeAttribute('inert'))")
+            time.sleep(1); day.first.click(timeout=4000)
+        time.sleep(1)
         try:
             h = page.locator("input[value='10'], input[value='11'], input[value='12'], input[value='13'], input[value='14'], input[value='15'], input[value='16'], input[value='17'], input[value='18'], input[value='19'], input[value='20'], input[value='21'], input[value='22'], input[value='23']").first
             h.fill("5"); time.sleep(1)

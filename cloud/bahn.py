@@ -10,11 +10,13 @@ JS = """async q => { const r = await fetch('/web/api/reiseloesung/orte?suchbegri
 
 def place(page, q):
     """Station id + name from DB's place API. A non-JSON answer is a block/error page: retry twice, then say so (never worked around)."""
-    for i in range(3):
+    for i, wait in enumerate((8, 25, 60)):  # Akamai's denial is intermittent per IP and moment: back off further each time instead of asking again at once
         r = page.evaluate(JS, q)
         if not r or "html" not in r:
             return r
-        print("DB place", q, "answered", r["html"], flush=True); time.sleep(8)
+        print("DB place", q, "answered", r["html"], flush=True)
+        if i < 2:
+            time.sleep(wait)
     raise RuntimeError("BLOCKED: DB's place API answered an HTML block page three times (" + r["html"][:40] + ")")
 
 

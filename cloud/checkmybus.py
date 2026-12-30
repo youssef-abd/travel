@@ -93,6 +93,11 @@ def search(origin, dest, date):
 
     fetch(link, act)
     rows = _rows(batches, link)
+    if not rows:  # its own reCAPTCHA scores the visit: an empty answer is sometimes a one-off. One more plain visit after a pause (nothing is solved or clicked)
+        time.sleep(30)
+        batches.clear(); box["seen"].clear()
+        fetch(link, act)
+        rows = _rows(batches, link)
     text = "URL " + link + "\nPOST calls seen: " + "; ".join(box["seen"][:12]) + "\n" + box.get("text", "")[:3000]
     if not rows:
         raise RuntimeError("CheckMyBus gave no results from this cloud IP. " + "; ".join(box["seen"][:6]))
