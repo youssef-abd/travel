@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      matrix: { r: ["Lyon Paris", "Lyon Barcelone", "Paris Strasbourg"] }
+      matrix: { r: ["Lyon Paris", "Lyon Barcelone", "Paris Lyon"] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,5 +18,5 @@ jobs:
       - uses: actions/cache@v4
         with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
       - run: scrapling install
-      - run: cd probe && xvfb-run -a python tp_types.py ${{ matrix.r }} 2>&1 | grep -E "^(TPTYPES|TPBUS|TPROWS|TPERR)"
+      - run: cd probe && xvfb-run -a python tp_bus.py ${{ matrix.r }} 2>&1 | grep -E "^(TB[A-Z]+) "
         env: { PYTHONIOENCODING: utf-8 }
