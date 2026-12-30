@@ -1,0 +1,22 @@
+name: tp_types
+run-name: tp_types
+# THROWAWAY (2026-12-30): does TrainPal's results list hold buses? Deleted after reading.
+on:
+  workflow_dispatch:
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { r: ["Lyon Paris", "Lyon Barcelone", "Paris Strasbourg"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: cloud/requirements.txt }
+      - run: pip install -r cloud/requirements.txt
+      - uses: actions/cache@v4
+        with: { path: "~/.cache", key: "browsers-${{ runner.os }}-v1" }
+      - run: scrapling install
+      - run: cd probe && xvfb-run -a python tp_types.py ${{ matrix.r }} 2>&1 | grep -E "^(TPTYPES|TPBUS|TPROWS|TPERR)"
+        env: { PYTHONIOENCODING: utf-8 }
